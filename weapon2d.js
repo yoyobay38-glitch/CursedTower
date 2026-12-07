@@ -1,7 +1,11 @@
 let weaponPack=null, weaponKey='Idle_01',weaponTime=0,weaponTransition=null,weaponAttack=null,weaponIndex=0;
 const weaponOrder=['Attack_R1','Attack_L1','Attack_R2','Attack_L2','Attack_R3D','Attack_L3D'];
 function decodeFrames(frames){return Promise.all(frames.map(src=>new Promise((resolve,reject)=>{let im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})));}
-document.getElementById('weaponFile').onchange=async e=>{const status=document.getElementById('weaponStatus');try{status.textContent='Загрузка…';const data=JSON.parse(await e.target.files[0].text());if(![1,2].includes(data.version)||!data.clips.Idle_01||!weaponOrder.every(k=>data.clips[k]))throw Error('Неверный пакет');for(const v of Object.values(data.clips))v.frames=await decodeFrames(v.frames);for(const k of Object.keys(data.transitions))data.transitions[k]=await decodeFrames(data.transitions[k]);weaponPack=data;weaponKey='Idle_01';weaponTime=0;weaponTransition=null;status.textContent=data.version===2?'2D: 8 атак':'2D: старый пакет (6 атак)';}catch(err){status.textContent='Ошибка пакета';console.error(err)}};
+let weaponLoadId=0;
+async function loadWeapon(source){const id=++weaponLoadId,status=document.getElementById('weaponStatus');try{status.textContent='Загрузка…';const data=await source();if(![1,2].includes(data.version)||!data.clips?.Idle_01||!weaponOrder.every(k=>data.clips[k]))throw Error('Неверный пакет');data.transitions=data.transitions||{};for(const v of Object.values(data.clips))v.frames=await decodeFrames(v.frames);for(const k of Object.keys(data.transitions))data.transitions[k]=await decodeFrames(data.transitions[k]);if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
+document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
+window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.16',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
+
 function resetWeapon(){ghosts=[];ghostAt=-Infinity;weaponKey='Idle_01';weaponAttack=null;weaponTime=0;weaponTransition=null;}
 let ghosts=[],ghostAt=-Infinity;
 let lastWeaponImage=null,fromWeaponImage=null,weaponSwitchAt=0;
