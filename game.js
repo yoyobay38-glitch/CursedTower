@@ -4,15 +4,15 @@ const $=id=>document.getElementById(id), c=$('game'), g=c.getContext('2d');const
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)), rand=(a,b)=>a+Math.random()*(b-a);let save={gold:0,ore:0,xp:0,wins:0,upgrade:0,day:'',smith:false};try{Object.assign(save,JSON.parse(localStorage.getItem('cursed-v01')||'{}'))}catch{}function persist(){try{localStorage.setItem('cursed-v01',JSON.stringify(save))}catch{}}const today=()=>new Date().toLocaleDateString('sv-SE');
 let stanceActivity=0;function gainStance(n){p.st=clamp(p.st+n,0,100);stanceActivity=t;}let enemyPlan=[],enemyPose={x:105,y:35,a:-1.9},kickUntil=0,heartAt=0;let immortal=true;let intro=0,blood=[],repeat=0,lastGuard=-9999,windowEnd=0,series=0,forced=-1,clashZoom=0,extended=false;
 let chain=0, camX=0,camY=0,camRoll=0,recoilY=0,trail=null;
-let enemyResponse=null, cameraKick=null, enemyIdleWeight=1;
+let enemyResponse=null, cameraKick=null, enemyIdleWeight=1, viewZoom=0;
 let impact=0, recoil=0, hitstop=0, camera=0, detached=[], cuts=new Set(), deathAt=0;
 let clash=null, clashReady=0, attackIndex=0, realTime=0;
 let mode='story',running=false,paused=false,t=0,last=0,p,e,attack=null,guard=false,guardAt=-9999,gesture=null,notice='',noticeUntil=0,shake=0,flash=0,particles=[],next=0,enemyAttack=null,stun=0,playerStun=0,combo=[],history=[],finish=null,pose={x:1000,y:650,a:-1.9},targetPose=null,ac;
 function sound(freq,d=.09,type='triangle'){try{ac??=new (window.AudioContext||window.webkitAudioContext)();ac.resume();let o=ac.createOscillator(),v=ac.createGain();o.type=type;o.frequency.setValueAtTime(freq,ac.currentTime);o.frequency.exponentialRampToValueAtTime(freq*.45,ac.currentTime+d);v.gain.setValueAtTime(.055,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+d)}catch{}}
-function say(s,ms=850){notice=s;noticeUntil=t+ms}function sparks(x,y,color,n=18){for(let i=0;i<n;i++){let a=rand(-Math.PI,Math.PI),v=rand(160,850),life=rand(.12,.48);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life,maxLife:life,color:i%3===0?'#fff9e6':'#ffc45b'})}particles.push({x,y,vx:0,vy:0,life:.075,maxLife:.075,burst:true})}
+function say(s,ms=850){notice=s;noticeUntil=t+ms}function sparks(x,y,color,n=18){if(!combatTest.sparks&&!finish&&!deathAt)return;for(let i=0;i<Math.ceil(n*.55);i++){let a=rand(-Math.PI,Math.PI),v=rand(160,850),life=rand(.10,.31);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life,maxLife:life,color:i%3===0?'#fff9e6':'#ffc45b'})}if(combatTest.flash||finish)particles.push({x,y,vx:0,vy:0,life:.055,maxLife:.055,burst:true})}
 function panel(title,desc,buttons){$('menu').style.display='grid';$('title').textContent=title;$('desc').textContent=desc;$('wallet').textContent=`Золото: ${save.gold} · Руда: ${save.ore} · Опыт: ${save.xp} · Меч +${save.upgrade} · Победы: ${save.wins}`;$('actions').replaceChildren();for(const [label,fn,disabled] of buttons){let b=document.createElement('button');b.textContent=label;b.disabled=!!disabled;b.onclick=fn;$('actions').append(b)}}
 function home(){running=false;paused=false;guard=false;panel('THE CURSED TOWER','Катакомбы · v0.12. Проклятый рыцарь охраняет проход.',[['Сюжет: катакомбы',()=>start('story')],['Фарм: катакомбы',()=>start('farm')],['Ежедневный сундук',()=>{save.day=today();save.gold+=50;save.ore+=3;persist();home()},save.day===today()],['Кузнец',smith,!save.smith]])}function smith(){panel('Кузнец','«Ржавчина — это тоже покрытие». Улучшение меча увеличивает урон.',[['Улучшить: '+(40+save.upgrade*25)+' зол. / 3 руды',()=>{save.gold-=40+save.upgrade*25;save.ore-=3;save.upgrade++;persist();smith()},save.gold<40+save.upgrade*25||save.ore<3],['Назад',home]])}
-function start(m){guardIntent=false;playerReaction=null;enemyResponse=cameraKick=null;enemyIdleWeight=1;stanceActivity=0;resetHealthHUD();enemyPlan=[];enemyPose={x:105,y:35,a:-1.9};kickUntil=heartAt=0;chain=0;camX=camY=camRoll=recoilY=0;trail=null;resetWeapon();impact=recoil=hitstop=camera=deathAt=0;detached=[];cuts=new Set();mode=m;running=true;paused=false;t=0;last=performance.now();p={hp:100+Math.floor(save.xp/100)*5,max:100+Math.floor(save.xp/100)*5,st:0};e={strong:true,hp:m==='farm'?120:110,max:m==='farm'?120:110,st:0,armor:30,zones:{head:30,left:30,right:30,low:30}};$('enemyStat').classList.toggle('solo',e.strong);attack=null;enemyAttack=null;guard=false;guardAt=-9999;gesture=null;notice='';shake=flash=0;particles=[];next=1800;intro=1400;blood=[];repeat=0;lastGuard=-9999;windowEnd=0;series=0;stun=playerStun=0;history=[];finish=null;clash=null;clashReady=0;attackIndex=0;realTime=0;combo=[];pose={x:1000,y:650,a:-1.9};$('menu').style.display='none';sound(130);say('Проклятый рыцарь',1500)}
+function start(m){guardIntent=false;playerReaction=null;enemyResponse=cameraKick=null;enemyIdleWeight=1;viewZoom=0;stanceActivity=0;resetHealthHUD();enemyPlan=[];enemyPose={x:105,y:35,a:-1.9};kickUntil=heartAt=0;chain=0;camX=camY=camRoll=recoilY=0;trail=null;resetWeapon();impact=recoil=hitstop=camera=deathAt=0;detached=[];cuts=new Set();mode=m;running=true;paused=false;t=0;last=performance.now();p={hp:100+Math.floor(save.xp/100)*5,max:100+Math.floor(save.xp/100)*5,st:0};e={strong:true,hp:m==='farm'?120:110,max:m==='farm'?120:110,st:0,armor:30,zones:{head:30,left:30,right:30,low:30}};$('enemyStat').classList.toggle('solo',e.strong);attack=null;enemyAttack=null;guard=false;guardAt=-9999;gesture=null;notice='';shake=flash=0;particles=[];next=1800;intro=1400;blood=[];repeat=0;lastGuard=-9999;windowEnd=0;series=0;stun=playerStun=0;history=[];finish=null;clash=null;clashReady=0;attackIndex=0;realTime=0;combo=[];pose={x:1000,y:650,a:-1.9};$('menu').style.display='none';sound(130);say('Проклятый рыцарь',1500)}
 function end(win){if(immortal){p.hp=p.max;e.hp=e.max;deathAt=0;return;}running=false;guard=false;gesture=null;if(win){save.gold+=mode==='farm'?35:45;save.ore+=2;save.xp+=25;save.wins++;if(mode==='story')save.smith=true;persist()}panel(win?'Победа':'Проклятие возвращает тебя',win?'Награда: '+(mode==='farm'?35:45)+' золота, 2 руды, 25 опыта.'+(mode==='story'?' Кузнец доступен в лагере.':''):'Снаряжение и ресурсы сохранены.',[['Повторить бой',()=>start(mode)],['В лагерь',home]])}
 function canRaiseGuard(){
   if(t<playerStun)return false;
@@ -37,15 +37,38 @@ function block(on){
   if(!guard&&canRaiseGuard())raiseGuard();
 }
 const directions=[{key:'Attack_R1',a:Math.PI},{key:'Attack_L1',a:0},{key:'Attack_R2',a:2.3},{key:'Attack_L2',a:.84},{key:'Attack_R3D',a:-2.3},{key:'Attack_L3D',a:-.84},{key:'Attack_VDown',a:Math.PI/2}];
-const attackReady=95, contactPhase=.65;
+const contactTime=.61, contactPose=.65;
+const combatTest={speed:.7,camera:true,shake:false,hitstop:true,trail:true,sparks:true,
+  flash:false,stanceSpeed:false,clash:false,kick:false};
+
+function attackTiming(power,key){
+  const stance= combatTest.stanceSpeed?1+p.st*.004:1;
+  const rate=combatTest.speed*stance;
+  const prepare=(power?132:120)/rate;
+  const swing=(power?rand(460,520):key==='Attack_VDown'?rand(340,365):rand(325,365))/rate;
+  const recover=prepare+swing+(power?65:35)/rate;
+  return {prepare,swing,recover,total:recover+(power?285:245)/rate,rebound:145/rate};
+}
+
+// A cubic Hermite curve joins the two phases at the same velocity.
+function swingPose(progress){
+  const before=progress<contactTime;
+  const start=before?0:contactTime,end=before?contactTime:1;
+  const from=before?0:contactPose,to=before?contactPose:1;
+  const width=end-start;
+  const u=(progress-start)/width;
+  const ease=u*u*(3-2*u);
+  const tangent=before?u*u*(u-1):u*(1-u)**2;
+  return from+(to-from)*ease+tangent*width*1.52;
+}
 let guardIntent=false, playerReaction=null;
 
 function attackProgress(strike){
   if(strike.bounce){
-    const u=clamp((t-strike.bounce.at)/190,0,1);
+    const u=clamp((t-strike.bounce.at)/strike.rebound,0,1);
     return strike.bounce.progress*(1-u*u*(3-2*u));
   }
-  return clamp((t-strike.start-attackReady)/strike.swing,0,1);
+  return swingPose(clamp((t-strike.start-strike.prepare)/strike.swing,0,1));
 }
 
 function combatMotion(){
@@ -56,7 +79,7 @@ function combatMotion(){
   if(attack){
     const age=t-attack.start;
     if(attack.bounce)return 'rebound';
-    if(age<attackReady)return 'preparation';
+    if(age<attack.prepare)return 'preparation';
     if(attackProgress(attack)<.72)return 'active';
     return age<attack.recover?'followThrough':'recovery';
   }
@@ -88,7 +111,7 @@ function strike(dx,dy,x,y,requested=forced){
     if(attack.power||attack.bounce)return;
     const age=t-attack.start;
     if(age>=attack.recover)return;
-    if(age<attackReady+attack.swing||hitstop>0){
+    if(age<attack.prepare+attack.swing||hitstop>0){
       if(!attack.queued)attack.queued={direction:requested};
       return;
     }
@@ -96,17 +119,15 @@ function strike(dx,dy,x,y,requested=forced){
   const direction=attackDirection(requested,attack);
   chain++;
   const power=chain===5;
-  let swing=power?rand(500,650):direction.key==='Attack_VDown'?rand(350,450):rand(320,420);
-  swing/=1+p.st*.004;
-  attack={start:t,a:direction.a,key:direction.key,from:{...pose},x,y,hit:false,queued:null,power,
-    swing,recover:attackReady+swing+265,total:attackReady+swing+(power?650:510)};
+  const timing=attackTiming(power,direction.key);
+  attack={start:t,a:direction.a,key:direction.key,from:{...pose},x,y,hit:false,queued:null,power,...timing};
   history.push(direction.a);
   if(history.length>8)history.shift();
   sound(power?180:260,.13,'sawtooth');
 }
 
 function stopOnContact(duration){
-  hitstop=Math.max(hitstop,duration);
+  if(combatTest.hitstop)hitstop=Math.max(hitstop,duration);
 }
 
 function hit(){let a=attack.a;let repeats=history.filter(v=>Math.abs(Math.atan2(Math.sin(v-a),Math.cos(v-a)))<.65).length;let blocked=t>=stun&&(!enemyAttack||enemyAttack.feint)&&Math.random()<(repeats>=3?.78:.19);if(blocked){e.st=Math.max(0,e.st-2);kickAttackCamera(attack,.65);stopOnContact(.026);shake=Math.max(shake,2);chain=0;sparks(650,330,'#f8db9c',24);say('Отскок меча');sound(650,.13,'square');attack.bounce={at:t,progress:attackProgress(attack)};attack.queued=null;if(repeats>=3)next=Math.min(next,t+220);return}let damage=(9+save.upgrade*3+Math.floor(save.xp/100))*(attack.power?2:1)*(1+p.st*.006);let zone=attack.key==='Attack_VDown'?'head':attack.key==='Attack_VUp'?'low':Math.cos(a)<0?'right':'left';let old=e.zones[zone];e.zones[zone]=Math.max(0,old-(attack.power?20:10));const armorBroken=old>0&&!e.zones[zone];if(old>0){damage*=.65;if(armorBroken)say('Броня разрушена!')}else damage*=1.6;let head=zone==='head';let loc=zonePoint(zone);e.hp=immortal?e.max:Math.max(0,e.hp-Math.round(damage));gainStance(attack.power?15:8);e.st=Math.max(0,e.st-(attack.power?10:5));impact=.24;
@@ -114,10 +135,10 @@ function hit(){let a=attack.a;let repeats=history.filter(v=>Math.abs(Math.atan2(
   const vertical=Math.sin(a), weight=attack.power?1.65:1;
   enemyResponse={at:t,power:attack.power,x:lateral*24*weight,y:vertical*26*weight,
     roll:lateral*.13*weight,turn:lateral*Math.abs(vertical)*18*weight};
-  recoil=recoilY=0;kickAttackCamera(attack,1);stopOnContact(armorBroken?.090:attack.power?.070:rand(.010,.020));if(attack.power)say("МОЩНЫЙ УДАР!");sparks(loc.x,loc.y,'#d7c5a1',old?25:10);sound(95,.14);if(attack.power&&enemyAttack&&!enemyAttack.special&&t<enemyAttack.at-160){enemyAttack=null;enemyPlan=[];next=t+1300;say('Атака прервана')}if(e.hp<=0){if(p.st>=100){e.hp=1;beginFinish();}else end(true);return}if(p.st>=100&&e.hp<=35)beginFinish();}
-function enemyHit(){let a=enemyAttack;enemyAttack=null;if(a.special)e.st=0;next=t+(enemyPlan.length?210:rand(1300,1800));if(guard&&t<windowEnd&&t>=playerStun){if(!extended){windowEnd=t+300;extended=true;}repeat=0;series=0;enemyPlan=[];if(!finish&&!deathAt&&!a.special&&Math.random()<.25)kickUntil=t+450;gainStance(20);e.st=Math.max(0,e.st-15);stun=t+(a.special?2500:1150);next=stun+440;
+  recoil=recoilY=0;kickAttackCamera(attack,1);stopOnContact(armorBroken?.090:attack.power?.070:0);if(attack.power)say("МОЩНЫЙ УДАР!");sparks(loc.x,loc.y,'#d7c5a1',old?25:10);sound(95,.14);if(attack.power&&enemyAttack&&!enemyAttack.special&&t<enemyAttack.at-160){enemyAttack=null;enemyPlan=[];next=t+1300;say('Атака прервана')}if(e.hp<=0){if(p.st>=100){e.hp=1;beginFinish();}else end(true);return}if(p.st>=100&&e.hp<=35)beginFinish();}
+function enemyHit(){let a=enemyAttack;enemyAttack=null;if(a.special)e.st=0;next=t+(enemyPlan.length?210:rand(1300,1800));if(guard&&t<windowEnd&&t>=playerStun){if(!extended){windowEnd=t+300;extended=true;}repeat=0;series=0;enemyPlan=[];if(combatTest.kick&&!finish&&!deathAt&&!a.special&&Math.random()<.25)kickUntil=t+450;gainStance(20);e.st=Math.max(0,e.st-15);stun=t+(a.special?1450:980);next=stun+430;
   playerReaction={kind:'parry',at:t,side:a.side};
-  camera=.018;shake=Math.max(shake,2);impact=.24;recoil=10;stopOnContact(.050);sparks(640,330,'#ffe2a1',23);sound(900,.18,'square');say('ПАРИРОВАНИЕ');if(p.st>=100&&e.hp<=35)beginFinish();}else if(guard&&!a.special&&t>=playerStun){shake=Math.max(shake,2);stopOnContact(.024);sparks(650,330,'#fff',22);if(t>=clashReady && !finish){beginClash();return}gainStance(-5);camera=-.018;sound(420,.12,'square');say('Блок');}else{const broken=a.special&&guard;
+  camera=.018;shake=Math.max(shake,2);impact=.24;recoil=10;stopOnContact(.050);sparks(640,330,'#ffe2a1',23);sound(900,.18,'square');say('ПАРИРОВАНИЕ');if(p.st>=100&&e.hp<=35)beginFinish();}else if(guard&&!a.special&&t>=playerStun){shake=Math.max(shake,2);stopOnContact(.024);sparks(650,330,'#fff',22);if(combatTest.clash&&t>=clashReady&&!finish){beginClash();return}gainStance(-5);camera=-.018;sound(420,.12,'square');say('Блок');}else{const broken=a.special&&guard;
   if(broken){guard=guardIntent=false;playerStun=t+1000;gainStance(-30);}
   else gainStance(-20);
   if(a.special){guardIntent=false;cancelAttack();}
@@ -130,12 +151,12 @@ function update(dt){realTime+=dt*1000;intro=Math.max(0,intro-dt*1000);for(let b 
   if(dt<=0)return;
 }if(deathAt){if(realTime>=deathAt)end(true);return}if(clash){shake*=Math.pow(.015,dt);for(let q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.life-=dt}particles=particles.filter(q=>q.life>0);clash.power-=dt*19;clash.left-=dt; if(clash.power<=0||clash.left<=0)resolveClash(false);return}if(finish){if(realTime>finish.deadline){finish=null;cuts.clear();detached=[];gesture=null;stun=t+500;next=t+800;say('Добивание сорвано')}else{t+=dt*120;return}}t+=dt*1000;if(p.hp/p.max<.30&&t>=heartAt){heartAt=t+500+1000*p.hp/p.max;sound(48,.15,"sine");}shake*=Math.pow(.015,dt);flash=Math.max(0,flash-dt);if(t-stanceActivity>2000)p.st=Math.max(0,p.st-dt*5);if(t>=stun)e.st=Math.min(100,e.st+dt*5);if(hitstop<=0&&!intro&&!enemyAttack&&t>=next&&t>=stun&&!finish){if(!enemyPlan.length){let count=Math.random()<.45?1:Math.floor(rand(2,6));let heavy=e.st>=100;let dir=Math.floor(rand(0,8));enemyPlan=Array.from({length:count},(_,i)=>({dir:(dir+i*3)%8,special:heavy&&i===count-1,warning:i===0||(heavy&&i===count-1)}));}let step=enemyPlan.shift();let angle=step.dir*Math.PI/4;enemyAttack={...step,start:t,at:t+(step.special?660:step.warning?540:rand(350,430)),side:Math.cos(angle)<0?-1:1,from:{...enemyPose},angle,feint:false};say(step.special?'Особая атака — парируй!':'',step.special?660:540)}if(guardIntent&&!guard&&enemyAttack&&canRaiseGuard())raiseGuard();if(enemyAttack&&t>=enemyAttack.at){if(enemyAttack.feint){enemyAttack.feint=false;enemyAttack.start=t;enemyAttack.at=t+420;say('Ложный замах!')}else enemyHit()}if(!running||clash||finish)return;if(attack){
   const elapsed=t-attack.start;
-  if(!attack.hit&&elapsed>=attackReady+attack.swing*contactPhase){attack.hit=true;hit();}
+  if(!attack.hit&&elapsed>=attack.prepare+attack.swing*contactTime){attack.hit=true;hit();}
   if(!running||finish||clash)return;
   if(guardIntent&&!guard&&canRaiseGuard())raiseGuard();
   if(attack?.bounce){
-    if(t-attack.bounce.at>=190)cancelAttack();
-  }else if(attack&&elapsed>=attackReady+attack.swing&&elapsed<attack.recover&&attack.queued&&!attack.power&&hitstop<=0){
+    if(t-attack.bounce.at>=attack.rebound)cancelAttack();
+  }else if(attack&&elapsed>=attack.prepare+attack.swing&&elapsed<attack.recover&&attack.queued&&!attack.power&&hitstop<=0){
     strike(1,0,640,350,attack.queued.direction);
   }else if(attack&&elapsed>=attack.total)cancelAttack();
 }else if(guardIntent&&!guard&&canRaiseGuard())raiseGuard();
@@ -196,35 +217,34 @@ function drawKick(){
 }
 function kickAttackCamera(strike,strength){
   const force=(strike.power?1.7:1)*strength;
-  cameraKick={x:-Math.cos(strike.a)*5.5*force,y:-Math.sin(strike.a)*4.5*force,
-    roll:-Math.cos(strike.a)*.005*force,zoom:-.010*force};
-  // Give the frozen contact frame a small first impulse.
-  camX+=cameraKick.x*.42;camY+=cameraKick.y*.42;camRoll+=cameraKick.roll*.42;
-  camera+=cameraKick.zoom;
+  cameraKick={x:-Math.cos(strike.a)*3.8*force,y:-Math.sin(strike.a)*3.1*force,
+    roll:-Math.cos(strike.a)*.003*force,zoom:-.006*force};
 }
 
 function attackCameraPose(){
   if(!attack||guard||clash||finish)return {x:0,y:0,roll:0};
-  const u=clamp((t-attack.start)/(attackReady+attack.swing+170),0,1);
+  const u=clamp((t-attack.start)/(attack.prepare+attack.swing+170),0,1);
   // Lean into the windup, then transfer weight with the weapon.
   const windup=u<.33?Math.sin(Math.PI*u/.33):0;
   const follow=u>.21?Math.sin(Math.PI*(u-.21)/.79)**2:0;
   const lean=(follow-windup*.52)*(attack.power?1.24:1);
-  return {x:Math.cos(attack.a)*15*lean,y:Math.sin(attack.a)*10*lean,roll:Math.cos(attack.a)*.017*lean};
+  return {x:Math.cos(attack.a)*10*lean,y:Math.sin(attack.a)*7*lean,roll:Math.cos(attack.a)*.010*lean};
 }
 
 function draw(dt){if(!paused&&hitstop<=0){
   recoilY*=Math.exp(-dt*8);
   const target=attackCameraPose(), ease=1-Math.exp(-dt*13);
+  viewZoom+=(camera+(cameraKick?.zoom||0)-viewZoom)*ease;
   camX+=(target.x+(cameraKick?.x||0)-camX)*ease;
   camY+=(target.y+(cameraKick?.y||0)-camY)*ease;
   camRoll+=(target.roll+(cameraKick?.roll||0)-camRoll)*ease;
   if(cameraKick){
     const decay=Math.exp(-dt*21);
-    cameraKick.x*=decay;cameraKick.y*=decay;cameraKick.roll*=decay;
+    cameraKick.x*=decay;cameraKick.y*=decay;cameraKick.roll*=decay;cameraKick.zoom*=decay;
     if(Math.hypot(cameraKick.x,cameraKick.y)<.05)cameraKick=null;
   }
-impact*=Math.exp(-dt*12);recoil*=Math.exp(-dt*9);camera*=Math.exp(-dt*7);for(let d of detached){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=850*dt;d.a+=d.spin*dt;if(d.y>610){d.y=610;d.vy=0;d.vx*=.8;d.spin*=.8}}}g.save();clashZoom+=((clash?.power!=null?.25+(50-clash.power)*.002:0)-clashZoom)*(1-Math.exp(-dt*7));let z=1.14+camera+clashZoom;let critical=p&&running?clamp((.30-p.hp/p.max)/.30,0,1):0;let jx=shake*Math.sin(realTime*.11),jy=shake*Math.cos(realTime*.15);g.translate(640+camX+jx,360+camY+jy);g.rotate(camRoll);g.scale(z,z);g.translate(-640,-360);g.drawImage(bg,0,0);torchScene();if(e){if(enemyAttack?.special&&enemyAttack.at-t<=425){g.fillStyle="#0002";g.fillRect(0,0,W,H);}if(impact>.03)g.filter=`brightness(${1+impact*.55})`;enemy(paused||hitstop>0?0:dt);g.filter='none';}for(let d of detached){g.save();g.translate(d.x,d.y);g.rotate(d.a);if(d.part==='head'){ellipse(0,0,37,43,'#535950');ellipse(0,10,26,26,'#92755a')}else{g.lineCap='round';g.strokeStyle='#63533e';g.lineWidth=35;g.beginPath();g.moveTo(0,-55);g.lineTo(15,0);g.lineTo(-5,48);g.stroke();ellipse(-5,48,16,19,'#897052');if(d.part==='right')sword(-5,48,-1.9,245)}g.restore()}g.restore();g.save();g.translate(jx,jy);if(kickUntil>t&&!finish&&!deathAt&&!clash&&running)drawKick();if(!drawWeapon2D(dt)){let desired={x:1000+Math.sin(t/500)*8,y:650,a:-1.9};if(intro>0)desired={x:1000,y:650+intro*.4,a:-1.9};else if(deathAt)desired={x:1000,y:650+Math.max(0,850-(deathAt-realTime))*.65,a:-1.9};else if(clash)desired={x:850+Math.sin(realTime/35)*5,y:490+(50-clash.power)*1.5,a:-2.75};else if(guard)desired={x:800,y:510,a:-2.95};else if(attack){let u=attack.bounce?attackProgress(attack):clamp((t-attack.start)/(attackReady+attack.swing),0,1),a=attack.a;let smooth=k=>k*k*(3-2*k),mix=(a,b,k)=>a+(b-a)*k;let start={x:850-Math.cos(a)*520,y:570-Math.sin(a)*360,a:a+Math.PI},end={x:850+Math.cos(a)*520,y:570+Math.sin(a)*360,a:a-.3};let lerp=(f,h,k)=>({x:mix(f.x,h.x,k),y:mix(f.y,h.y,k),a:f.a+Math.atan2(Math.sin(h.a-f.a),Math.cos(h.a-f.a))*k});if(attack.key==='Attack_VDown'||attack.key==='Attack_VUp'){let down=attack.key==='Attack_VDown';let top={x:690,y:125,a:-1.55},bottom={x:690,y:790,a:1.55},contact={x:690,y:460,a:down?-1.57: -1.57};let first=down?top:bottom,last=down?bottom:top;if(u<.25)desired=lerp(attack.from,first,smooth(u/.25));else if(u<.60)desired=lerp(first,contact,smooth((u-.25)/.35));else desired=lerp(contact,last,smooth((u-.60)/.40));}else if(u<.28)desired=lerp(attack.from,start,smooth(u/.28));else if(u<.63)desired=lerp(start,end,smooth((u-.28)/.35));else desired=attack.bounce?lerp(end,start,smooth((u-.63)/.37)):end;}else if(gesture&&gesture.moved){desired={x:clamp(gesture.lastX,180,1100),y:clamp(gesture.lastY+170,300,740),a:-1.8}}let blend=hitstop>0?0:1-Math.exp(-dt*(attack?24:9));pose.x+=(desired.x-pose.x)*blend;pose.y+=(desired.y-pose.y)*blend;pose.a+=Math.atan2(Math.sin(desired.a-pose.a),Math.cos(desired.a-pose.a))*blend;let {x,y,a}=pose;g.lineCap='round';g.strokeStyle='#302b24';g.lineWidth=64;g.beginPath();g.moveTo(clamp(x+160,730,1250),790);g.quadraticCurveTo(x+85,y+105,x-Math.cos(a)*45,y-Math.sin(a)*45);g.stroke();g.strokeStyle=grad(g,x-90,y,x+100,y,[[0,"#352a22"],[.35,"#947453"],[.6,"#b39670"],[1,"#49372a"]]);g.lineWidth=49;g.stroke();sword(x,y,a,430);let hx=x-Math.cos(a)*110,hy=y-Math.sin(a)*110;g.strokeStyle="#51473a";g.lineWidth=52;g.beginPath();g.moveTo(420,790);g.lineTo(hx,hy);g.stroke();gripHand(hx,hy,a);gripHand(x-Math.cos(a)*42,y-Math.sin(a)*42,a);for(let i=0;i<4;i++){g.strokeStyle='#594631';g.lineWidth=3;g.beginPath();g.moveTo(x-20+i*10,y-15);g.lineTo(x-17+i*10,y+13);g.stroke()}}for(let q of particles){g.save();g.globalCompositeOperation="lighter";g.globalAlpha=clamp(q.life/q.maxLife,0,1);if(q.burst){let r=g.createRadialGradient(q.x,q.y,0,q.x,q.y,48);r.addColorStop(0,"#fff");r.addColorStop(.2,"#ffdf91");r.addColorStop(1,"#ffb30000");g.fillStyle=r;g.fillRect(q.x-48,q.y-48,96,96)}else{g.strokeStyle=q.color;g.lineWidth=2;g.shadowColor=q.color;g.shadowBlur=6;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.035,q.y-q.vy*.035);g.stroke()}g.restore()}g.globalAlpha=1;for(let b of blood){g.globalAlpha=Math.min(.65,b.life*.2);let q=g.createRadialGradient(b.x-b.r*.2,b.y-b.r*.3,1,b.x,b.y,b.r*1.6);q.addColorStop(0,"#a12b29");q.addColorStop(.65,"#641010");q.addColorStop(1,"#45000000");ellipse(b.x,b.y,b.r,b.r*1.6,q);}g.globalAlpha=1;if(flash){g.fillStyle=`rgba(150,15,10,${flash*.6})`;g.fillRect(0,0,W,H)}g.restore();if(critical>0){let pulse=Math.pow((1+Math.cos(t*.009))/2,5);let v=g.createRadialGradient(640,360,120,640,360,710);v.addColorStop(0,'#0000');v.addColorStop(.55,`rgba(65,0,0,${critical*.18})`);v.addColorStop(1,`rgba(35,0,0,${critical*(.55+.4*pulse)})`);g.fillStyle=v;g.fillRect(0,0,W,H);}drawChallenge()}
+impact*=Math.exp(-dt*12);recoil*=Math.exp(-dt*9);camera*=Math.exp(-dt*7);for(let d of detached){d.x+=d.vx*dt;d.y+=d.vy*dt;d.vy+=850*dt;d.a+=d.spin*dt;if(d.y>610){d.y=610;d.vy=0;d.vx*=.8;d.spin*=.8}}}g.save();clashZoom+=((clash?.power!=null?.25+(50-clash.power)*.002:0)-clashZoom)*(1-Math.exp(-dt*7));const moveCamera=combatTest.camera||finish||deathAt;let z=1.14+(moveCamera?viewZoom:0)+clashZoom;let critical=p&&running?clamp((.30-p.hp/p.max)/.30,0,1):0;let jx=combatTest.shake?shake*Math.sin(realTime*.11):0,jy=combatTest.shake?shake*Math.cos(realTime*.15):0;
+g.translate(640+(moveCamera?camX:0)+jx,360+(moveCamera?camY:0)+jy);g.rotate(moveCamera?camRoll:0);g.scale(z,z);g.translate(-640,-360);g.drawImage(bg,0,0);torchScene();if(e){if(enemyAttack?.special&&enemyAttack.at-t<=425){g.fillStyle="#0002";g.fillRect(0,0,W,H);}if(impact>.03&&(combatTest.flash||finish||deathAt))g.filter=`brightness(${1+impact*.55})`;enemy(paused||hitstop>0?0:dt);g.filter='none';}for(let d of detached){g.save();g.translate(d.x,d.y);g.rotate(d.a);if(d.part==='head'){ellipse(0,0,37,43,'#535950');ellipse(0,10,26,26,'#92755a')}else{g.lineCap='round';g.strokeStyle='#63533e';g.lineWidth=35;g.beginPath();g.moveTo(0,-55);g.lineTo(15,0);g.lineTo(-5,48);g.stroke();ellipse(-5,48,16,19,'#897052');if(d.part==='right')sword(-5,48,-1.9,245)}g.restore()}g.restore();g.save();g.translate(jx,jy);if(kickUntil>t&&!finish&&!deathAt&&!clash&&running)drawKick();if(!drawWeapon2D(dt)){let desired={x:1000+Math.sin(t/500)*8,y:650,a:-1.9};if(intro>0)desired={x:1000,y:650+intro*.4,a:-1.9};else if(deathAt)desired={x:1000,y:650+Math.max(0,850-(deathAt-realTime))*.65,a:-1.9};else if(clash)desired={x:850+Math.sin(realTime/35)*5,y:490+(50-clash.power)*1.5,a:-2.75};else if(guard)desired={x:800,y:510,a:-2.95};else if(attack){let u=attack.bounce?attackProgress(attack):clamp((t-attack.start)/(attack.prepare+attack.swing),0,1),a=attack.a;let smooth=k=>k*k*(3-2*k),mix=(a,b,k)=>a+(b-a)*k;let start={x:850-Math.cos(a)*520,y:570-Math.sin(a)*360,a:a+Math.PI},end={x:850+Math.cos(a)*520,y:570+Math.sin(a)*360,a:a-.3};let lerp=(f,h,k)=>({x:mix(f.x,h.x,k),y:mix(f.y,h.y,k),a:f.a+Math.atan2(Math.sin(h.a-f.a),Math.cos(h.a-f.a))*k});if(attack.key==='Attack_VDown'||attack.key==='Attack_VUp'){let down=attack.key==='Attack_VDown';let top={x:690,y:125,a:-1.55},bottom={x:690,y:790,a:1.55},contact={x:690,y:460,a:down?-1.57: -1.57};let first=down?top:bottom,last=down?bottom:top;if(u<.25)desired=lerp(attack.from,first,smooth(u/.25));else if(u<.60)desired=lerp(first,contact,smooth((u-.25)/.35));else desired=lerp(contact,last,smooth((u-.60)/.40));}else if(u<.28)desired=lerp(attack.from,start,smooth(u/.28));else if(u<.63)desired=lerp(start,end,smooth((u-.28)/.35));else desired=attack.bounce?lerp(end,start,smooth((u-.63)/.37)):end;}else if(gesture&&gesture.moved){desired={x:clamp(gesture.lastX,180,1100),y:clamp(gesture.lastY+170,300,740),a:-1.8}}let blend=hitstop>0?0:1-Math.exp(-dt*(attack?24:9));pose.x+=(desired.x-pose.x)*blend;pose.y+=(desired.y-pose.y)*blend;pose.a+=Math.atan2(Math.sin(desired.a-pose.a),Math.cos(desired.a-pose.a))*blend;let {x,y,a}=pose;g.lineCap='round';g.strokeStyle='#302b24';g.lineWidth=64;g.beginPath();g.moveTo(clamp(x+160,730,1250),790);g.quadraticCurveTo(x+85,y+105,x-Math.cos(a)*45,y-Math.sin(a)*45);g.stroke();g.strokeStyle=grad(g,x-90,y,x+100,y,[[0,"#352a22"],[.35,"#947453"],[.6,"#b39670"],[1,"#49372a"]]);g.lineWidth=49;g.stroke();sword(x,y,a,430);let hx=x-Math.cos(a)*110,hy=y-Math.sin(a)*110;g.strokeStyle="#51473a";g.lineWidth=52;g.beginPath();g.moveTo(420,790);g.lineTo(hx,hy);g.stroke();gripHand(hx,hy,a);gripHand(x-Math.cos(a)*42,y-Math.sin(a)*42,a);for(let i=0;i<4;i++){g.strokeStyle='#594631';g.lineWidth=3;g.beginPath();g.moveTo(x-20+i*10,y-15);g.lineTo(x-17+i*10,y+13);g.stroke()}}for(let q of particles){g.save();g.globalCompositeOperation="lighter";g.globalAlpha=clamp(q.life/q.maxLife,0,1);if(q.burst){let r=g.createRadialGradient(q.x,q.y,0,q.x,q.y,29);r.addColorStop(0,"#fff");r.addColorStop(.2,"#ffdf91");r.addColorStop(1,"#ffb30000");g.fillStyle=r;g.fillRect(q.x-48,q.y-48,96,96)}else{g.strokeStyle=q.color;g.lineWidth=2;g.shadowColor=q.color;g.shadowBlur=6;g.beginPath();g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.035,q.y-q.vy*.035);g.stroke()}g.restore()}g.globalAlpha=1;for(let b of blood){g.globalAlpha=Math.min(.65,b.life*.2);let q=g.createRadialGradient(b.x-b.r*.2,b.y-b.r*.3,1,b.x,b.y,b.r*1.6);q.addColorStop(0,"#a12b29");q.addColorStop(.65,"#641010");q.addColorStop(1,"#45000000");ellipse(b.x,b.y,b.r,b.r*1.6,q);}g.globalAlpha=1;if(flash&&combatTest.flash){g.fillStyle=`rgba(150,15,10,${flash*.6})`;g.fillRect(0,0,W,H)}g.restore();if(critical>0){let pulse=Math.pow((1+Math.cos(t*.009))/2,5);let v=g.createRadialGradient(640,360,120,640,360,710);v.addColorStop(0,'#0000');v.addColorStop(.55,`rgba(65,0,0,${critical*.18})`);v.addColorStop(1,`rgba(35,0,0,${critical*(.55+.4*pulse)})`);g.fillStyle=v;g.fillRect(0,0,W,H);}drawChallenge()}
 function point(ev){let r=c.getBoundingClientRect();return{x:(ev.clientX-r.left)*W/r.width,y:(ev.clientY-r.top)*H/r.height}}c.oncontextmenu=ev=>ev.preventDefault();c.onpointerdown=ev=>{if(!running||paused)return;if(ev.button===2){block(true);return}if(ev.button!==0||!finish)return;let q=point(ev);gesture={...q,id:ev.pointerId,lastX:q.x,lastY:q.y,moved:false,points:[q]};c.setPointerCapture(ev.pointerId)};c.onpointermove=ev=>{if(!gesture||gesture.id!==ev.pointerId)return;let q=point(ev);gesture.points.push(q);gesture.lastX=q.x;gesture.lastY=q.y;gesture.moved=Math.hypot(q.x-gesture.x,q.y-gesture.y)>25};window.addEventListener('pointerup',ev=>{if(ev.button===2){block(false);return}if(gesture&&gesture.id===ev.pointerId){let q=point(ev),s=gesture;gesture=null;if(finish)checkCut(s,q)}});window.addEventListener('pointercancel',()=>{gesture=null;block(false)});$('block').onpointerdown=ev=>{ev.preventDefault();$('block').setPointerCapture(ev.pointerId);block(true)};$('block').onpointerup=()=>block(false);$('block').onlostpointercapture=()=>block(false);$('pause').onclick=()=>{if(!running)return;paused=true;guardIntent=guard=false;gesture=null;panel('Пауза','Бой остановлен.',[['Продолжить',()=>{paused=false;$('menu').style.display='none'}],['В лагерь',home]])};window.addEventListener('blur',()=>{if(running&&!paused)$('pause').click()});window.addEventListener('keydown',ev=>{if(ev.code==='Space'){ev.preventDefault();if(!ev.repeat)block(true)}if(ev.code==='KeyF'&&!ev.repeat)attackButton();if(ev.code==='Escape'&&running&&!paused)$('pause').click()});window.addEventListener('keyup',ev=>{if(ev.code==='Space')block(false)});function beginFinish(){if(immortal||p.st<100)return;guardIntent=false;playerReaction=null;p.st=0;kickUntil=0;enemyPlan=[];chain=0;camera=0;cameraKick=null;recoil=0;attack=null;enemyAttack=null;guard=false;gesture=null;finish={i:0,deadline:realTime+6500,lines:[[490,285,585,325],[790,285,695,325],[585,210,695,210]]};$('msg').textContent='ДОБИВАНИЕ';sound(180,.25)}
 function checkCut(s,q){let [x,y,X,Y]=finish.lines[finish.i], dx=X-x,dy=Y-y,L=Math.hypot(dx,dy);let pts=[...s.points,q];let near=pts.every(v=>Math.abs((v.x-x)*dy-(v.y-y)*dx)/L<85);if(Math.hypot(s.x-x,s.y-y)<95&&Math.hypot(q.x-X,q.y-Y)<95&&near){let part=['left','right','head'][finish.i];cuts.add(part);detached.push({part,x:part==='left'?530:part==='right'?750:640,y:part==='head'?210:320,vx:part==='left'?-170:part==='right'?170:60,vy:-130,a:0,spin:part==='left'?-3:3});pose={x:s.x,y:s.y+180,a:Math.atan2(Y-y,X-x)};impact=1;camera=.025;if(gore){for(let i=0;i<14;i++){blood.push({x:X+rand(-30,30),y:Y+rand(-15,15),r:rand(2,8),v:rand(12,65),life:rand(1,3)})}}else sparks(X,Y,'#d7dce0',18);sound(550);finish.i++;if(finish.i===finish.lines.length){finish=null;e.hp=0;hitstop=.28;deathAt=realTime+1130;enemyAttack=null;guard=false}else finish.deadline=realTime+4500}else sound(100,.1)}
 function beginClash(){guardIntent=false;enemyPlan=[];enemyAttack=null;chain=0;attack=null;guard=false;gesture=null;clash={power:40,left:4};$('msg').textContent='СХВАТКА КЛИНКОВ — ЖМИ АТАКУ!';sound(600,.2,'square')}
@@ -241,6 +261,18 @@ function frame(now){let dt=Math.min(.05,(now-last)/1000||.016);last=now;const fr
 $("immortal").onclick=()=>{immortal=!immortal;$("immortal").textContent="Бессмертие: "+(immortal?"ВКЛ":"ВЫКЛ");if(immortal&&p&&e&&running){p.hp=p.max;e.hp=e.max;finish=null;deathAt=0;cuts.clear();detached=[];gesture=null;}};
 
 function crypt(){b.fillStyle=grad(b,0,0,0,H,[[0,'#121315'],[.6,'#39332c'],[1,'#171819']]);b.fillRect(0,0,W,H);for(let y=0;y<440;y+=46)for(let x=-70;x<W;x+=120){let xx=x+(y%92?60:0);b.fillStyle=`rgb(${35+r()*28|0},${32+r()*25|0},${29+r()*22|0})`;b.fillRect(xx+2,y+2,116,42);}for(let x of [180,640,1100]){b.strokeStyle='#171719';b.lineWidth=95;b.beginPath();b.moveTo(x-180,450);b.lineTo(x-180,205);b.quadraticCurveTo(x, -70,x+180,205);b.lineTo(x+180,450);b.stroke();b.strokeStyle='#565049';b.lineWidth=24;b.stroke();}b.fillStyle='#242320';b.fillRect(0,445,W,275);b.strokeStyle='#111';b.lineWidth=3;for(let x=-1000;x<2300;x+=140){b.beginPath();b.moveTo(640+(x-640)*.1,445);b.lineTo(x,720);b.stroke()}for(let y of [465,490,525,575,645,710]){b.beginPath();b.moveTo(0,y);b.lineTo(W,y);b.stroke()}}crypt();function torchScene(){for(let x of [220,1060]){let y=250,k=1+.1*Math.sin(realTime/75+x);let f=g.createRadialGradient(x,y,4,x,y,260*k);f.addColorStop(0,'#ffb65c55');f.addColorStop(1,'#ff9b0000');g.fillStyle=f;g.fillRect(x-300,y-300,600,600);g.fillStyle='#4a3424';g.fillRect(x-5,y,10,65);ellipse(x,y-8,10*k,24*k,'#e88024');ellipse(x,y-3,5,14,'#fff1a0')}let x=(realTime*.11)%1500-100;ellipse(x,610,15,7,'#39332d');ellipse(x+12,606,6,6,'#51463b');g.strokeStyle='#504339';g.lineWidth=2;g.beginPath();g.moveTo(x-12,610);g.quadraticCurveTo(x-25,598,x-39,609);g.stroke();}document.getElementById('direction').onchange=ev=>forced=Number(ev.target.value);document.getElementById('repair').onclick=()=>{if(e)e.zones={head:30,left:30,right:30,low:30}};
+
+$('attackSpeed').addEventListener('change',ev=>{
+  combatTest.speed=Number(ev.target.value)/100;
+});
+document.querySelectorAll('[data-combat-test]').forEach(input=>{
+  input.checked=combatTest[input.dataset.combatTest];
+  input.addEventListener('change',()=>{
+    const option=input.dataset.combatTest;
+    combatTest[option]=input.checked;
+    if(option==='hitstop'&&!input.checked&&!deathAt&&!finish)hitstop=0;
+  });
+});
 
 function gripHand(x,y,a){g.save();g.translate(x,y);g.rotate(a);let skin=grad(g,0,-24,0,24,[[0,'#49362b'],[.25,'#b49a78'],[.55,'#8e6e51'],[1,'#3b2a22']]);ellipse(-4,4,29,23,skin);for(let i=0;i<4;i++){let xx=-20+i*12;ellipse(xx,-7,7,18,skin);g.strokeStyle='#49372b';g.lineWidth=1.5;g.beginPath();g.moveTo(xx-4,-3);g.lineTo(xx+4,-3);g.stroke()}ellipse(18,10,9,15,skin);g.restore()}
 // Fine stone grain and worn mortar, baked once.
