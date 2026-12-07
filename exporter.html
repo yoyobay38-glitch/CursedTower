@@ -169,6 +169,25 @@ function bladeSegment(){
   });
 }
 function attackStart(key){return key.startsWith('Attack')&&key!=='Attack_VDown'?.18:0;}
+function exportInterruption(key,full,capture){
+  const source=full(key), seconds=clips[source].duration;
+  const last=Math.ceil(seconds*30), start=attackStart(key);
+  return [.2,.4,.6,.8].map(progress=>{
+    const index=Math.floor((start+(1-start)*progress)*last);
+    active=source;t=Math.min(seconds,index/30);blend=null;draw();
+    const from=snapshot(),oldY=viewRig.position.y;
+    const into={};
+    for(const target of ['Defense','Idle_01']){
+      active=full(target);t=0;
+      into[target]=Array.from({length:7},(_,i)=>{
+        blend={from,oldY,elapsed:i*.02,length:.12,fromVerticalDown:source===verticalDown};
+        return capture();
+      });
+    }
+    blend=null;
+    return {index,into};
+  });
+}
 $('pack').onclick=async()=>{playing=false;queue=[];const btn=$('pack');btn.disabled=true;const oldAlpha=$('transparent').checked,oldEdge=$('edgeVisible').checked,oldActive=active,oldT=t;try{ $('transparent').checked=true;$('edgeVisible').checked=false;const keys=['Idle_01','Attack_R1','Attack_L1','Attack_R2','Attack_L2','Attack_R3D','Attack_L3D','Attack_VDown','Attack_VUp','Defense','Parry_01'];const full=k=>'AS_'+k+'_Katana'+(k==='Parry_01'?'_2h':'');const pack={version:2,fps:30,width:640,height:360,clips:{},transitions:{}};const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');function capture(){draw();ctx.clearRect(0,0,640,360);ctx.drawImage(renderer.domElement,0,0,640,360);return c.toDataURL('image/webp',.9)}function sample(k,at){active=full(k);t=at;blend=null;draw()}for(const k of keys){sample(k,0);const d=duration(),n=Math.ceil(d*30)+1,frames=[],bladePath=[];for(let i=0;i<n;i++){t=Math.min(d,i/30);frames.push(capture());if(k.startsWith('Attack'))bladePath.push(bladeSegment());}pack.clips[k]={duration:d,frames,startFraction:attackStart(k)};if(k==='Attack_VDown'){const recoveryFrames=[];for(let i=0;i<=12;i++){recovery=i/12;recoveryFrames.push(capture());}recovery=0;pack.clips[k].recoveryFrames=recoveryFrames;}else if(k.startsWith('Attack')&&k!=='Attack_VUp'){
   const from=snapshot(),oldY=viewRig.position.y;
   active=full('Idle_01');t=0;
@@ -177,5 +196,11 @@ $('pack').onclick=async()=>{playing=false;queue=[];const btn=$('pack');btn.disab
     return capture();
   });
   blend=null;
-}if(bladePath.length){pack.clips[k].bladePath=bladePath;}btn.textContent='Экспорт: '+k;await new Promise(r=>setTimeout(r,0))}const attacks=keys.slice(1,9);for(const a of ['Idle_01',...attacks,'Defense'])for(const b of [...attacks,'Idle_01','Defense']){if(a===b&&a==='Idle_01')continue;sample(a,a==='Idle_01'||a==='Defense'?0:clips[full(a)].duration);const from=snapshot(),oldY=viewRig.position.y;active=full(b);const frames=[];for(let i=0;i<=4;i++){t=duration()*attackStart(b);blend={from,oldY,elapsed:i*.03,length:.12,fromVerticalDown:full(a)===verticalDown};frames.push(capture())}pack.transitions[a+'>'+b]=frames;btn.textContent='Переход: '+a+' → '+b;await new Promise(r=>setTimeout(r,0))}const url=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='weapon2d.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);btn.textContent='Готово: weapon2d.json'}catch(e){btn.textContent='Ошибка: '+e.message;console.error(e)}finally{btn.disabled=false;active=oldActive;t=oldT;blend=null;recovery=0;$('transparent').checked=oldAlpha;$('edgeVisible').checked=oldEdge;draw()}};
+}if(bladePath.length){pack.clips[k].bladePath=bladePath;}btn.textContent='Экспорт: '+k;await new Promise(r=>setTimeout(r,0))}const attacks=keys.slice(1,9);for(const a of ['Idle_01',...attacks,'Defense'])for(const b of [...attacks,'Idle_01','Defense']){if(a===b&&a==='Idle_01')continue;sample(a,a==='Idle_01'||a==='Defense'?0:clips[full(a)].duration);const from=snapshot(),oldY=viewRig.position.y;active=full(b);const frames=[];for(let i=0;i<=4;i++){t=duration()*attackStart(b);blend={from,oldY,elapsed:i*.03,length:.12,fromVerticalDown:full(a)===verticalDown};frames.push(capture())}pack.transitions[a+'>'+b]=frames;btn.textContent='Переход: '+a+' → '+b;await new Promise(r=>setTimeout(r,0))}pack.interruptions={};
+for(const key of attacks.filter(k=>k!=='Attack_VUp')){
+  pack.interruptions[key]=exportInterruption(key,full,capture);
+  btn.textContent='Прерывания: '+key;
+  await new Promise(r=>setTimeout(r,0));
+}
+const url=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='weapon2d.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);btn.textContent='Готово: weapon2d.json'}catch(e){btn.textContent='Ошибка: '+e.message;console.error(e)}finally{btn.disabled=false;active=oldActive;t=oldT;blend=null;recovery=0;$('transparent').checked=oldAlpha;$('edgeVisible').checked=oldEdge;draw()}};
 </script></html>

@@ -1,16 +1,20 @@
-let weaponPack=null, weaponKey='Idle_01',weaponTime=0,weaponTransition=null,weaponAttack=null,weaponIndex=0;
+let weaponPack=null, weaponKey='Idle_01', weaponAttack=null;
 const weaponOrder=['Attack_R1','Attack_L1','Attack_R2','Attack_L2','Attack_R3D','Attack_L3D'];
 function decodeFrames(frames){return Promise.all(frames.map(src=>new Promise((resolve,reject)=>{let im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=src})));}
 let weaponLoadId=0;
-async function loadWeapon(source){const id=++weaponLoadId,status=document.getElementById('weaponStatus');try{status.textContent='Загрузка…';const data=await source();if(![1,2].includes(data.version)||!data.clips?.Idle_01||!weaponOrder.every(k=>data.clips[k]))throw Error('Неверный пакет');data.transitions=data.transitions||{};for(const v of Object.values(data.clips)){v.frames=await decodeFrames(v.frames);if(v.recoveryFrames)v.recoveryFrames=await decodeFrames(v.recoveryFrames);}for(const k of Object.keys(data.transitions))data.transitions[k]=await decodeFrames(data.transitions[k]);if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
+async function loadWeapon(source){const id=++weaponLoadId,status=document.getElementById('weaponStatus');try{status.textContent='Загрузка…';const data=await source();if(![1,2].includes(data.version)||!data.clips?.Idle_01||!weaponOrder.every(k=>data.clips[k]))throw Error('Неверный пакет');data.transitions=data.transitions||{};for(const v of Object.values(data.clips)){v.frames=await decodeFrames(v.frames);if(v.recoveryFrames)v.recoveryFrames=await decodeFrames(v.recoveryFrames);}for(const k of Object.keys(data.transitions))data.transitions[k]=await decodeFrames(data.transitions[k]);for(const anchors of Object.values(data.interruptions||{}))for(const anchor of anchors){
+  for(const key of Object.keys(anchor.into))anchor.into[key]=await decodeFrames(anchor.into[key]);
+}if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
 document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
-window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.20.001',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
+window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.21.001',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
+
+const neutralPlacement={x:0,y:0,scale:1};
+let weaponPose=null, weaponRoute=null, lastWeaponImage=null;
 
 function resetWeapon(){
-  weaponKey='Idle_01';weaponAttack=null;weaponTime=0;weaponTransition=null;
-  lastWeaponImage=fromWeaponImage=null;
+  weaponKey='Idle_01';weaponAttack=null;
+  weaponPose=weaponRoute=lastWeaponImage=null;
 }
-let lastWeaponImage=null,fromWeaponImage=null;
 
 function weaponPlacement(key,u){
   const swing=attack&&!guard&&!clash&&key!=='Attack_VDown'?Math.sin(Math.PI*u):0;
@@ -45,7 +49,7 @@ function drawBladeTrail(clip,key,u,start){
     const speed=travel/frameMs;
     if(speed<.65||travel>W*.40)continue;
     const age=(index-i-1)*frameMs;
-    g.globalAlpha=fade*Math.min(speed/11,.24)*Math.max(0,1-age/54)**2;
+    g.globalAlpha=fade*Math.min(speed/11,.14)*Math.max(0,1-age/54)**2;
     g.beginPath();
     g.moveTo(a[0],a[1]);g.lineTo(a[2],a[3]);g.lineTo(b[2],b[3]);g.lineTo(b[0],b[1]);
     g.closePath();g.fill();
@@ -53,23 +57,125 @@ function drawBladeTrail(clip,key,u,start){
   g.restore();
 }
 
-function drawWeapon2D(dt){if(!weaponPack)return false;let key=clash||guard?'Defense':attack?attack.key:'Idle_01';let clip=weaponPack.clips[key]||(key==='Attack_VDown'?null:weaponPack.clips.Attack_L3D);if(!clip)return false;if(key!==weaponKey||attack!==weaponAttack){
-  const previous=weaponAttack;
-  const fromDown=weaponKey==='Attack_VDown';
-  const fromRecovery=weaponPack.clips[weaponKey]?.recoveryFrames?.includes(lastWeaponImage);
-  const returned=key==='Idle_01'&&fromRecovery&&previous&&t-previous.start>=previous.total;
-  const interrupted=fromRecovery||
-    (fromDown&&(key==='Defense'||key==='Idle_01')&&previous&&t-previous.start<55+previous.swing);
-  fromWeaponImage=returned?null:lastWeaponImage;
-  weaponTransition=returned||interrupted?null:weaponPack.transitions[weaponKey+'>'+key]||null;
-  weaponKey=key;
-  weaponAttack=attack;
-  weaponTime=0;
+// A pose records the strip and the endpoint it can reach without changing sprites.
+function makeWeaponPose(frames,index,anchor,end=index){
+  return {frames,index,anchor,end,placement:neutralPlacement};
 }
-if(!paused&&hitstop<=0)weaponTime+=dt;let age=attack?t-attack.start:weaponTime*1000;let u=attack&&!guard&&!clash?clamp((age-55)/attack.swing,0,1):key==='Defense'?Math.min(1,weaponTime/clip.duration):(weaponTime%clip.duration)/clip.duration;let start=key.startsWith('Attack')?(clip.startFraction??.18):0;let fraction=start+(1-start)*u;let im=clip.frames[Math.min(clip.frames.length-1,Math.floor(fraction*(clip.frames.length-1)))];if(attack&&key===attack.key&&clip.recoveryFrames&&age>=attack.recover){
-  const progress=clamp((age-attack.recover)/(attack.total-attack.recover),0,1);
-  im=clip.recoveryFrames[Math.round(progress*(clip.recoveryFrames.length-1))];
+
+function weaponEntry(key){
+  const clip=weaponPack.clips[key];
+  return makeWeaponPose(clip.frames,Math.floor((clip.startFraction||0)*(clip.frames.length-1)),
+    key.startsWith('Attack')?key+':start':key);
 }
-const blend=clamp(attack&&key===attack.key?age/55:weaponTime*1000/(attack?55:210),0,1);if(weaponTransition&&blend<1){im=weaponTransition[Math.round(blend*(weaponTransition.length-1))];}else if(fromWeaponImage&&blend<1){g.save();g.globalAlpha=1-blend;g.drawImage(fromWeaponImage,0,0,W,H);g.restore();}if(im){g.save();if(!weaponTransition&&blend<1&&fromWeaponImage)g.globalAlpha=blend;if(attack&&!guard&&!clash&&blend===1)drawBladeTrail(clip,key,u,start);
-const {x,y,scale}=weaponPlacement(key,u);
-g.translate(W/2+x,H/2+y);g.scale(scale,scale);g.filter='brightness(1.12)';g.drawImage(im,-W/2,-H/2,W,H);g.restore();lastWeaponImage=im;}return true;}
+
+function weaponBridge(key,previous){
+  const entry=weaponEntry(key);
+  const route=[];
+  function append(frames,from,end,anchor){
+    if(frames&&from!==end)route.push({frames,from,end,anchor});
+  }
+  const anchors=weaponPack.interruptions?.[previous.attackKey];
+  if(anchors&&(key==='Defense'||key==='Idle_01')){
+    const candidate=anchors.reduce((best,p)=>Math.abs(p.index-previous.index)<Math.abs(best.index-previous.index)?p:best);
+    if(Math.abs(candidate.index-previous.index)<Math.abs(previous.end-previous.index)){
+      const frames=candidate.into[key];
+      append(previous.frames,previous.index,candidate.index,previous.anchor);
+      append(frames,0,frames.length-1,entry.anchor);
+      return route;
+    }
+  }
+  append(previous.frames,previous.index,previous.end,previous.anchor);
+  let source=previous.anchor;
+  if(source===entry.anchor)return route;
+  if(source.endsWith(':start')){
+    const name=source.slice(0,-6);
+    const frames=weaponPack.transitions['Idle_01>'+name];
+    append(frames,frames?.length-1,0,'Idle_01');
+    source='Idle_01';
+  }else if(source.endsWith(':end')){
+    source=source.slice(0,-4);
+  }
+  const frames=weaponPack.transitions[source+'>'+key];
+  append(frames,0,frames?.length-1,entry.anchor);
+  return route;
+}
+
+function sampleWeaponRoute(route){
+  const elapsed=t-route.at;
+  if(elapsed>=route.length)return null;
+  if(elapsed<=0)return route.previous;
+  if(!route.steps.length)return route.previous;
+  const u=elapsed/route.length;
+  const section=u*route.steps.length;
+  const step=route.steps[Math.floor(section)];
+  const index=Math.round(step.from+(step.end-step.from)*(section%1));
+  const settle=1-u*u*(3-2*u), offset=route.previous.placement;
+  const pose=makeWeaponPose(step.frames,index,step.anchor,step.end);
+  pose.placement={x:offset.x*settle,y:offset.y*settle,scale:1+(offset.scale-1)*settle};
+  return pose;
+}
+
+function drawWeapon2D(dt){
+  if(!weaponPack)return false;
+  const motion=combatMotion();
+  const defending=motion==='block'||motion==='parry';
+  const current=attack&&!defending&&motion!=='stunned'?attack:null;
+  const requested=defending?'Defense':current?current.key:'Idle_01';
+  const key=weaponPack.clips[requested]?requested:
+    requested==='Attack_VDown'?null:'Attack_L3D';
+  if(!key)return false;
+  const clip=weaponPack.clips[key];
+  if(key!==weaponKey||current!==weaponAttack){
+    const previous=weaponPose||weaponEntry(weaponKey);
+    const steps=weaponBridge(key,previous);
+    // A completed recovery or an idle-to-idle change already has the destination pose.
+    const entry=weaponEntry(key);
+    const continuous=(previous.anchor===entry.anchor&&previous.index===previous.end)||
+      previous.frames[previous.index]===entry.frames[entry.index];
+    weaponRoute=continuous?null:{previous,steps,at:t,
+      length:current?attackReady:steps.length?Math.min(165,86+steps.length*24):65};
+    weaponKey=key;
+    weaponAttack=current;
+  }
+  let pose=weaponRoute&&sampleWeaponRoute(weaponRoute);
+  const inTransition=!!pose;
+  const progress=current?attackProgress(current):0;
+  if(!pose){
+    weaponRoute=null;
+    const age=current?t-current.start:0;
+    const start=clip.startFraction||0;
+    if(current&&motion==='recovery'&&clip.recoveryFrames){
+      const frames=clip.recoveryFrames;
+      const u=clamp((age-current.recover)/(current.total-current.recover),0,1);
+      pose=makeWeaponPose(frames,Math.round(u*(frames.length-1)),'Idle_01',frames.length-1);
+    }else if(current){
+      const last=clip.frames.length-1;
+      const first=Math.floor(start*last);
+      const index=Math.floor((start+(1-start)*progress)*last);
+      const toStart=!!current.bounce||progress<.45;
+      pose=makeWeaponPose(clip.frames,index,key+(toStart?':start':':end'),toStart?first:last);
+      pose.placement=weaponPlacement(key,progress);
+      pose.attackKey=key;
+    }else pose=weaponEntry(key);
+  }
+  const image=pose.frames[pose.index];
+  if(!image)return false;
+  g.save();
+  if(current&&!inTransition&&!current.bounce&&(motion==='active'||motion==='followThrough')){
+    drawBladeTrail(clip,key,progress,clip.startFraction||0);
+  }
+  const age=t-(playerReaction?.at??-Infinity);
+  const react=age>=0&&age<230?Math.sin(Math.PI*Math.min(age/230,1))*Math.exp(-age/160):0;
+  const side=playerReaction?.side||0;
+  const parry=playerReaction?.kind==='parry';
+  const offset=pose.placement;
+  g.translate(W/2+offset.x+side*react*(parry?14:7),H/2+offset.y+react*(parry?-8:7));
+  g.rotate(side*react*.019);
+  g.scale(offset.scale,offset.scale);
+  g.filter='brightness(1.12)';
+  g.drawImage(image,-W/2,-H/2,W,H);
+  g.restore();
+  weaponPose=pose;
+  lastWeaponImage=image;
+  return true;
+}
