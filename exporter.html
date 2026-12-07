@@ -77,7 +77,7 @@ function aimArmJoint(joint,child,target){
   joint.updateWorldMatrix(true,true);
 }
 
-function placeWrist(side,target){
+function placeWrist(side,target,overhead=0){
   const shoulder=armBone('upperarm_'+side), elbow=armBone('lowerarm_'+side), wrist=armBone('hand_'+side);
   const origin=rigPoint(shoulder), originalElbow=rigPoint(elbow);
   const upper=origin.distanceTo(originalElbow), lower=originalElbow.distanceTo(rigPoint(wrist));
@@ -85,6 +85,7 @@ function placeWrist(side,target){
   const distance=T.MathUtils.clamp(reach.length(),Math.abs(upper-lower)+.01,upper+lower-.01);
   const direction=reach.normalize();
   const pole=originalElbow.clone().sub(origin);
+  pole.lerp(new T.Vector3(side==='r'?-4:4,-8,24),overhead);
   pole.addScaledVector(direction,-pole.dot(direction)).normalize();
   const along=(upper*upper-lower*lower+distance*distance)/(2*distance);
   const bend=Math.sqrt(Math.max(0,upper*upper-along*along));
@@ -93,39 +94,51 @@ function placeWrist(side,target){
   aimArmJoint(elbow,wrist,target);
 }
 
-function lockVerticalOffHand(){
+function lockVerticalOffHand(overhead=0){
   const target=rigPoint(kat.m).add(offHandInSword.clone().applyQuaternion(rigQuat(kat.m)));
-  placeWrist('l',target);
+  placeWrist('l',target,overhead);
   setRigQuat(lh,rigQuat(rh).multiply(leftRelativeQ));
 }
 
-function verticalDownPose(u){
-  // Swing the grip around the shoulders in the YZ plane, slightly right of the eye line.
-  const windupEnd=.29;
+function shiftShoulder(side,depth,lift){
+  const joint=armBone('upperarm_'+side);
+  const target=rigPoint(joint).add(new T.Vector3(0,depth,lift));
+  joint.position.copy(joint.parent.worldToLocal(viewRig.localToWorld(target)));
+  joint.updateWorldMatrix(true,true);
+}
+
+function verticalDownPose(u,recovery=0){
+  const windupEnd=.32;
+  const windup=T.MathUtils.clamp(u/windupEnd,0,1);
+  const lift=windup*windup*(3-2*windup);
   const elapsed=T.MathUtils.clamp((u-windupEnd)/(1-windupEnd),0,1);
-  const swing=1-(1-elapsed)**3*(1+3*elapsed);
-  const armAngle=T.MathUtils.lerp(52,-24,swing)*rad;
-  const point=new T.Vector3(-7,12+31*Math.cos(armAngle),147+31*Math.sin(armAngle));
-  // The wrist follows through with the blade while the arms decelerate.
-  const angle=T.MathUtils.lerp(-47,138,swing)*rad;
+  // Quintic easing concentrates peak angular speed at the combat contact point, near u=.65.
+  const swing=elapsed**3*(10+elapsed*(-15+6*elapsed));
+  const armAngle=T.MathUtils.lerp(63,-55,swing)*rad;
+  const point=new T.Vector3(-7,-2+44*Math.cos(armAngle)-2*(1-swing),150+47*Math.sin(armAngle)+13*(1-swing));
+  const angle=T.MathUtils.lerp(-72,166,swing+.26*swing*(1-swing))*rad;
   const shaft=new T.Vector3(0,-Math.sin(angle),-Math.cos(angle)); // Local +X points toward the pommel.
   const edge=new T.Vector3(0,Math.cos(angle),-Math.sin(angle)).multiplyScalar(kat.m.userData.strikingEdgeLocal[2]);
   const face=edge.clone().cross(shaft);
   const rotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(shaft,face,edge));
-  if(u<windupEnd){
-    const raise=u/windupEnd;
-    const lift=raise*raise*(3-2*raise);
-    point.lerp(idleSwordPoint,1-lift);
-    rotation.slerp(idleSwordRotation,1-lift);
-  }
-  placeWrist('r',point.add(handInSword.clone().applyQuaternion(rotation)));
+  const returnEase=recovery*recovery*(3-2*recovery);
+  const overhead=lift*(1-swing)**2*(1-returnEase);
+  const shoulderLift=(14*lift-28*swing)*(1-returnEase)+16*overhead;
+  const shoulderDepth=-16.5*overhead+1.6*lift*Math.sin(Math.PI*swing)*(1-returnEase);
+  shiftShoulder('r',shoulderDepth,shoulderLift);
+  shiftShoulder('l',shoulderDepth,shoulderLift);
+  const idleWeight=u<windupEnd?1-lift:returnEase;
+  point.lerp(idleSwordPoint,idleWeight);
+  rotation.slerp(idleSwordRotation,idleWeight);
+  placeWrist('r',point.add(handInSword.clone().applyQuaternion(rotation)),overhead**3);
   setRigQuat(rh,rotation.multiply(handFromSword));
-  lockVerticalOffHand();
+  lockVerticalOffHand(overhead**3);
 }
 
 function verticalPose(name,u){scene.updateMatrixWorld(true);const down=name.includes('VDown');const shoulder=rigPoint(armBone('upperarm_r'));const other=rigPoint(armBone('upperarm_l'));const center=shoulder.clone().lerp(other,.5);const initial=rigPoint(rh);const q0=rigQuat(rh);const axis=new T.Vector3(0,1,0);const rotation=new T.Quaternion().setFromAxisAngle(axis,Math.PI/2);const target=initial.clone().sub(center).applyQuaternion(rotation).add(center); // local Z is screen vertical
 const progress=u*u*(3-2*u);target.z=center.z+(down?1:-1)*(1-2*progress)*38;target.x=center.x+5*Math.sin(Math.PI*u);target.y=initial.y;solveArm('r',target);setRigQuat(rh,rotation.multiply(q0));}
 const names=Object.keys(clips).filter(n=>!n.includes('Wpn')&&!n.includes('Montage')&&!/dash/i.test(n));const sel=$('clip');for(const n of names){let o=document.createElement('option');o.value=n;o.textContent=n.replace('AS_','').replace('_Katana','');sel.append(o)}sel.value='AS_Attack_R1_Katana';
+let recovery=0;
 let t=0,playing=false,last=performance.now(),active=sel.value,blend=null,queue=[];
 const target=$('target');for(const o of sel.options)target.append(o.cloneNode(true));target.selectedIndex=Math.min(1,target.options.length-1);
 function duration(){return clips[active].duration}
@@ -133,7 +146,7 @@ function snapshot(){return original.bones.map(b=>[b.position.clone(),b.quaternio
 function offset(name){return name==='AS_Attack_R2_Katana'?+$('r2offset').value:0}
 function startClip(name){if(!clips[name])return;const from=snapshot(),oldY=viewRig.position.y,previous=active;active=name;sel.value=name;t=0;const length=$('blendOn').checked?+$('blendMs').value/1000:0;blend=length>0?{from,oldY,elapsed:0,length,fromVerticalDown:previous===verticalDown}:null;playing=true;draw()}
 function draw(){updateEdge();original.bones.forEach((b,i)=>{b.position.copy(rest[i][0]);b.quaternion.copy(rest[i][1]);b.scale.copy(rest[i][2])});for(const {bone,prop,interp} of samples[active]){bone[prop].fromArray(interp.evaluate(active===verticalDown?0:t));if(prop==='quaternion')bone.quaternion.normalize()}
-if(active===verticalDown)verticalDownPose(t/duration());
+if(active===verticalDown)verticalDownPose(t/duration(),recovery);
 else {if(verticalSources[active])verticalPose(active,t/duration());gripLeft();}
 let y=+$('height').value-offset(active);if(blend){let u=Math.min(1,blend.elapsed/blend.length),w=u*u*(3-2*u);original.bones.forEach((b,i)=>{const [p,q,s]=blend.from[i];b.position.lerp(p,1-w);b.quaternion.slerp(q,1-w).normalize();b.scale.lerp(s,1-w)});y=blend.oldY+(y-blend.oldY)*w;if(active===verticalDown||blend.fromVerticalDown)lockVerticalOffHand();}
 camera.near=active==='AS_Attack_R2_Katana'||blend?.oldY<+$('height').value-.01?.005:.035;camera.fov=+$('fov').value;camera.updateProjectionMatrix();viewRig.position.y=y;scene.background=$('transparent').checked?null:new T.Color(0x303a40);renderer.setClearColor(0x303a40,$('transparent').checked?0:1);renderer.render(scene,camera);$('timeline').value=t/duration()*1000;$('time').textContent=`${t.toFixed(3)} / ${duration().toFixed(3)} с · кадр ${Math.round(t*30)}`;$('blendStatus').textContent=(blend?'Переход '+Math.round(100*Math.min(1,blend.elapsed/blend.length))+'% · ':'')+'Очередь: '+queue.map(n=>n.replace('AS_','').replace('_Katana','')).join(' → ')}
@@ -142,6 +155,12 @@ sel.onchange=()=>startClip(sel.value);$('switchClip').onclick=()=>startClip(targ
 function download(canvas,name){canvas.toBlob(b=>{if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)},'image/png')}
 $('png').onclick=()=>{const old=$('edgeVisible').checked;$('edgeVisible').checked=false;draw();download(renderer.domElement,sel.value+'.png');$('edgeVisible').checked=old;draw()};$('sheet').onclick=()=>{playing=false;blend=null;let old=t,alpha=$('transparent').checked;$('transparent').checked=true;let count=Math.ceil(duration()*30)+1; if(count>240){alert('Клип слишком длинный для одного листа');$('transparent').checked=alpha;return}let edgeOld=$('edgeVisible').checked;$('edgeVisible').checked=false;let c=document.createElement('canvas'),cols=8,w=320,h=180;c.width=cols*w;c.height=Math.ceil(count/cols)*h;let ctx=c.getContext('2d');for(let i=0;i<count;i++){t=Math.min(duration(),i/30);draw();ctx.drawImage(renderer.domElement,i%cols*w,Math.floor(i/cols)*h,w,h)}download(c,sel.value+'_30fps.png');$('transparent').checked=alpha;$('edgeVisible').checked=edgeOld;seek(old)};
 function tick(now){let dt=Math.min(.1,(now-last)/1000);last=now;if(playing){let step=dt*+$('rate').value;t=Math.min(duration(),t+step);if(blend){blend.elapsed+=step;if(blend.elapsed>=blend.length)blend=null}draw();if(t>=duration()){if(queue.length)startClip(queue.shift());else if($('loop').checked)startClip(active);else playing=false}}else draw();$('play').textContent=playing?'Ⅱ Пауза':'▶ Воспроизвести';requestAnimationFrame(tick)}requestAnimationFrame(tick);
+function verticalBladeSegment(){
+  return [-24,-101].flatMap(x=>{
+    const point=kat.m.localToWorld(new T.Vector3(x,0,0)).project(camera);
+    return [(point.x+1)/2,(1-point.y)/2];
+  });
+}
 function attackStart(key){return key.startsWith('Attack')&&key!=='Attack_VDown'?.18:0;}
-$('pack').onclick=async()=>{playing=false;queue=[];const btn=$('pack');btn.disabled=true;const oldAlpha=$('transparent').checked,oldEdge=$('edgeVisible').checked,oldActive=active,oldT=t;try{ $('transparent').checked=true;$('edgeVisible').checked=false;const keys=['Idle_01','Attack_R1','Attack_L1','Attack_R2','Attack_L2','Attack_R3D','Attack_L3D','Attack_VDown','Attack_VUp','Defense','Parry_01'];const full=k=>'AS_'+k+'_Katana'+(k==='Parry_01'?'_2h':'');const pack={version:2,fps:30,width:640,height:360,clips:{},transitions:{}};const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');function capture(){draw();ctx.clearRect(0,0,640,360);ctx.drawImage(renderer.domElement,0,0,640,360);return c.toDataURL('image/webp',.9)}function sample(k,at){active=full(k);t=at;blend=null;draw()}for(const k of keys){sample(k,0);const d=duration(),n=Math.ceil(d*30)+1,frames=[];for(let i=0;i<n;i++){t=Math.min(d,i/30);frames.push(capture())}pack.clips[k]={duration:d,frames,startFraction:attackStart(k)};btn.textContent='Экспорт: '+k;await new Promise(r=>setTimeout(r,0))}const attacks=keys.slice(1,9);for(const a of ['Idle_01',...attacks,'Defense'])for(const b of [...attacks,'Idle_01','Defense']){if(a===b&&a==='Idle_01')continue;sample(a,a==='Idle_01'||a==='Defense'?0:clips[full(a)].duration);const from=snapshot(),oldY=viewRig.position.y;active=full(b);const frames=[];for(let i=0;i<=4;i++){t=duration()*attackStart(b);blend={from,oldY,elapsed:i*.03,length:.12,fromVerticalDown:full(a)===verticalDown};frames.push(capture())}pack.transitions[a+'>'+b]=frames;btn.textContent='Переход: '+a+' → '+b;await new Promise(r=>setTimeout(r,0))}const url=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='weapon2d.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);btn.textContent='Готово: weapon2d.json'}catch(e){btn.textContent='Ошибка: '+e.message;console.error(e)}finally{btn.disabled=false;active=oldActive;t=oldT;blend=null;$('transparent').checked=oldAlpha;$('edgeVisible').checked=oldEdge;draw()}};
+$('pack').onclick=async()=>{playing=false;queue=[];const btn=$('pack');btn.disabled=true;const oldAlpha=$('transparent').checked,oldEdge=$('edgeVisible').checked,oldActive=active,oldT=t;try{ $('transparent').checked=true;$('edgeVisible').checked=false;const keys=['Idle_01','Attack_R1','Attack_L1','Attack_R2','Attack_L2','Attack_R3D','Attack_L3D','Attack_VDown','Attack_VUp','Defense','Parry_01'];const full=k=>'AS_'+k+'_Katana'+(k==='Parry_01'?'_2h':'');const pack={version:2,fps:30,width:640,height:360,clips:{},transitions:{}};const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');function capture(){draw();ctx.clearRect(0,0,640,360);ctx.drawImage(renderer.domElement,0,0,640,360);return c.toDataURL('image/webp',.9)}function sample(k,at){active=full(k);t=at;blend=null;draw()}for(const k of keys){sample(k,0);const d=duration(),n=Math.ceil(d*30)+1,frames=[],bladePath=[];for(let i=0;i<n;i++){t=Math.min(d,i/30);frames.push(capture());if(k==='Attack_VDown')bladePath.push(verticalBladeSegment());}pack.clips[k]={duration:d,frames,startFraction:attackStart(k)};if(k==='Attack_VDown'){const recoveryFrames=[];for(let i=0;i<=12;i++){recovery=i/12;recoveryFrames.push(capture());}recovery=0;pack.clips[k].recoveryFrames=recoveryFrames;pack.clips[k].bladePath=bladePath;}btn.textContent='Экспорт: '+k;await new Promise(r=>setTimeout(r,0))}const attacks=keys.slice(1,9);for(const a of ['Idle_01',...attacks,'Defense'])for(const b of [...attacks,'Idle_01','Defense']){if(a===b&&a==='Idle_01')continue;sample(a,a==='Idle_01'||a==='Defense'?0:clips[full(a)].duration);const from=snapshot(),oldY=viewRig.position.y;active=full(b);const frames=[];for(let i=0;i<=4;i++){t=duration()*attackStart(b);blend={from,oldY,elapsed:i*.03,length:.12,fromVerticalDown:full(a)===verticalDown};frames.push(capture())}pack.transitions[a+'>'+b]=frames;btn.textContent='Переход: '+a+' → '+b;await new Promise(r=>setTimeout(r,0))}const url=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='weapon2d.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);btn.textContent='Готово: weapon2d.json'}catch(e){btn.textContent='Ошибка: '+e.message;console.error(e)}finally{btn.disabled=false;active=oldActive;t=oldT;blend=null;recovery=0;$('transparent').checked=oldAlpha;$('edgeVisible').checked=oldEdge;draw()}};
 </script></html>
