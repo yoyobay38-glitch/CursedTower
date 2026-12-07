@@ -32,7 +32,11 @@ function drawBladeTrail(clip,key,u,start){
   const index=Math.floor((start+(1-start)*u)*(path.length-1));
   const size=path.length-1, span=(1-start)*size;
   if(span<=0)return;
-  const frameMs=attack.swing/span;
+  const elapsed=clamp((t-attack.start-attack.prepare)/attack.swing,0,1);
+  const a=clamp(elapsed-.008,0,1),b=clamp(elapsed+.008,0,1);
+  const rate=(swingPose(b)-swingPose(a))/(b-a);
+  if(rate<.15)return;
+  const frameMs=attack.swing/(span*rate);
   const oldest=Math.max(Math.ceil((start+(1-start)*begin)*size),index-Math.ceil(54/frameMs));
   const pointAt=i=>{
     const segment=path[i];
@@ -106,7 +110,8 @@ function sampleWeaponRoute(route){
   if(elapsed<=0)return route.previous;
   if(!route.steps.length)return route.previous;
   const u=elapsed/route.length;
-  const section=u*route.steps.length;
+  const progress=route.enteringAttack?u*u:Math.sin(u*Math.PI/2);
+  const section=progress*route.steps.length;
   const step=route.steps[Math.floor(section)];
   const index=Math.round(step.from+(step.end-step.from)*(section%1));
   const settle=1-u*u*(3-2*u), offset=route.previous.placement;
@@ -132,8 +137,8 @@ function drawWeapon2D(dt){
     const entry=weaponEntry(key);
     const continuous=(previous.anchor===entry.anchor&&previous.index===previous.end)||
       previous.frames[previous.index]===entry.frames[entry.index];
-    weaponRoute=continuous?null:{previous,steps,at:t,
-      length:current?attackReady:steps.length?Math.min(165,86+steps.length*24):65};
+    weaponRoute=continuous?null:{previous,steps,at:t,enteringAttack:!!current,
+      length:current?current.prepare:steps.length?Math.min(165,86+steps.length*24):65};
     weaponKey=key;
     weaponAttack=current;
   }
@@ -161,7 +166,7 @@ function drawWeapon2D(dt){
   const image=pose.frames[pose.index];
   if(!image)return false;
   g.save();
-  if(current&&!inTransition&&!current.bounce&&(motion==='active'||motion==='followThrough')){
+  if(combatTest.trail&&current&&!inTransition&&!current.bounce&&(motion==='active'||motion==='followThrough')){
     drawBladeTrail(clip,key,progress,clip.startFraction||0);
   }
   const age=t-(playerReaction?.at??-Infinity);
