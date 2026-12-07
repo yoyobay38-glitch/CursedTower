@@ -100,22 +100,21 @@ function lockVerticalOffHand(){
 }
 
 function verticalDownPose(u){
-  // In rig space X is lateral, Y is forward and Z is up. Keep the chop in the YZ plane.
-  const windup=new T.Vector3(0,24,176);
-  const followThrough=new T.Vector3(0,39,149);
-  const startAngle=-100*rad, endAngle=116*rad;
-  const smooth=x=>x*x*(3-2*x);
-  const windupEnd=.28;
+  // Swing the grip around the shoulders in the YZ plane, slightly right of the eye line.
+  const windupEnd=.29;
   const elapsed=T.MathUtils.clamp((u-windupEnd)/(1-windupEnd),0,1);
   const swing=1-(1-elapsed)**3*(1+3*elapsed);
-  const angle=T.MathUtils.lerp(startAngle,endAngle,swing);
+  const armAngle=T.MathUtils.lerp(52,-24,swing)*rad;
+  const point=new T.Vector3(-7,12+31*Math.cos(armAngle),147+31*Math.sin(armAngle));
+  // The wrist follows through with the blade while the arms decelerate.
+  const angle=T.MathUtils.lerp(-47,138,swing)*rad;
   const shaft=new T.Vector3(0,-Math.sin(angle),-Math.cos(angle)); // Local +X points toward the pommel.
   const edge=new T.Vector3(0,Math.cos(angle),-Math.sin(angle)).multiplyScalar(kat.m.userData.strikingEdgeLocal[2]);
   const face=edge.clone().cross(shaft);
   const rotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(shaft,face,edge));
-  const point=windup.lerp(followThrough,swing);
   if(u<windupEnd){
-    const lift=smooth(u/windupEnd);
+    const raise=u/windupEnd;
+    const lift=raise*raise*(3-2*raise);
     point.lerp(idleSwordPoint,1-lift);
     rotation.slerp(idleSwordRotation,1-lift);
   }
