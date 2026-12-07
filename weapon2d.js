@@ -53,23 +53,23 @@ function drawBladeTrail(clip,key,u,start){
   g.restore();
 }
 
-function drawWeapon2D(dt){if(!weaponPack)return false;let key=clash||guard?'Defense':attack?attack.key:'Idle_01';let down=key==='Attack_VDown';let clip=weaponPack.clips[key]||(key==='Attack_VDown'?null:weaponPack.clips.Attack_L3D);if(!clip)return false;if(key!==weaponKey||attack!==weaponAttack){
+function drawWeapon2D(dt){if(!weaponPack)return false;let key=clash||guard?'Defense':attack?attack.key:'Idle_01';let clip=weaponPack.clips[key]||(key==='Attack_VDown'?null:weaponPack.clips.Attack_L3D);if(!clip)return false;if(key!==weaponKey||attack!==weaponAttack){
   const previous=weaponAttack;
   const fromDown=weaponKey==='Attack_VDown';
-  const fromRecovery=fromDown&&weaponPack.clips.Attack_VDown?.recoveryFrames?.includes(lastWeaponImage);
+  const fromRecovery=weaponPack.clips[weaponKey]?.recoveryFrames?.includes(lastWeaponImage);
   const returned=key==='Idle_01'&&fromRecovery&&previous&&t-previous.start>=previous.total;
-  const interrupted=fromDown&&(fromRecovery||
-    ((key==='Defense'||key==='Idle_01')&&previous&&t-previous.start<55+previous.swing));
+  const interrupted=fromRecovery||
+    (fromDown&&(key==='Defense'||key==='Idle_01')&&previous&&t-previous.start<55+previous.swing);
   fromWeaponImage=returned?null:lastWeaponImage;
   weaponTransition=returned||interrupted?null:weaponPack.transitions[weaponKey+'>'+key]||null;
   weaponKey=key;
   weaponAttack=attack;
   weaponTime=0;
 }
-if(!paused&&hitstop<=0)weaponTime+=dt;let age=attack?t-attack.start:weaponTime*1000;let u=attack&&!guard&&!clash?clamp((age-55)/attack.swing,0,1):key==='Defense'?Math.min(1,weaponTime/clip.duration):(weaponTime%clip.duration)/clip.duration;let start=key.startsWith('Attack')?(clip.startFraction??.18):0;let fraction=start+(1-start)*u;let im=clip.frames[Math.min(clip.frames.length-1,Math.floor(fraction*(clip.frames.length-1)))];if(down&&attack&&clip.recoveryFrames&&age>=attack.recover){
+if(!paused&&hitstop<=0)weaponTime+=dt;let age=attack?t-attack.start:weaponTime*1000;let u=attack&&!guard&&!clash?clamp((age-55)/attack.swing,0,1):key==='Defense'?Math.min(1,weaponTime/clip.duration):(weaponTime%clip.duration)/clip.duration;let start=key.startsWith('Attack')?(clip.startFraction??.18):0;let fraction=start+(1-start)*u;let im=clip.frames[Math.min(clip.frames.length-1,Math.floor(fraction*(clip.frames.length-1)))];if(attack&&key===attack.key&&clip.recoveryFrames&&age>=attack.recover){
   const progress=clamp((age-attack.recover)/(attack.total-attack.recover),0,1);
   im=clip.recoveryFrames[Math.round(progress*(clip.recoveryFrames.length-1))];
 }
-let blendMs=attack?55:210;let blend=clamp(weaponTime*1000/blendMs,0,1);if(weaponTransition&&blend<1){im=weaponTransition[Math.min(weaponTransition.length-1,Math.floor(blend*weaponTransition.length))];}else if(fromWeaponImage&&blend<1){g.save();g.globalAlpha=1-blend;g.drawImage(fromWeaponImage,0,0,W,H);g.restore();}if(im){g.save();if(!weaponTransition&&blend<1&&fromWeaponImage)g.globalAlpha=blend;if(attack&&!guard&&!clash&&blend===1)drawBladeTrail(clip,key,u,start);
+const blend=clamp(attack&&key===attack.key?age/55:weaponTime*1000/(attack?55:210),0,1);if(weaponTransition&&blend<1){im=weaponTransition[Math.round(blend*(weaponTransition.length-1))];}else if(fromWeaponImage&&blend<1){g.save();g.globalAlpha=1-blend;g.drawImage(fromWeaponImage,0,0,W,H);g.restore();}if(im){g.save();if(!weaponTransition&&blend<1&&fromWeaponImage)g.globalAlpha=blend;if(attack&&!guard&&!clash&&blend===1)drawBladeTrail(clip,key,u,start);
 const {x,y,scale}=weaponPlacement(key,u);
 g.translate(W/2+x,H/2+y);g.scale(scale,scale);g.filter='brightness(1.12)';g.drawImage(im,-W/2,-H/2,W,H);g.restore();lastWeaponImage=im;}return true;}
