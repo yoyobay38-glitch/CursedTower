@@ -661,7 +661,7 @@ function createCTAttackRL01(){
   if(project.clips.length>=80){message('Максимум 80 клипов. Сохраните проект и освободите место.');return;}
   pause();remember();
   const {rig,objects}=editor, saved=storeDisplayedPose(), oldSettings={...project.settings};
-  const result=makeClip('AS_Idle_01_Katana','CT_Attack_RL_01',34,'Attack_R1');
+  const result=makeClip('AS_Idle_01_Katana','CT_Attack_RL_01 · B002',34,'Attack_R1');
   try{
     rig.sample(result.source,0);rig.scene.updateMatrixWorld(true);detachSword(rig);
     const base=new Map([...objects].map(([n,o])=>[n,objectTransform(o)]));
@@ -670,19 +670,32 @@ function createCTAttackRL01(){
     const reach=origin.distanceTo(elbow.getWorldPosition(new T.Vector3()))+elbow.getWorldPosition(new T.Vector3()).distanceTo(hand.getWorldPosition(new T.Vector3()));
     const initialP=rig.sword.position.clone(),initialQ=rig.sword.quaternion.clone();
     const worldToRig=rig.viewRig.matrixWorld.clone().invert();
+    // Author the cut in camera space, rather than below the shoulder.
     const pose=(x,y,z,dx,dy,dz)=>{
-      const p=origin.clone().add(new T.Vector3(x,y,z).multiplyScalar(reach)).applyMatrix4(worldToRig);
+      const p=new T.Vector3(x*reach,y*reach,z*reach).applyMatrix4(worldToRig);
       const direction=new T.Vector3(dx,dy,dz).transformDirection(worldToRig);
       const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(-1,0,0).applyQuaternion(initialQ),direction).multiply(initialQ);
+      // Align the cutting edge with the tangent of the horizontal swing.
+      const edge=rig.sword.userData.strikingEdgeLocal;
+      if(Array.isArray(edge)&&edge.length===3){
+        const e=new T.Vector3(...edge).applyQuaternion(q);
+        const tangent=new T.Vector3(-1,0,0).transformDirection(worldToRig);
+        e.addScaledVector(direction,-e.dot(direction));tangent.addScaledVector(direction,-tangent.dot(direction));
+        if(e.lengthSq()>.0001&&tangent.lengthSq()>.0001){
+          e.normalize();tangent.normalize();
+          const angle=Math.atan2(direction.dot(e.clone().cross(tangent)),e.dot(tangent));
+          q.premultiply(new T.Quaternion().setFromAxisAngle(direction,angle));
+        }
+      }
       return {p:p.sub(rig.handInSword.clone().applyQuaternion(q)),q};
     };
     const idle={p:initialP,q:initialQ};
-    const keys=[{f:0,...idle},{f:2,...pose(.48,-.20,-.52,.88,.12,-.45)},
-      {f:5,...pose(.20,-.16,-.76,.48,.04,-.88)},
-      {f:7,...pose(-.22,-.16,-.78,-.50,.02,-.86)},
-      {f:9,...pose(-.49,-.23,-.59,-.94,-.06,-.34)},
-      {f:15,...pose(-.57,-.31,-.42,-.95,-.16,.16)},
-      {f:24,...pose(-.57,-.31,-.42,-.95,-.16,.16)}, {f:34,...idle}];
+    const keys=[{f:0,...idle},{f:2,...pose(.72,-.18,-.56,.90,.04,-.43)},
+      {f:5,...pose(.45,-.20,-.78,.65,.02,-.76)},
+      {f:7,...pose(.08,-.20,-.85,0,0,-1)},
+      {f:9,...pose(-.34,-.22,-.74,-.85,.02,-.52)},
+      {f:15,...pose(-.62,-.30,-.48,-.99,-.03,.12)},
+      {f:24,...pose(-.62,-.30,-.48,-.99,-.03,.12)}, {f:34,...idle}];
     result.labels={0:'Стойка',2:'Начало удара',7:'Контакт',9:'Замедление',15:'Конечная поза',24:'Восстановление',34:'Стойка'};
     project.settings.ik=true;project.settings.grip='right';project.settings.right=true;project.settings.left=false;
     for(let frame=0;frame<=result.duration;frame++){
