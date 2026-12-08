@@ -102,15 +102,27 @@ function cancelAttack(){
   chain=0;
 }
 
+// Each row starts with the continuations that follow the exit side of the current cut.
+const attackFollowups={
+  Attack_R1:['Attack_L1','Attack_L3D','Attack_L2'],
+  Attack_L1:['Attack_R1','Attack_R3D','Attack_R2'],
+  Attack_R2:['Attack_L3D','Attack_L1','Attack_VDown'],
+  Attack_L2:['Attack_R3D','Attack_R1','Attack_VDown'],
+  Attack_R3D:['Attack_L2','Attack_L1','Attack_VDown'],
+  Attack_L3D:['Attack_R2','Attack_R1','Attack_VDown'],
+  Attack_VDown:['Attack_R3D','Attack_L3D','Attack_R2']
+};
+
 function attackDirection(requested,previous){
   if(directions[requested])return directions[requested];
   if(!previous)return directions[Math.floor(Math.random()*directions.length)];
+  const preferred=attackFollowups[previous.key];
   let best=null,score=-Infinity;
   for(const direction of directions){
     if(direction.key===previous.key)continue;
-    const turn=Math.cos(direction.a-previous.a);
+    const rank=preferred.indexOf(direction.key);
     const repeated=history.slice(-3).filter(a=>a===direction.a).length;
-    const fit=-turn-repeated*.35+Math.random()*.22;
+    const fit=(rank<0?0:3-rank)-repeated*1.25;
     if(fit>score){best=direction;score=fit;}
   }
   return best;
