@@ -17,11 +17,11 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #start h1{font-size:64px;letter-spacing:.25em;margin:0 0 14px;font-weight:600}#start p{font-size:20px;margin:4px 0;opacity:.8}
 #err{position:fixed;left:8px;bottom:8px;color:#f66;font:12px monospace;max-width:90vw}
 </style></head><body>
-<div id="en">Страж Башни<div class="bar"><i id="eh" style="width:100%"></i></div></div>
+<div id="en">Проклятый скелет<div class="bar"><i id="eh" style="width:100%"></i></div></div>
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
-<div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар, удерживайте или жмите чаще — комбо</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 005 · 09.12.2026</div>
+<div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
+<div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 006 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -127,6 +127,24 @@ function eArm(x){const s=new T.Group();s.position.set(x,0.6,0);s.rotation.set(-1
 const eHandR=eArm(0.28);eArm(-0.28);
 const esw=new T.Group();esw.position.set(0,-0.28,0);esw.rotation.x=-1.1;eHandR.add(esw);
 part(new T.BoxGeometry(0.03,0.007,0.8),M(0xaab4ba,.9,.3),0,0,0.5,esw);part(new T.BoxGeometry(0.03,0.03,0.22),em(0x1b1412,0,.8),0,0,-0.05,esw);
+// Reuse the original skeleton knight atlas in the Three.js arena.
+const knightCanvas=document.createElement('canvas');knightCanvas.width=768;knightCanvas.height=768;
+const kg=knightCanvas.getContext('2d'),kt=new T.CanvasTexture(knightCanvas);
+const knightPlane=new T.Mesh(new T.PlaneGeometry(3.0,3.0),new T.MeshBasicMaterial({map:kt,transparent:true,alphaTest:.02,side:T.DoubleSide}));
+knightPlane.position.y=1.28;enemy.root.add(knightPlane);knightPlane.visible=false;
+const atlas=new Image();atlas.src='assets/visual/knight.webp?v=0.22.001';
+function drawKnight(angle, hx, hy, warning){
+ if(!atlas.complete||!atlas.naturalWidth)return;
+ hips.visible=false;knightPlane.visible=true;kg.clearRect(0,0,768,768);kg.save();kg.translate(384,340);kg.scale(1.45,1.45);
+ const p=(i,x,y,w,h)=>kg.drawImage(atlas,i%4*256,Math.floor(i/4)*256,256,256,x,y,w,h);
+ const bone=(i,x,y,X,Y,w)=>{kg.save();kg.translate(x,y);kg.rotate(Math.atan2(Y-y,X-x)-Math.PI/2);p(i,-w*.7,-w*.24,w*1.4,Math.hypot(X-x,Y-y)+w*.48);kg.restore()};
+ for(const side of [-1,1]){bone(11,side*37,65,side*52,155,26);bone(12,side*52,155,side*62,239,23);p(13,side*64-30,221,60,37)}
+ p(3,-68,-100,136,157);p(7,-55,31,110,64);p(6,-72,22,144,82);p(2,-83,-99,166,151);
+ for(const side of [-1,1]){const x=side===1?hx:-112,y=side===1?hy:45;bone(8,side*78,-75,side*105,-12,26);bone(9,side*105,-12,x,y,21);p(side<0?4:5,side*78-36,-102,72,61);bone(15,side*105,-12,x,y,26);p(10,x-12,y-13,24,28);if(side===1){kg.save();kg.translate(x,y);kg.rotate(angle+Math.PI/2);p(14,-31,-263,62,325);kg.restore()}}
+ p(1,-34,-180,68,77);p(0,-42,-193,84,94);
+ if(warning){kg.fillStyle='#78cfff';kg.shadowColor='#45aaff';kg.shadowBlur=15;for(const x of [-14,14])kg.fillRect(x-5,-147,10,5);kg.shadowBlur=0}
+ kg.restore();kt.needsUpdate=true;
+}
 /* ================= ЭФФЕКТЫ: частицы и след клинка ================= */
 const NP=90,pPos=new Float32Array(NP*3),pVel=[],pLife=new Float32Array(NP);for(let i=0;i<NP;i++){pVel.push(new T.Vector3());pPos[i*3+1]=-99}
 const pGeo=new T.BufferGeometry();pGeo.setAttribute('position',new T.BufferAttribute(pPos,3));
@@ -187,11 +205,16 @@ function startAttack(chained){
 function stepTrack(dt){const k=st.trk;if(!k)return;k.t+=dt*(st.drag>0?0.3:1);st.drag-=dt;
  const s=k.segs.find(s=>k.t<=s.t1)||k.segs[k.segs.length-1];st.cur=evalSeg(s,k.t);
  if(!k.rec&&st.buffer&&k.t>=k.chainT)startAttack(true);
- else if(k.t>=k.end){if(k.rec){st.trk=null;st.cur={p:POSE.idle.p.clone(),q:POSE.idle.q.clone(),v:new T.Vector3()}}else st.trk=buildRecovery()}}
-function click(){const k=st.trk;if(!k||k.rec)startAttack(false);else st.buffer=1}   // буфер: удар не обрывается, следующий стартует из его инерции
+ else if(k.t>=k.end){if(k.rec){st.trk=null;const p=k.guard?guardPose:POSE.idle;st.cur={p:p.p.clone(),q:p.q.clone(),v:new T.Vector3()}}else st.trk=buildRecovery()}}
+const guardPose=mkPose({p:[0.18,-0.23,-0.38],b:[-0.91,0.36,-0.2],e:[0,0,-1]});
+let guarding=false,enemyClock=0;
+function guardMove(target){const c=st.cur;st.buffer=0;st.trk={rec:true,guard:guarding,t:0,end:.16,segs:[seg(0,.16,{p:c.p.clone(),q:c.q.clone()},target,c.v.clone(),new T.Vector3(),EZ.smooth)]};}
+function click(){if(guarding)return;const k=st.trk;if(!k||k.rec)startAttack(false);else st.buffer=1}   // буфер: удар не обрывается, следующий стартует из его инерции
 /*ENDPURE*/
 function say(t,d=1.8){const m=$('msg');m.textContent=t;m.style.opacity=1;st.msgT=d}
-addEventListener('mousedown',e=>{if(st.started&&e.button===0)click()});
+addEventListener('mousedown',e=>{if(st.started&&e.button===0)click();if(st.started&&e.button===2&&!guarding&&st.stam>0){guarding=true;guardMove(guardPose)}});
+function releaseGuard(){if(guarding){guarding=false;guardMove(POSE.idle)}}
+addEventListener('mouseup',e=>{if(e.button===2)releaseGuard()});addEventListener('blur',releaseGuard);
 addEventListener('contextmenu',e=>e.preventDefault());
 $('start').onclick=()=>{$('start').style.display='none';st.started=true};
 const tmp=new T.Vector3();
@@ -208,6 +231,17 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)
  if(st.freeze>0){st.freeze-=dt;dt*=0.04}st.time+=dt;
  // меч
  stepTrack(dt);
+ if(st.started&&!enemy.dead){
+ const before=enemyClock;enemyClock+=dt;
+ const u=cl((enemyClock-1.6)/.65,0,1), swing=cl((enemyClock-2.25)/.28,0,1);
+ drawKnight(-1.9-u*1.2+swing*3.5,105+u*45-swing*190,35-u*125+swing*150,enemyClock>1.82&&enemyClock<2.25);
+ if(before<2.39&&enemyClock>=2.39){
+ if(guarding&&st.stam>=12){st.stam-=12;st.stamT=.6;st.freeze=.065;burst(new T.Vector3(0,1.45,-1.05),22,new T.Vector3(0,1,0));say('БЛОК',.7)}
+ else{st.hp=Math.max(0,st.hp-12);st.kick.vy+=1.2;say(st.hp?'УРОН':'ПОРАЖЕНИЕ',1);if(!st.hp){st.started=false;setTimeout(()=>location.reload(),1500)}}
+ if(st.stam<12)releaseGuard();
+ }
+ if(enemyClock>3.1)enemyClock=0;
+ }else if(enemy.dead){enemyClock=0;}else drawKnight(-1.9,105,35,false);
  const br=Math.sin(st.time*1.7)*CFG.fx.breath,P=st.cur.p.clone();P.y+=br;P.x+=Math.sin(st.time*0.85)*CFG.fx.breath*0.6;
  solveArms(P,st.cur.q);sword.position.copy(P);sword.quaternion.copy(st.cur.q);
  // камера: корпус, замах, лунж, отдача
