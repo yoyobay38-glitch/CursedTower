@@ -705,6 +705,7 @@ function init(rig){
   }
   $('slot').append(new Option('Переход между клипами',transitionSlot));
   $('import').accept='.json,.xml';
+  $('import').multiple=true;
   $('import').parentElement.firstChild.textContent='Открыть JSON / Skyrim XML ';
   const axes=doc.createElement('div');axes.className='axis axis-heading';
   for(const label of ['','X','Y','Z'])axes.append(Object.assign(doc.createElement('span'),{textContent:label}));
@@ -855,8 +856,14 @@ $('curve').onchange=drawCurve;
   $('project').onclick=()=>download('animation-project.json',{...project,active,camera:cameraState()});
   $('import').onchange=async event=>{
     try{
-      const file=event.target.files[0];if(!file)return;
-      if(/\.xml$/i.test(file.name)){await importSkyrim(file);return;}
+      const files=[...event.target.files],file=files[0];if(!file)return;
+      if(files.every(f=>/\.xml$/i.test(f.name))){
+        if(project.clips.length+files.length>80)throw Error('Максимум 80 клипов в проекте');
+        let ok=0;const errors=[];
+        for(const f of files){try{await importSkyrim(f);ok++;}catch(e){errors.push(f.name+': '+e.message);}}
+        message('Импорт XML: '+ok+'/'+files.length+(errors.length?' · '+errors.join('; '):' · готово'));return;
+      }
+      if(files.length!==1)throw Error('Выберите один JSON или несколько XML');
       const data=JSON.parse(await file.text()),clean=cleanProject(data);
       remember();restore({project:clean,active:data.active||'edit:0',time:0,selected,camera:safeCamera(data.camera)});
       persist();message('Проект открыт');
