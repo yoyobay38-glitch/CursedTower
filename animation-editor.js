@@ -658,62 +658,78 @@ async function bake(){
 // Independent procedural draft: no CFPAO animation data is sampled.
 function createCTAttackRL01(){
   if(busy)return;
-  if(project.clips.length>=80){message('Максимум 80 клипов. Сохраните проект и освободите место.');return;}
+  if(project.clips.length>=80){message('Максимум 80 клипов.');return;}
   pause();remember();
-  const {rig,objects}=editor, saved=storeDisplayedPose(), oldSettings={...project.settings};
-  const result=makeClip('AS_Idle_01_Katana','CT_Attack_RL_01 · B002',34,'Attack_R1');
+  const {rig,objects}=editor,saved=storeDisplayedPose();
+  const result=makeClip('AS_Idle_01_Katana','CT_Attack_RL_01 · B003',34,'Attack_R1');
   try{
     rig.sample(result.source,0);rig.scene.updateMatrixWorld(true);detachSword(rig);
     const base=new Map([...objects].map(([n,o])=>[n,objectTransform(o)]));
-    const shoulder=objects.get('upperarm_r'), elbow=objects.get('lowerarm_r'), hand=objects.get('hand_r');
-    const origin=shoulder.getWorldPosition(new T.Vector3());
-    const reach=origin.distanceTo(elbow.getWorldPosition(new T.Vector3()))+elbow.getWorldPosition(new T.Vector3()).distanceTo(hand.getWorldPosition(new T.Vector3()));
-    const initialP=rig.sword.position.clone(),initialQ=rig.sword.quaternion.clone();
-    const worldToRig=rig.viewRig.matrixWorld.clone().invert();
-    // Author the cut in camera space, rather than below the shoulder.
-    const pose=(x,y,z,dx,dy,dz)=>{
-      const p=new T.Vector3(x*reach,y*reach,z*reach).applyMatrix4(worldToRig);
-      const direction=new T.Vector3(dx,dy,dz).transformDirection(worldToRig);
-      const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(-1,0,0).applyQuaternion(initialQ),direction).multiply(initialQ);
-      // Align the cutting edge with the tangent of the horizontal swing.
-      const edge=rig.sword.userData.strikingEdgeLocal;
-      if(Array.isArray(edge)&&edge.length===3){
-        const e=new T.Vector3(...edge).applyQuaternion(q);
-        const tangent=new T.Vector3(-1,0,0).transformDirection(worldToRig);
-        e.addScaledVector(direction,-e.dot(direction));tangent.addScaledVector(direction,-tangent.dot(direction));
-        if(e.lengthSq()>.0001&&tangent.lengthSq()>.0001){
-          e.normalize();tangent.normalize();
-          const angle=Math.atan2(direction.dot(e.clone().cross(tangent)),e.dot(tangent));
-          q.premultiply(new T.Quaternion().setFromAxisAngle(direction,angle));
-        }
-      }
-      return {p:p.sub(rig.handInSword.clone().applyQuaternion(q)),q};
-    };
-    const idle={p:initialP,q:initialQ};
-    const keys=[{f:0,...idle},{f:2,...pose(.72,-.18,-.56,.90,.04,-.43)},
-      {f:5,...pose(.45,-.20,-.78,.65,.02,-.76)},
-      {f:7,...pose(.08,-.20,-.85,0,0,-1)},
-      {f:9,...pose(-.34,-.22,-.74,-.85,.02,-.52)},
-      {f:15,...pose(-.62,-.30,-.48,-.99,-.03,.12)},
-      {f:24,...pose(-.62,-.30,-.48,-.99,-.03,.12)}, {f:34,...idle}];
-    result.labels={0:'Стойка',2:'Начало удара',7:'Контакт',9:'Замедление',15:'Конечная поза',24:'Восстановление',34:'Стойка'};
-    project.settings.ik=true;project.settings.grip='right';project.settings.right=true;project.settings.left=false;
-    for(let frame=0;frame<=result.duration;frame++){
+    const hand=objects.get('hand_r');
+    const handQ=rigRotation(rig,hand),handP=rigPosition(rig,hand);
+    const offset=rig.sword.position.clone().sub(handP).applyQuaternion(handQ.clone().invert());
+    const relative=handQ.clone().invert().multiply(rig.sword.quaternion);
+    const inv=rig.viewRig.matrixWorld.clone().invert();
+    const vec=(a)=>new T.Vector3(...a).transformDirection(inv);
+    // Each pose specifies anatomical segment directions in the fixed first-person view.
+    const poses=[
+      {f:0},
+      {f:2,r:[[.86,-.10,-.50],[-.12,.36,-.92],[.90,.12,-.42]],l:[[-.62,-.48,-.62],[.25,.25,-.94]]},
+      {f:5,r:[[.57,-.06,-.82],[-.12,.10,-.99],[.65,.03,-.76]],l:[[-.65,-.48,-.60],[.30,.16,-.94]]},
+      {f:7,r:[[.05,-.08,-.99],[-.43,.12,-.89],[0,0,-1]],l:[[-.70,-.42,-.57],[.28,.20,-.94]]},
+      {f:9,r:[[-.47,-.10,-.87],[-.80,.08,-.59],[-.86,0,-.51]],l:[[-.65,-.48,-.60],[.24,.15,-.96]]},
+      {f:15,r:[[-.75,-.22,-.62],[-.88,.12,-.45],[-.99,-.04,.10]],l:[[-.62,-.48,-.62],[.25,.25,-.94]]},
+      {f:24,r:[[-.75,-.22,-.62],[-.88,.12,-.45],[-.99,-.04,.10]],l:[[-.62,-.48,-.62],[.25,.25,-.94]]},
+      {f:34}
+    ];
+    function aim(name,child,direction){
+      const o=objects.get(name),c=objects.get(child);
+      const current=rigPosition(rig,c).sub(rigPosition(rig,o)).normalize();
+      const q=new T.Quaternion().setFromUnitVectors(current,vec(direction)).multiply(rigRotation(rig,o));
+      setRigRotation(rig,o,q);
+    }
+    const authored=[];
+    for(const p of poses){
       for(const [n,v] of base)assignTransform(objects.get(n),v);
-      const j=keys.findIndex(k=>k.f>=frame),b=keys[j],a=keys[Math.max(0,j-1)];
-      let u=a===b?0:(frame-a.f)/(b.f-a.f);
-      if(a.f===0||a.f>=24)u=u*u*(3-2*u);
-      else if(a.f===9)u=1-(1-u)**3;
-      rig.sword.position.copy(a.p).lerp(b.p,u);rig.sword.quaternion.copy(a.q).slerp(b.q,u);
       rig.scene.updateMatrixWorld(true);
+      if(p.r){
+        aim('upperarm_r','lowerarm_r',p.r[0]);aim('lowerarm_r','hand_r',p.r[1]);
+        aim('upperarm_l','lowerarm_l',p.l[0]);aim('lowerarm_l','hand_l',p.l[1]);
+        const direction=vec(p.r[2]),q=rigRotation(rig,hand).multiply(relative);
+        q.premultiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(-1,0,0).applyQuaternion(q),direction));
+        const edge=rig.sword.userData.strikingEdgeLocal;
+        if(Array.isArray(edge)&&edge.length===3){
+          const e=new T.Vector3(...edge).applyQuaternion(q),t=vec([-1,0,0]);
+          e.addScaledVector(direction,-e.dot(direction));t.addScaledVector(direction,-t.dot(direction));
+          if(e.lengthSq()>.0001&&t.lengthSq()>.0001){e.normalize();t.normalize();q.premultiply(new T.Quaternion().setFromAxisAngle(direction,Math.atan2(direction.dot(e.clone().cross(t)),e.dot(t))));}
+        }
+        setRigRotation(rig,hand,q.multiply(relative.clone().invert()));
+      }
+      authored.push({f:p.f,values:new Map([...objects].map(([n,o])=>[n,objectTransform(o)]))});
+    }
+    for(let frame=0;frame<=34;frame++){
+      const j=authored.findIndex(p=>p.f>=frame),b=authored[j],a=authored[Math.max(0,j-1)];
+      let u=a===b?0:(frame-a.f)/(b.f-a.f);
+      if(a.f===0||a.f>=24)u=u*u*(3-2*u);else if(a.f===9)u=1-(1-u)**3;
+      for(const [n,o] of objects){
+        const x=a.values.get(n),y=b.values.get(n);
+        o.position.fromArray(x.p).lerp(new T.Vector3().fromArray(y.p),u);
+        o.quaternion.fromArray(x.q).slerp(new T.Quaternion().fromArray(y.q),u);
+        o.scale.fromArray(x.s);
+      }
+      rig.scene.updateMatrixWorld(true);
+      const hq=rigRotation(rig,hand);
+      rig.sword.position.copy(rigPosition(rig,hand)).add(offset.clone().applyQuaternion(hq));
+      rig.sword.quaternion.copy(hq).multiply(relative);
       for(const side of ['r','l'])objects.get('elbow_'+side).position.copy(rigPosition(rig,objects.get('lowerarm_'+side)));
-      rig.scene.updateMatrixWorld(true);applyIK();rig.scene.updateMatrixWorld(true);
+      rig.scene.updateMatrixWorld(true);
       for(const [n,o] of objects)(result.tracks[n]??=[]).push({...objectTransform(o),frame,curve:'linear',power:2});
     }
+    result.labels={0:'Стойка',2:'Начало',7:'Контакт',9:'Торможение',15:'Конец',24:'Возврат',34:'Стойка'};
   }catch(e){message('CT_Attack_RL_01: '+e.message);return;}
-  finally{Object.assign(project.settings,oldSettings);restoreDisplayedPose(saved);}
+  finally{restoreDisplayedPose(saved);}
   project.clips.push(result);active='edit:'+(project.clips.length-1);time=0;
-  project.settings.ik=false;syncProject();persist();message('CT_Attack_RL_01 · черновик · 34 кадра · IK запечён');
+  project.settings.ik=false;syncProject();persist();message('CT_Attack_RL_01 · B003 · FK');
 }
 
 function init(rig){
