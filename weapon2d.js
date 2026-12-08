@@ -6,7 +6,7 @@ async function loadWeapon(source){const id=++weaponLoadId,status=document.getEle
   for(const key of Object.keys(anchor.into))anchor.into[key]=await decodeFrames(anchor.into[key]);
 }if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
 document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
-window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.21.001',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
+window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.22.001',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
 
 const neutralPlacement={x:0,y:0,scale:1};
 let weaponPose=null, weaponRoute=null, lastWeaponImage=null;
@@ -177,7 +177,6 @@ function drawWeapon2D(dt){
   g.translate(W/2+offset.x+side*react*(parry?14:7),H/2+offset.y+react*(parry?-8:7));
   g.rotate(side*react*.019);
   g.scale(offset.scale,offset.scale);
-  g.filter='brightness(1.12)';
   g.drawImage(image,-W/2,-H/2,W,H);
   g.restore();
   weaponPose=pose;
