@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><title>CursedTower</title>
-<meta name="claude:search" content="Браузерный прототип first-person action RPG на Three.js: вид от первого лица, двуручная катана, процедурные руки с IK и противник-страж. Нажмите ЛКМ, чтобы нанести удар справа налево. Похоже на Infinity Blade и Sekiro."><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Браузерный прототип first-person action RPG на Three.js: вид от первого лица, одноручный меч, процедурные руки с IK и противник-страж. Нажмите ЛКМ, чтобы нанести удар справа налево. Похоже на Infinity Blade и Sekiro."><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--ink:#0d0b0a;--ash:#c9bfae;--ember:#e0762f;--blood:#a3261f;--steel:#8fa3ad;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ink:#0d0b0a;--ash:#c9bfae}}
@@ -26,14 +26,14 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
 /* ================= CONFIG ================= */
-const Z={top:[0.10,-0.10,-0.30,0.1,0.95,-0.3],dn:[0.02,-0.36,-0.38,0,-0.55,-0.8],R:[0.25,-0.20,-0.28,0.65,0.25,-0.7],L:[-0.22,-0.22,-0.34,-0.65,0.1,-0.75],
- TR:[0.24,-0.08,-0.28,0.45,0.85,-0.3],TL:[-0.24,-0.08,-0.28,-0.45,0.85,-0.3],BL:[-0.18,-0.32,-0.34,-0.6,-0.5,-0.65],BR:[0.18,-0.32,-0.34,0.6,-0.5,-0.65]};
+const Z={top:[0.29,0.16,-0.18,0.15,0.98,0.1],dn:[0.06,-0.53,-0.36,-0.1,-0.85,-0.5],R:[0.53,-0.13,-0.14,0.95,0.15,0.1],L:[-0.38,-0.19,-0.32,-0.96,0.05,-0.25],
+ TR:[0.48,0.12,-0.17,0.72,0.69,0.05],TL:[-0.29,0.10,-0.32,-0.7,0.7,-0.12],BL:[-0.34,-0.46,-0.30,-0.75,-0.62,-0.2],BR:[0.48,-0.47,-0.18,0.78,-0.62,0.02]};
 /*CFGSTART*/const CFG={
  eye:1.6,enemyDist:2.25,
  arm:{upper:0.34,fore:0.32,sx:0.2,sy:-0.26,sz:0,follow:0.35},
- sword:{hilt:0.27,blade:0.73,gripRear:0.06,gripFront:0.18},
+ sword:{hilt:0.15,blade:0.85,gripRear:0.04,gripFront:0.075},
  // Позы меча в пространстве камеры: p — рукоять (задняя кисть), b — направление клинка, e — режущая кромка
- poses:{idle:{p:[0.07,-0.30,-0.36],b:[-0.10,0.60,-0.80],e:[0,-0.2,-1]}},
+ poses:{idle:{p:[0.34,-0.34,-0.34],b:[-0.18,0.75,-0.64],e:[0,-0.2,-1]}},
  // Атаки: c — начало, m — середина (пик скорости), n — конец. [рука x,y,z, клинок x,y,z] в пространстве камеры.
  // Кромка выводится из направления движения кончика клинка. Конец одного удара совпадает с началом следующего.
  attacks:[
@@ -45,7 +45,7 @@ const Z={top:[0.10,-0.10,-0.30,0.1,0.95,-0.3],dn:[0.02,-0.36,-0.38,0,-0.55,-0.8]
   {c:Z.TL,m:[-0.02,-0.22,-0.48,0.15,0.1,-1],n:Z.BR},       // 5 сверху слева вниз направо
   {c:Z.BR,m:[-0.02,-0.26,-0.50,-0.15,0.15,-1],n:Z.TL},     // 6 снизу справа вверх налево
   {c:Z.BL,m:[0.02,-0.26,-0.50,0.15,0.15,-1],n:Z.TR}],      // 7 снизу слева вверх направо
- slash:{dur3:0.14,res:0.2,coil:[0.5,0.25],lunge:0.5,stamina:8,damage:22,hitPre:0.05,hitPost:0.07,chainAt:0.7,drag:0.12},
+ slash:{dur3:0.18,res:0.24,coil:[0.42,0.22],lunge:0.5,stamina:8,damage:22,hitPre:0.05,hitPost:0.07,chainAt:0.7,drag:0.12},
  fx:{hitstop:0.09,kick:0.05,breath:0.004},
  enemy:{hp:100,radius:0.32},
  stamina:{regen:14,delay:0.6}
@@ -86,17 +86,16 @@ function part(g,mat,x,y,z,parent){const m=new T.Mesh(g,mat);m.position.set(x,y,z
 part(new T.BoxGeometry(0.03,0.007,S.blade),M(0xcfd6db,.9,.25),0,0,S.hilt+S.blade/2,sword);       // клинок: плоскость ±Y, кромка +X
 part(new T.BoxGeometry(0.004,0.008,S.blade),M(0xffffff,1,.1),0.0148,0,S.hilt+S.blade/2,sword);   // режущая кромка
 part(new T.BoxGeometry(0.028,0.026,S.hilt),M(0x1b1412,.1,.8),0,0,S.hilt/2,sword);               // рукоять
-const tsuba=part(new T.CylinderGeometry(0.036,0.036,0.006,16),M(0xb08a3a,.8,.4),0,0,S.hilt,sword);tsuba.rotation.x=Math.PI/2;
+part(new T.BoxGeometry(0.19,0.026,0.025),M(0xb08a3a,.8,.4),0,0,S.hilt,sword);
 part(new T.SphereGeometry(0.018,8,8),M(0xb08a3a,.8,.4),0,0,-0.005,sword);
 const cloth=M(0x2a1a1a,0,.9),glove=M(0x1f1815,.1,.7);
 function hand(z){const h=part(new T.BoxGeometry(0.052,0.046,0.075),glove,0,0,z,sword);return h}
-hand(S.gripRear);hand(S.gripFront);
+hand(S.gripFront);
 const limb=()=>{const m=new T.Mesh(new T.CylinderGeometry(0.033,0.045,1,10),cloth);view.add(m);return m};
-const arms=[{up:limb(),fo:limb(),el:part(new T.SphereGeometry(0.047,10,10),cloth,0,0,0,view),side:-1,g:S.gripRear},
-            {up:limb(),fo:limb(),el:part(new T.SphereGeometry(0.047,10,10),cloth,0,0,0,view),side:1,g:S.gripFront}];
+const arms=[{up:limb(),fo:limb(),el:part(new T.SphereGeometry(0.047,10,10),cloth,0,0,0,view),side:1,g:S.gripFront}];
 const Y=new T.Vector3(0,1,0);
 function place(m,a,b){m.position.copy(a).add(b).multiplyScalar(.5);const d=b.clone().sub(a);m.scale.y=d.length();m.quaternion.setFromUnitVectors(Y,d.normalize())}
-// Двухзвенный IK: плечо → локоть → запястье. Меч — ведущий объект, кисти — на его точках хвата.
+// Двухзвенный IK: плечо → локоть → запястье. Меч — ведущий объект, правая кисть — на точке хвата.
 function ik(S0,W,side){const L1=CFG.arm.upper,L2=CFG.arm.fore,v=W.clone().sub(S0),d=cl(v.length(),0.1,L1+L2-0.004);v.normalize();
  const a=(L1*L1-L2*L2+d*d)/(2*d),h=Math.sqrt(Math.max(0,L1*L1-a*a));
  const hint=new T.Vector3(side*0.5,-1,0.15);hint.addScaledVector(v,-hint.dot(v)).normalize();
@@ -104,12 +103,12 @@ function ik(S0,W,side){const L1=CFG.arm.upper,L2=CFG.arm.fore,v=W.clone().sub(S0
 const zAx=new T.Vector3();
 function solveArms(P,q){
  zAx.set(0,0,1).applyQuaternion(q);const sh=P.x*CFG.arm.follow,A=CFG.arm,sy=A.sy+(P.y+0.25)*0.25;
- const shoulders=[V([-A.sx+sh,sy,A.sz-sh*0.5]),V([A.sx+sh,sy,A.sz+sh*0.5])];
+ const shoulders=[V([A.sx+sh,sy,A.sz+sh*0.5])];
  const wrist=(i,P)=>{const g=P.clone().addScaledVector(zAx,arms[i].g),w=shoulders[i].clone().sub(g);
   w.addScaledVector(zAx,-w.dot(zAx)).normalize().multiplyScalar(0.03);return g.addScaledVector(zAx,-0.05).add(w)};
- for(let it=0;it<3;it++)for(let i=0;i<2;i++){const w=wrist(i,P),v=shoulders[i].clone().sub(w),d=v.length(),mx=(A.upper+A.fore)*0.985;
+ for(let it=0;it<3;it++)for(let i=0;i<arms.length;i++){const w=wrist(i,P),v=shoulders[i].clone().sub(w),d=v.length(),mx=(A.upper+A.fore)*0.985;
   if(d>mx)P.addScaledVector(v.normalize(),d-mx)}   // не даём рукам растягиваться: кисти не отрываются от рукояти
- for(let i=0;i<2;i++){const w=wrist(i,P),el=ik(shoulders[i],w,arms[i].side);
+ for(let i=0;i<arms.length;i++){const w=wrist(i,P),el=ik(shoulders[i],w,arms[i].side);
   place(arms[i].up,shoulders[i],el);place(arms[i].fo,el,w);arms[i].el.position.copy(el)}}
 /* ================= ПРОТИВНИК ================= */
 const enemy={root:new T.Group(),hp:CFG.enemy.hp,flash:0,fl:0,fv:0,dead:0,mats:[]};
