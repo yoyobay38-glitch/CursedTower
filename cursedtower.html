@@ -91,8 +91,10 @@ part(new T.SphereGeometry(0.018,8,8),M(0xb08a3a,.8,.4),0,0,-0.005,sword);
 const cloth=M(0x2a1a1a,0,.9),glove=M(0x1f1815,.1,.7);
 function hand(z){const h=part(new T.BoxGeometry(0.052,0.046,0.075),glove,0,0,z,sword);return h}
 hand(S.gripFront);
-const limb=()=>{const m=new T.Mesh(new T.CylinderGeometry(0.033,0.045,1,10),cloth);view.add(m);return m};
+const limb=()=>{const m=new T.Mesh(new T.CylinderGeometry(0.025,0.033,1,10),cloth);view.add(m);return m};
 const arms=[{up:limb(),fo:limb(),el:part(new T.SphereGeometry(0.047,10,10),cloth,0,0,0,view),side:1,g:S.gripFront}];
+// Keep the first-person view clear without changing the sword or IK trajectory.
+for(const arm of arms){arm.up.visible=false;arm.el.visible=false;}
 const Y=new T.Vector3(0,1,0);
 function place(m,a,b){m.position.copy(a).add(b).multiplyScalar(.5);const d=b.clone().sub(a);m.scale.y=d.length();m.quaternion.setFromUnitVectors(Y,d.normalize())}
 // Двухзвенный IK: плечо → локоть → запястье. Меч — ведущий объект, правая кисть — на точке хвата.
@@ -109,7 +111,7 @@ function solveArms(P,q){
  for(let it=0;it<3;it++)for(let i=0;i<arms.length;i++){const w=wrist(i,P),v=shoulders[i].clone().sub(w),d=v.length(),mx=(A.upper+A.fore)*0.985;
   if(d>mx)P.addScaledVector(v.normalize(),d-mx)}   // не даём рукам растягиваться: кисти не отрываются от рукояти
  for(let i=0;i<arms.length;i++){const w=wrist(i,P),el=ik(shoulders[i],w,arms[i].side);
-  place(arms[i].up,shoulders[i],el);place(arms[i].fo,el,w);arms[i].el.position.copy(el)}}
+  place(arms[i].up,shoulders[i],el);place(arms[i].fo,el.clone().lerp(w,0.32),w);arms[i].el.position.copy(el)}}
 /* ================= ПРОТИВНИК ================= */
 const enemy={root:new T.Group(),hp:CFG.enemy.hp,flash:0,fl:0,fv:0,dead:0,mats:[]};
 enemy.root.position.set(0,0,-CFG.enemyDist);scene.add(enemy.root);
