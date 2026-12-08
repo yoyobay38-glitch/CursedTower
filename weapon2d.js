@@ -7,14 +7,15 @@ async function loadWeapon(source){const id=++weaponLoadId,status=document.getEle
 }if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
 document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
 window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.24.004',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();
-  try{
-    const variants=await fetch('animation-lab-diagonals.json?v=0.25.002');
-    if(variants.ok){
-      const extra=await variants.json();
+  await Promise.all(['animation-lab-diagonals.json?v=0.25.002','animation-lab-guards.json?v=0.25.003'].map(async name=>{
+    try{
+      const response=await fetch(name);
+      if(!response.ok)return;
+      const extra=await response.json();
       Object.assign(data.clips,extra.clips);
       Object.assign(data.transitions,extra.transitions);
-    }
-  }catch{}
+    }catch{}
+  }));
   return data})});
 
 const neutralPlacement={x:0,y:0,scale:1};
@@ -187,7 +188,7 @@ function drawWeapon2D(dt){
   const motion=combatMotion();
   const defending=motion==='block'||motion==='parry';
   const current=attack&&!defending&&motion!=='stunned'?attack:null;
-  const requested=defending?'Defense':current?(current.visualKey??current.key):'Idle_01';
+  const requested=defending?(labActive&&weaponPack.clips[labGuard]?labGuard:'Defense'):current?(current.visualKey??current.key):'Idle_01';
   const key=weaponPack.clips[requested]?requested:
     requested==='Attack_VDown'?null:'Attack_L3D';
   if(!key)return false;
@@ -200,8 +201,8 @@ function drawWeapon2D(dt){
     const continuous=(previous.anchor===entry.anchor&&previous.index===previous.end)||
       previous.frames[previous.index]===entry.frames[entry.index];
     weaponRoute=continuous||current?.prepare===0?null:{previous,steps,at:current?.start??t,enteringAttack:!!current,
-      length:current?current.prepare:
-        (steps.length?Math.min(165,86+steps.length*24):65)/combatTest.transitionSpeed};
+      length:current?(labActive&&previous.anchor.startsWith('Guard_Lab')?Math.max(current.prepare,labSettings.guardTransition):current.prepare):
+        (labActive&&key.startsWith('Guard_Lab')?labSettings.guardTransition:steps.length?Math.min(165,86+steps.length*24):65)/combatTest.transitionSpeed};
     weaponKey=key;
     weaponAttack=current;
   }
@@ -225,7 +226,7 @@ function drawWeapon2D(dt){
       pose=makeWeaponPose(clip.frames,index,key+(toStart?':start':':end'),toStart?range.first:range.end);
       pose.placement=weaponPlacement(key,progress);
       pose.attackKey=key;
-    }else pose=weaponEntry(key);
+    }else pose=(labActive&&key.startsWith('Guard_Lab')?labGuardPose(clip,key):null)||weaponEntry(key);
   }
   const image=pose.frames[pose.index];
   if(!image)return false;
