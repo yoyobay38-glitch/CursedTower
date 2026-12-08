@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 009 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 010 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -252,15 +252,26 @@ function tryHit(){const k=st.trk;if(!k||k.rec||k.hit||k.t<k.hA||k.t>k.hB||enemy.
 /* ================= ГЛАВНЫЙ ЦИКЛ ================= */
 let last=performance.now();
 let finisher=null,finishUsed=false,gesture=null,fallen=[];
-const finishUI=$('finishUI'),finishLines=[[365,260,465,340],[635,260,535,340],[435,220,565,220]];
-function showFinish(){const l=finishLines[finisher.i];$('finishLine').setAttribute('d','M'+l[0]+' '+l[1]+' L'+l[2]+' '+l[3]);$('finishTrace').setAttribute('d','');$('finishText').textContent='ДОБИВАНИЕ · Проведи по линии '+(finisher.i+1)+'/3';}
+const finishUI=$('finishUI');
+function finishLine(i){
+ scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+ const joint=i===0?right.shoulder:i===1?left.shoulder:head;
+ const local=i===2?new T.Vector3(0,-.13,0):new T.Vector3(0,0,0);
+ const center=joint.localToWorld(local).project(camera);
+ const x=(center.x+1)*innerWidth/2,y=(1-center.y)*innerHeight/2;
+ const span=Math.min(innerWidth,innerHeight)*.115;
+ const dx=i===1?-span:span,dy=i===2?0:span*.55;
+ return [(x-dx)*1000/innerWidth,(y-dy)*600/innerHeight,(x+dx)*1000/innerWidth,(y+dy)*600/innerHeight];
+}
+function updateFinishLine(){if(!finisher||gesture)return;const l=finishLine(finisher.i);$('finishLine').setAttribute('d','M'+l[0]+' '+l[1]+' L'+l[2]+' '+l[3]);finisher.line=l;}
+function showFinish(){const l=finishLine(finisher.i);finisher.line=l;$('finishLine').setAttribute('d','M'+l[0]+' '+l[1]+' L'+l[2]+' '+l[3]);$('finishTrace').setAttribute('d','');$('finishText').textContent='ДОБИВАНИЕ · Проведи по линии '+(finisher.i+1)+'/3';}
 function beginFinisher(){finishUsed=true;guarding=false;st.buffer=0;st.trk=buildRecovery();finisher={i:0,left:6.5,max:6.5};enemyClock=0;finishUI.style.display='block';showFinish();}
 function fPoint(e){return [e.clientX/innerWidth*1000,e.clientY/innerHeight*600]}
 finishUI.onpointerdown=e=>{if(!finisher||e.button!==0)return;e.stopPropagation();gesture={id:e.pointerId,pts:[fPoint(e)]};finishUI.setPointerCapture(e.pointerId)};
 finishUI.onpointermove=e=>{if(!gesture||gesture.id!==e.pointerId)return;gesture.pts.push(fPoint(e));$('finishTrace').setAttribute('d',gesture.pts.map((p,i)=>(i?'L':'M')+p.join(' ')).join(' '))};
 finishUI.onpointercancel=()=>{gesture=null;$('finishTrace').setAttribute('d','')};
 function detachKnight(obj,side){scene.updateMatrixWorld(true);scene.attach(obj);fallen.push({obj,v:new T.Vector3(side*.9,1.3,.25),spin:side*2.7});}
-finishUI.onpointerup=e=>{if(!gesture||!finisher)return;const pts=gesture.pts.concat([fPoint(e)]);gesture=null;const [x,y,X,Y]=finishLines[finisher.i],a=pts[0],b=pts[pts.length-1],dx=X-x,dy=Y-y,L=Math.hypot(dx,dy);if(Math.hypot(a[0]-x,a[1]-y)>85||Math.hypot(b[0]-X,b[1]-Y)>85||pts.some(p=>Math.abs((p[0]-x)*dy-(p[1]-y)*dx)/L>65)){ $('finishTrace').setAttribute('d','');return;}
+finishUI.onpointerup=e=>{if(!gesture||!finisher)return;const pts=gesture.pts.concat([fPoint(e)]);gesture=null;const [x,y,X,Y]=finisher.line,a=pts[0],b=pts[pts.length-1],dx=X-x,dy=Y-y,L=Math.hypot(dx,dy);if(Math.hypot(a[0]-x,a[1]-y)>85||Math.hypot(b[0]-X,b[1]-Y)>85||pts.some(p=>Math.abs((p[0]-x)*dy-(p[1]-y)*dx)/L>65)){ $('finishTrace').setAttribute('d','');return;}
  const i=finisher.i;detachKnight([right.shoulder,left.shoulder,head][i],i===0?-1:1);burst(new T.Vector3(0,1.4,-CFG.enemyDist),28,new T.Vector3(0,1,0));st.trk=buildAttack(A8[[3,4,1][i]],false);st.trk.hit=true;st.freeze=.07;
  if(++finisher.i===3){finisher=null;finishUI.style.display='none';enemy.hp=0;$('eh').style.width='0%';enemy.dead=.001;say('ПОБЕДА',3.5)}else{finisher.left=finisher.max=4.5;showFinish()}
 };
@@ -289,7 +300,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)
  const k=st.kick;k.vx+=(-90*k.x-12*k.vx)*dt;k.vy+=(-90*k.y-12*k.vy)*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;
  const tr=st.trk,tl=tr&&!tr.rec?(tr.t>tr.segs[0].t1?CFG.slash.lunge:tr.chained?CFG.slash.lunge*0.5:0):0;st.lunge+=(tl-st.lunge)*Math.min(1,dt*12);
  camera.position.set(0,CFG.eye+br*1.5,-st.lunge);const cv=st.cur.v;camera.rotation.set(-P.y*0.06-0.02-cl(cv.y*0.004,-0.05,0.05)+k.y*CFG.fx.kick*8,-P.x*0.10-cl(cv.x*0.004,-0.05,0.05)+k.x*CFG.fx.kick*8,-P.x*0.08,'YXZ');
- camera.updateMatrixWorld(true);tryHit();
+ camera.updateMatrixWorld(true);updateFinishLine();tryHit();
  // след клинка
  tmp.set(0,0,S.hilt+S.blade*0.55);const b0=sword.localToWorld(tmp.clone());tmp.set(0,0,S.hilt+S.blade);const tp=sword.localToWorld(tmp.clone());
  const spd=prevTip&&dt>0.001?tp.distanceTo(prevTip)/dt:0;prevTip=tp.clone();
