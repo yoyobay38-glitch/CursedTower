@@ -38,13 +38,12 @@ const Z={top:[0.29,0.16,-0.18,0.15,0.98,0.1],dn:[0.06,-0.53,-0.36,-0.1,-0.85,-0.
  // Кромка выводится из направления движения кончика клинка. Конец одного удара совпадает с началом следующего.
  attacks:[
   {c:Z.top,m:[0,-0.24,-0.50,0,0.15,-1],n:Z.dn},            // 0 сверху вниз
-  {c:Z.dn,m:[0.02,-0.22,-0.52,0.03,0.2,-1],n:Z.top},       // 1 снизу вверх
   {c:Z.R,m:[0,-0.25,-0.50,0,0.10,-1],n:Z.L},               // 2 справа налево
   {c:Z.L,m:[0,-0.28,-0.48,0,0,-1],n:Z.R},                  // 3 слева направо
   {c:Z.TR,m:[0.02,-0.22,-0.48,-0.15,0.1,-1],n:Z.BL},       // 4 сверху справа вниз налево
   {c:Z.TL,m:[-0.02,-0.22,-0.48,0.15,0.1,-1],n:Z.BR},       // 5 сверху слева вниз направо
   {c:Z.BR,m:[-0.02,-0.26,-0.50,-0.15,0.15,-1],n:Z.TL},     // 6 снизу справа вверх налево
-  {c:Z.BL,m:[0.02,-0.26,-0.50,0.15,0.15,-1],n:Z.TR}],      // 7 снизу слева вверх направо
+  {c:[-0.42,-0.54,-0.29,-0.78,-0.62,-0.12],m:[0.06,-0.24,-0.52,0.12,0.20,-1],n:[0.53,0.20,-0.16,0.73,0.68,0.08],riseRight:true}],      // 7 снизу слева вверх направо
  slash:{dur3:0.18,res:0.24,coil:[0.42,0.22],lunge:0.5,stamina:8,damage:22,hitPre:0.05,hitPost:0.07,chainAt:0.7,drag:0.12},
  fx:{hitstop:0.09,kick:0.05,breath:0.004},
  enemy:{hp:100,radius:0.32},
@@ -144,7 +143,7 @@ const st={started:false,trk:null,cur:{p:POSE.idle.p.clone(),q:POSE.idle.q.clone(
 const A8=CFG.attacks.map(d=>{const w=[d.c,d.m,d.n].map(a=>({p:V(a.slice(0,3)),b:V(a.slice(3)).normalize()})),tip=x=>x.p.clone().add(x.b),
  e=[tip(w[1]).sub(tip(w[0])),tip(w[2]).sub(tip(w[0])),tip(w[2]).sub(tip(w[1]))],   // кромка смотрит по ходу движения клинка
  mk=(x,i)=>mkPose({p:x.p.toArray(),b:x.b.toArray(),e:e[i].toArray()});
- return{c:mk(w[0],0),m:mk(w[1],1),n:mk(w[2],2)}});
+ return{c:mk(w[0],0),m:mk(w[1],1),n:mk(w[2],2),riseRight:!!d.riseRight}});
 const EZ={smooth:u=>u*u*(3-2*u),acc:u=>u*u,dec:u=>u*(2-u)};
 const seg=(t0,d,A,B,vA,vB,ez)=>({t0,t1:t0+d,A,B,vA,vB,ez});
 // Эрмитов сплайн положения: на границах сегментов совпадают и позиция, и скорость
@@ -155,7 +154,7 @@ function evalSeg(s,t){const d=s.t1-s.t0,u=cl((t-s.t0)/d,0,1),u2=u*u,u3=u2*u;
  return{p,v,q:s.A.q.clone().slerp(s.B.q,s.ez(u))}}
 // Удар = переход из ТЕКУЩЕГО состояния (поза + скорость) → замах → ускорение → резкий проход → инерция
 function buildAttack(a,chained){const C=CFG.slash,c=st.cur,k=C.coil[chained?1:0],Z0=new T.Vector3();
- const coil={p:a.c.p.clone().lerp(a.m.p,-k),q:a.c.q.clone().slerp(a.m.q,-k)};
+ const coil={p:a.c.p.clone().lerp(a.m.p,-k),q:a.riseRight?a.c.q.clone():a.c.q.clone().slerp(a.m.q,-k)};
  const vHi=2*a.m.p.distanceTo(a.n.p)/(C.dur3*(1+C.res)),vM=a.n.p.clone().sub(coil.p).normalize().multiplyScalar(vHi),vE=vM.clone().multiplyScalar(C.res);
  const d2=cl(2*a.m.p.distanceTo(coil.p)/vHi,0.12,0.3),d1=cl(0.1+c.p.distanceTo(coil.p)*0.45,0.12,0.3);
  const s1=seg(0,d1,{p:c.p.clone(),q:c.q.clone()},coil,c.v.clone(),Z0,EZ.smooth),s2=seg(d1,d2,coil,a.m,Z0,vM,EZ.acc),s3=seg(d1+d2,C.dur3,a.m,a.n,vM,vE,EZ.dec);
@@ -164,7 +163,7 @@ function buildRecovery(){const c=st.cur;return{rec:true,t:0,end:0.5,segs:[seg(0,
 const fwd=q=>new T.Vector3(0,0,1).applyQuaternion(q);
 // Build 003: varied combos, with recent-history penalties and directional balance.
 const recentAttacks=[];
-const attackFamily=i=>i<2?0:i<4?1:2;
+const attackFamily=i=>i===0?0:i<3?1:2;
 function pick(){
  const b=fwd(st.cur.q),family=attackFamily(st.last);
  const candidates=A8.map((a,i)=>{
@@ -172,8 +171,9 @@ function pick(){
   const distance=st.cur.p.distanceTo(a.c.p)+0.18*(1-b.dot(fwd(a.c.q)));
   const repeats=recentAttacks.reduce((sum,id,j)=>sum+(id===i?0.65*(j+1)/recentAttacks.length:0),0);
   const familyPenalty=attackFamily(i)===family?0.65:0;
-  const verticalPenalty=i<2&&recentAttacks.slice(-3).some(id=>id<2)?0.85:0;
-  return {i,score:distance+repeats+familyPenalty+verticalPenalty+Math.random()*0.32};
+  const verticalPenalty=i===0&&recentAttacks.slice(-3).includes(0)?0.85:0;
+  const riseBonus=i===6?0.25:0;
+  return {i,score:distance+repeats+familyPenalty+verticalPenalty-riseBonus+Math.random()*0.32};
  }).filter(Boolean).sort((a,b)=>a.score-b.score);
  return candidates[0].i;
 }
