@@ -160,10 +160,28 @@ function buildAttack(a,chained){const C=CFG.slash,c=st.cur,k=C.coil[chained?1:0]
  return{segs:[s1,s2,s3],t:0,end:s3.t1,chainT:s3.t0+C.chainAt*C.dur3,hA:s2.t1-C.hitPre,hB:s2.t1+C.hitPost,hit:false,chained}}
 function buildRecovery(){const c=st.cur;return{rec:true,t:0,end:0.5,segs:[seg(0,0.5,{p:c.p.clone(),q:c.q.clone()},POSE.idle,c.v.clone(),new T.Vector3(),EZ.smooth)]}}
 const fwd=q=>new T.Vector3(0,0,1).applyQuaternion(q);
-function pick(){const b=fwd(st.cur.q),sc=A8.map((a,i)=>i===st.last?9:st.cur.p.distanceTo(a.c.p)+0.18*(1-b.dot(fwd(a.c.q)))),m=Math.min(...sc),ok=sc.map((x,i)=>x<=m+0.15?i:-1).filter(i=>i>=0);
- return ok[Math.floor(Math.random()*ok.length)]}
-function startAttack(chained){st.buffer=0;if(st.stam<=0)return;st.stam=Math.max(0,st.stam-CFG.slash.stamina);st.stamT=CFG.stamina.delay;
- st.last=chained?pick():0;st.trk=buildAttack(A8[st.last],chained)}   // новая комбинация всегда начинается с вертикального удара сверху вниз
+// Build 003: varied combos, with recent-history penalties and directional balance.
+const recentAttacks=[];
+const attackFamily=i=>i<2?0:i<4?1:2;
+function pick(){
+ const b=fwd(st.cur.q),family=attackFamily(st.last);
+ const candidates=A8.map((a,i)=>{
+  if(i===st.last)return null;
+  const distance=st.cur.p.distanceTo(a.c.p)+0.18*(1-b.dot(fwd(a.c.q)));
+  const repeats=recentAttacks.reduce((sum,id,j)=>sum+(id===i?0.65*(j+1)/recentAttacks.length:0),0);
+  const familyPenalty=attackFamily(i)===family?0.65:0;
+  const verticalPenalty=i<2&&recentAttacks.slice(-3).some(id=>id<2)?0.85:0;
+  return {i,score:distance+repeats+familyPenalty+verticalPenalty+Math.random()*0.32};
+ }).filter(Boolean).sort((a,b)=>a.score-b.score);
+ return candidates[0].i;
+}
+function startAttack(chained){
+ st.buffer=0;if(st.stam<=0)return;
+ st.stam=Math.max(0,st.stam-CFG.slash.stamina);st.stamT=CFG.stamina.delay;
+ st.last=chained?pick():0;
+ recentAttacks.push(st.last);if(recentAttacks.length>6)recentAttacks.shift();
+ st.trk=buildAttack(A8[st.last],chained);
+}
 function stepTrack(dt){const k=st.trk;if(!k)return;k.t+=dt*(st.drag>0?0.3:1);st.drag-=dt;
  const s=k.segs.find(s=>k.t<=s.t1)||k.segs[k.segs.length-1];st.cur=evalSeg(s,k.t);
  if(!k.rec&&st.buffer&&k.t>=k.chainT)startAttack(true);
