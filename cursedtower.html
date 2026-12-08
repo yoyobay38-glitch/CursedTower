@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 030 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 031 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -256,9 +256,18 @@ $('start').onclick=()=>{$('start').style.display='none';st.started=true};
 let hitAudio=null,swingBuffer=null,swingLoading=false,lastSwing=-1;
 const swingRanges=[[0,.78],[2.35,3.18],[4.72,5.48],[7.10,7.92],[9.52,10.36]];
 function loadSwing(){if(!hitAudio||swingLoading||swingBuffer)return;swingLoading=true;fetch('sword_swing.wav').then(r=>{if(!r.ok)throw Error('audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{swingBuffer=b}).catch(e=>{swingLoading=false;console.warn('Sword audio:',e)});}
-let blockBuffer=null,blockLoading=false;
-function loadBlock(){if(!hitAudio||blockBuffer||blockLoading)return;blockLoading=true;fetch('sword_block.wav').then(r=>{if(!r.ok)throw Error('block audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{blockBuffer=b}).catch(e=>{blockLoading=false;console.warn(e)});}
-function playBlock(){if(!blockBuffer||!hitAudio||hitAudio.state!=='running')return;const src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=blockBuffer;trackSound(src,.96+Math.random()*.08);g.gain.value=.85;src.connect(g).connect(hitAudio.destination);src.start();}
+let blockBuffer=null,blockLoading=false,blockRanges=[],lastBlock=-1;
+function splitBlockAudio(b){
+ const rate=b.sampleRate,hop=Math.max(1,Math.round(rate*.01)),levels=[];
+ const channels=Array.from({length:b.numberOfChannels},(_,i)=>b.getChannelData(i));
+ for(let i=0;i<b.length;i+=hop){let sum=0,n=0;for(const c of channels)for(let j=i;j<Math.min(i+hop,b.length);j++){sum+=c[j]*c[j];n++;}levels.push(Math.sqrt(sum/Math.max(1,n)));}
+ const peak=levels.reduce((a,v)=>Math.max(a,v),0),threshold=Math.max(.0005,peak*.018),ranges=[];let first=-1,last=-1;
+ function close(){if(first>=0&&last-first>=2)ranges.push([Math.max(0,(first-2)*hop/rate),Math.min(b.duration,(last+9)*hop/rate)]);first=-1;last=-1;}
+ for(let i=0;i<levels.length;i++){if(levels[i]>=threshold){if(first<0)first=i;last=i;}else if(first>=0&&i-last>=30)close();}close();
+ return ranges.length?ranges:[[0,b.duration]];
+}
+function loadBlock(){if(!hitAudio||blockBuffer||blockLoading)return;blockLoading=true;fetch('sword_block.wav').then(r=>{if(!r.ok)throw Error('block audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{blockBuffer=b;blockRanges=splitBlockAudio(b);console.info('Block samples:',blockRanges)}).catch(e=>{blockLoading=false;console.warn(e)});}
+function playBlock(){if(!blockBuffer||!hitAudio||hitAudio.state!=='running')return;const src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=blockBuffer;trackSound(src,.96+Math.random()*.08);g.gain.value=.85;src.connect(g).connect(hitAudio.destination);let i=0;if(blockRanges.length>1){do{i=Math.floor(Math.random()*blockRanges.length)}while(i===lastBlock);}lastBlock=i;const [a,b]=blockRanges[i]||[0,blockBuffer.duration];src.start(0,a,b-a);}
 const activeSounds=new Set();
 function audioSpeed(){return finalSlow>0?.30:finisher&&!finisher.strike?.25:1;}
 function trackSound(src,base=1){const a={src,base};activeSounds.add(a);src.playbackRate.value=base*audioSpeed();src.onended=()=>activeSounds.delete(a);}
