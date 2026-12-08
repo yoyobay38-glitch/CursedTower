@@ -519,6 +519,87 @@ function cleanProject(input){
   }
   return clean;
 }
+
+async function importSkyrim(file){
+  const xml=new DOMParser().parseFromString(await file.text(),'application/xml');
+  if(xml.querySelector('parsererror')||xml.documentElement.tagName!=='blender-hkx')throw Error('Нужен XML из blender-hkx unpack');
+  const count=Number(xml.querySelector('int[name="frames"]')?.textContent),fps=Number(xml.querySelector('int[name="frameRate"]')?.textContent);
+  if(!Number.isInteger(count)||count<2||count>901||fps!==30)throw Error('Поддерживаются 2–901 кадров, 30 FPS');
+  const sk=xml.querySelector('skeleton'),anim=xml.querySelector('animation');
+  if(!sk||!anim||anim.querySelector('string[name="referenceFrame"]')?.textContent!=='BONE')throw Error('Нужен скелет и BONE referenceFrame');
+  const parse=e=>{
+    const a=e?.textContent.trim().split(/\s+/).map(Number);
+    if(!a||a.length!==10||!a.every(Number.isFinite))throw Error('Некорректная матрица XML');
+    return new T.Matrix4().compose(new T.Vector3(...a.slice(0,3)),new T.Quaternion(a[4],a[5],a[6],a[3]).normalize(),new T.Vector3(...a.slice(7)));
+  };
+  const bones=new Map(),tracks=new Map();
+  for(const e of sk.querySelectorAll('bone')){
+    const name=e.getAttribute('name'),parent=e.parentElement.closest('bone')?.getAttribute('name');
+    const ref=parse(e.querySelector(':scope > transform[name="ref"]'));
+    bones.set(name,{parent,ref});
+  }
+  for(const e of anim.querySelectorAll('track[type="transform"]')){
+    const keys=new Map([...e.querySelectorAll('transform')].map(k=>[Number(k.getAttribute('name')),parse(k)]));
+    tracks.set(e.getAttribute('name'),keys);
+  }
+  const names={};
+  for(const side of ['l','r'])for(const [target,source] of [['clavicle','Clavicle'],['upperarm','UpperArm'],['lowerarm','Forearm'],['hand','Hand']]){
+    const n=[...bones.keys()].find(k=>k.startsWith('NPC '+side.toUpperCase()+' '+source+' ['));
+    if(!n||!editor.objects.has(target+'_'+side))throw Error('Не найдена кость '+target+'_'+side);
+    names[target+'_'+side]=n;
+  }
+  const {rig,objects}=editor;
+  pause();remember();
+  const previous=storeDisplayedPose();
+  const result=makeClip('AS_Idle_01_Katana','CFPAO · '+file.name.replace(/\.xml$/i,''),count-1,'Attack_R2');
+  const mirror=new T.Matrix4().makeScale(-1,1,1);
+  const orient=m=>new T.Quaternion().setFromRotationMatrix(mirror.clone().multiply(m).multiply(mirror)).normalize();
+  const point=m=>new T.Vector3().setFromMatrixPosition(m).multiply(new T.Vector3(-1,1,1));
+  try{
+    rig.sample(result.source,0);rig.scene.updateMatrixWorld(true);detachSword(rig);
+    const hand=objects.get('hand_r');
+    const handQ=rigRotation(rig,hand),handP=rigPosition(rig,hand);
+    const swordOffset=rig.sword.position.clone().sub(handP).applyQuaternion(handQ.clone().invert());
+    const swordQ=handQ.clone().invert().multiply(rig.sword.quaternion);
+    const initial=new Map([...objects].map(([n,o])=>[n,objectTransform(o)]));
+    const wristBase={},sourceBase={};
+    for(let frame=0;frame<count;frame++){
+      const world=new Map();
+      for(const [name,b] of bones){
+        const parent=bones.get(b.parent);
+        const localRef=parent?parent.ref.clone().invert().multiply(b.ref):b.ref.clone();
+        const keys=tracks.get(name);
+        const delta=keys?.get(frame)||keys?.get(0);
+        if(delta)localRef.multiply(delta);
+        world.set(name,b.parent&&world.has(b.parent)?world.get(b.parent).clone().multiply(localRef):localRef);
+      }
+      for(const [n,v] of initial)assignTransform(objects.get(n),v);
+      rig.scene.updateMatrixWorld(true);
+      for(const side of ['r','l']){
+        for(const [a,b] of [['clavicle','upperarm'],['upperarm','lowerarm'],['lowerarm','hand']]){
+          const root=objects.get(a+'_'+side),child=objects.get(b+'_'+side);
+          const from=rigPosition(rig,child).sub(rigPosition(rig,root)).normalize();
+          const to=point(world.get(names[b+'_'+side])).sub(point(world.get(names[a+'_'+side]))).normalize();
+          if(to.lengthSq()>.5&&from.lengthSq()>.5)setRigRotation(rig,root,new T.Quaternion().setFromUnitVectors(from,to).multiply(rigRotation(rig,root)));
+        }
+        const wrist=objects.get('hand_'+side),q=orient(world.get(names['hand_'+side]));
+        if(frame===0){sourceBase[side]=q.clone();wristBase[side]=rigRotation(rig,wrist);}
+        setRigRotation(rig,wrist,q.clone().multiply(sourceBase[side].clone().invert()).multiply(wristBase[side]));
+        objects.get('elbow_'+side).position.copy(rigPosition(rig,objects.get('lowerarm_'+side)));
+      }
+      const q=rigRotation(rig,hand);
+      rig.sword.position.copy(swordOffset.clone().applyQuaternion(q).add(rigPosition(rig,hand)));
+      rig.sword.quaternion.copy(q.clone().multiply(swordQ));
+      for(const n of [...Object.keys(names),'weapon','elbow_r','elbow_l']){
+        (result.tracks[n]??=[]).push({...objectTransform(objects.get(n)),frame,curve:'linear',power:2});
+      }
+    }
+  }finally{restoreDisplayedPose(previous);}
+  project.clips.push(result);active='edit:'+(project.clips.length-1);time=0;
+  project.settings.ik=false;
+  syncProject();persist();message('CFPAO импортирован · '+count+' кадров · экспериментальный перенос, IK выключен');
+}
+
 function download(name,data){
   const link=doc.createElement('a');
   const url=URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'}));
@@ -623,6 +704,8 @@ function init(rig){
     for(const id of ['slot','transitionFrom','transitionTo'])$(id).append(new Option(slot,slot));
   }
   $('slot').append(new Option('Переход между клипами',transitionSlot));
+  $('import').accept='.json,.xml';
+  $('import').parentElement.firstChild.textContent='Открыть JSON / Skyrim XML ';
   const axes=doc.createElement('div');axes.className='axis axis-heading';
   for(const label of ['','X','Y','Z'])axes.append(Object.assign(doc.createElement('span'),{textContent:label}));
   $('transform').append(axes);
@@ -773,6 +856,7 @@ $('curve').onchange=drawCurve;
   $('import').onchange=async event=>{
     try{
       const file=event.target.files[0];if(!file)return;
+      if(/\.xml$/i.test(file.name)){await importSkyrim(file);return;}
       const data=JSON.parse(await file.text()),clean=cleanProject(data);
       remember();restore({project:clean,active:data.active||'edit:0',time:0,selected,camera:safeCamera(data.camera)});
       persist();message('Проект открыт');
