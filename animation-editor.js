@@ -655,6 +655,54 @@ async function bake(){
   }
 }
 
+// Independent procedural draft: no CFPAO animation data is sampled.
+function createCTAttackRL01(){
+  if(busy)return;
+  if(project.clips.length>=80){message('Максимум 80 клипов. Сохраните проект и освободите место.');return;}
+  pause();remember();
+  const {rig,objects}=editor, saved=storeDisplayedPose(), oldSettings={...project.settings};
+  const result=makeClip('AS_Idle_01_Katana','CT_Attack_RL_01',34,'Attack_R1');
+  try{
+    rig.sample(result.source,0);rig.scene.updateMatrixWorld(true);detachSword(rig);
+    const base=new Map([...objects].map(([n,o])=>[n,objectTransform(o)]));
+    const shoulder=objects.get('upperarm_r'), elbow=objects.get('lowerarm_r'), hand=objects.get('hand_r');
+    const origin=shoulder.getWorldPosition(new T.Vector3());
+    const reach=origin.distanceTo(elbow.getWorldPosition(new T.Vector3()))+elbow.getWorldPosition(new T.Vector3()).distanceTo(hand.getWorldPosition(new T.Vector3()));
+    const initialP=rig.sword.position.clone(),initialQ=rig.sword.quaternion.clone();
+    const worldToRig=rig.viewRig.matrixWorld.clone().invert();
+    const pose=(x,y,z,dx,dy,dz)=>{
+      const p=origin.clone().add(new T.Vector3(x,y,z).multiplyScalar(reach)).applyMatrix4(worldToRig);
+      const direction=new T.Vector3(dx,dy,dz).transformDirection(worldToRig);
+      const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(-1,0,0).applyQuaternion(initialQ),direction).multiply(initialQ);
+      return {p:p.sub(rig.handInSword.clone().applyQuaternion(q)),q};
+    };
+    const idle={p:initialP,q:initialQ};
+    const keys=[{f:0,...idle},{f:2,...pose(.48,-.20,-.52,.88,.12,-.45)},
+      {f:5,...pose(.20,-.16,-.76,.48,.04,-.88)},
+      {f:7,...pose(-.22,-.16,-.78,-.50,.02,-.86)},
+      {f:9,...pose(-.49,-.23,-.59,-.94,-.06,-.34)},
+      {f:15,...pose(-.57,-.31,-.42,-.95,-.16,.16)},
+      {f:24,...pose(-.57,-.31,-.42,-.95,-.16,.16)}, {f:34,...idle}];
+    result.labels={0:'Стойка',2:'Начало удара',7:'Контакт',9:'Замедление',15:'Конечная поза',24:'Восстановление',34:'Стойка'};
+    project.settings.ik=true;project.settings.grip='right';project.settings.right=true;project.settings.left=false;
+    for(let frame=0;frame<=result.duration;frame++){
+      for(const [n,v] of base)assignTransform(objects.get(n),v);
+      const j=keys.findIndex(k=>k.f>=frame),b=keys[j],a=keys[Math.max(0,j-1)];
+      let u=a===b?0:(frame-a.f)/(b.f-a.f);
+      if(a.f===0||a.f>=24)u=u*u*(3-2*u);
+      else if(a.f===9)u=1-(1-u)**3;
+      rig.sword.position.copy(a.p).lerp(b.p,u);rig.sword.quaternion.copy(a.q).slerp(b.q,u);
+      rig.scene.updateMatrixWorld(true);
+      for(const side of ['r','l'])objects.get('elbow_'+side).position.copy(rigPosition(rig,objects.get('lowerarm_'+side)));
+      rig.scene.updateMatrixWorld(true);applyIK();rig.scene.updateMatrixWorld(true);
+      for(const [n,o] of objects)(result.tracks[n]??=[]).push({...objectTransform(o),frame,curve:'linear',power:2});
+    }
+  }catch(e){message('CT_Attack_RL_01: '+e.message);return;}
+  finally{Object.assign(project.settings,oldSettings);restoreDisplayedPose(saved);}
+  project.clips.push(result);active='edit:'+(project.clips.length-1);time=0;
+  project.settings.ik=false;syncProject();persist();message('CT_Attack_RL_01 · черновик · 34 кадра · IK запечён');
+}
+
 function init(rig){
   const first=new T.PerspectiveCamera(rig.camera.fov,1,.035,80);
   const orbitCamera=new T.PerspectiveCamera(54,1,.015,80);
@@ -801,6 +849,10 @@ $('curve').onchange=drawCurve;
   $('filter').oninput=refreshObjects;
   objectSelect.onchange=()=>select(objectSelect.value);
   clipSelect.onchange=()=>{if(busy)return;pause();active=clipSelect.value;time=0;syncProject();persist();};
+  const ctButton=doc.createElement('button');
+  ctButton.textContent='CT · справа налево';
+  ctButton.onclick=createCTAttackRL01;
+  $('newClip').parentElement.append(ctButton);
   $('copyClip').onclick=()=>{remember();forkClip();syncProject();persist();};
   $('newClip').onclick=()=>{
     remember();clip=makeClip('AS_Idle_01_Katana','Новый клип',30,'Attack_R2');
