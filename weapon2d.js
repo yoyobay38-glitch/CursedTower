@@ -133,7 +133,8 @@ function sampleWeaponRoute(route){
   const progress=route.enteringAttack?u:Math.sin(u*Math.PI/2);
   const section=progress*route.steps.length;
   const step=route.steps[Math.floor(section)];
-  const index=Math.round(step.from+(step.end-step.from)*(section%1));
+  const delta=(step.end-step.from)*(section%1);
+  const index=step.from+(route.enteringAttack?Math.sign(delta)*Math.ceil(Math.abs(delta)):Math.round(delta));
   const settle=1-u*u*(3-2*u), offset=route.previous.placement;
   const pose=makeWeaponPose(step.frames,index,step.anchor,step.end);
   pose.placement={x:offset.x*settle,y:offset.y*settle,scale:1+(offset.scale-1)*settle};
@@ -157,8 +158,9 @@ function drawWeapon2D(dt){
     const entry=weaponEntry(key);
     const continuous=(previous.anchor===entry.anchor&&previous.index===previous.end)||
       previous.frames[previous.index]===entry.frames[entry.index];
-    weaponRoute=continuous?null:{previous,steps,at:t,enteringAttack:!!current,
-      length:current?current.prepare:steps.length?Math.min(165,86+steps.length*24):65};
+    weaponRoute=continuous?null:{previous,steps,at:current?.start??t,enteringAttack:!!current,
+      length:current?current.prepare:
+        (steps.length?Math.min(165,86+steps.length*24):65)/combatTest.transitionSpeed};
     weaponKey=key;
     weaponAttack=current;
   }
@@ -172,7 +174,10 @@ function drawWeapon2D(dt){
     if(current&&motion==='recovery'&&clip.recoveryFrames){
       const frames=clip.recoveryFrames;
       const u=clamp((age-current.recover)/(current.total-current.recover),0,1);
-      pose=makeWeaponPose(frames,Math.round(u*(frames.length-1)),'Idle_01',frames.length-1);
+      const index=Math.round(u*(frames.length-1));
+      const canChain=!current.power&&age<comboDeadline(current);
+      pose=canChain?makeWeaponPose(frames,index,key+':end',0):
+        makeWeaponPose(frames,index,'Idle_01',frames.length-1);
     }else if(current){
       const index=Math.floor(weaponFrame(range,progress));
       const toStart=!!current.bounce||progress<.45;
