@@ -1,0 +1,205 @@
+const labDefaults={camera:false,shake:false,hitstop:false,trail:false,sparks:false,particles:false,
+  stanceSpeed:false,clash:false,kick:false,flash:false,reaction:false,stun:false,interrupt:false,
+  enabled:true,color:'#ffffff',intensity:35,duration:80,rise:3,fade:1.6,local:false,power:1.45};
+const labSettings={...labDefaults};
+const labPanel=document.getElementById('animationLab');
+const labSettingsKey='cursed-animation-lab';
+const labLog=[];
+let labActive=false, labSavedCombat=null, labPreview=null, labHitFlash=null, labLastReadout=0;
+const labCombatKeys=['camera','shake','hitstop','trail','sparks','stanceSpeed','clash','kick','flash'];
+
+function loadLabSettings(input){
+  for(const field of labPanel.querySelectorAll('[data-lab-setting]')){
+    const name=field.dataset.labSetting;
+    const value=input?.[name]??labDefaults[name];
+    labSettings[name]=field.type==='checkbox'?value===true:
+      field.type==='color'?(/^#[0-9a-f]{6}$/i.test(value)?value:labDefaults[name]):
+      Number.isFinite(value)?Math.min(+field.max,Math.max(+field.min,value)):labDefaults[name];
+    if(field.type==='checkbox')field.checked=labSettings[name];
+    else field.value=labSettings[name];
+  }
+  if(labActive)for(const key of labCombatKeys)combatTest[key]=labSettings[key];
+}
+
+function setLabMode(active){
+  if(active===labActive)return;
+  labActive=active;
+  labPanel.hidden=!active;
+  document.getElementById('targetName').textContent=active?'Тренировочный манекен':'Рыцарь-скелет';
+  labPreview=null;
+  labHitFlash=null;
+  frameStepMode=frameStepPending=false;
+  document.getElementById('combatFrameMode').checked=false;
+  document.getElementById('combatStep').disabled=true;
+  if(active){
+    labSavedCombat=Object.fromEntries([...labCombatKeys,'timeScale'].map(key=>[key,combatTest[key]]));
+    combatTest.timeScale=+document.getElementById('labSpeed').value;
+    labPanel.open=true;
+    for(const key of labCombatKeys)combatTest[key]=labSettings[key];
+    labLog.length=0;
+  }else if(labSavedCombat)Object.assign(combatTest,labSavedCombat);
+}
+
+function labEvent(label){
+  if(!labActive)return;
+  labLog.unshift(Math.round(t)+' мс · '+label);
+  labLog.length=Math.min(8,labLog.length);
+}
+
+const flashProfiles={
+  flesh:{duration:80,amount:1},
+  armor:{duration:90,amount:1,color:'#daeaff',local:true},
+  power:{duration:120,amount:1.45},
+  shatter:{duration:150,amount:1.65,color:'#e2efff',local:true}
+};
+function flashTarget(kind,point){
+  const profile=flashProfiles[kind];
+  const options=labActive?labSettings:labDefaults;
+  if(!options.enabled)return;
+  labHitFlash={at:realTime,point,color:labActive?options.color:profile.color||options.color,
+    duration:Math.min(250,options.duration*profile.duration/80),
+    strength:Math.min(.78,options.intensity/100*(kind==='power'?options.power:profile.amount)),
+    local:options.local||profile.local,rise:options.rise,fade:options.fade};
+  labEvent('Контакт · '+kind);
+}
+
+function labContact(){
+  const target=zonePoint(attackZone(attack));
+  const contact=bladeContact(target);
+  const power=attack.power;
+  if(labSettings.interrupt&&Math.random()<.19){
+    attack.bounce={at:t,progress:attackProgress(attack)};
+    attackInput=null;
+    chain=0;
+    labEvent('Имитация отскока');
+    playCombat('block',{level:.6});
+    return;
+  }
+  flashTarget(power?'power':'flesh',contact);
+  if(labSettings.reaction)enemyResponse={at:t,power,x:Math.cos(attack.a)*14,y:Math.sin(attack.a)*14,roll:Math.cos(attack.a)*.08,turn:0};
+  if(labSettings.camera)kickAttackCamera(attack,.7);
+  if(labSettings.shake)shake=2;
+  if(labSettings.stun)stun=t+400;
+  if(labSettings.particles&&labSettings.sparks)sparks(contact.x,contact.y,'#e1c49b',12,'bone');
+  stopOnContact(power?.070:.012);
+  playCombat('bone',{level:power?.68:.49,pan:(contact.x-640)/260});
+}
+
+function drawLabDummy(){
+  const response=labSettings.reaction?enemyHitPose():{x:0,y:0,roll:0};
+  g.save();
+  g.translate(640+response.x,610+response.y);
+  g.rotate(response.roll);
+  g.translate(-640,-610);
+  const wood=grad(g,590,0,710,0,[[0,'#3f271b'],[.32,'#96704b'],[.56,'#b38859'],[1,'#4e3022']]);
+  poly([[566,606],[714,606],[735,620],[548,620]],wood);
+  poly([[627,307],[651,307],[660,610],[618,610]],wood);
+  poly([[579,252],[699,252],[720,278],[693,356],[677,398],[600,399],[579,355],[559,278]],wood);
+  poly([[617,197],[657,185],[675,202],[672,246],[652,263],[617,249],[606,227]],wood);
+  poly([[565,262],[546,252],[488,299],[492,320],[521,317],[575,289]],wood);
+  poly([[706,259],[727,252],[786,294],[785,320],[759,319],[699,288]],wood);
+  g.strokeStyle='#583b296b';g.lineWidth=2;
+  for(let i=0;i<8;i++){
+    const x=585+i*14;
+    g.beginPath();g.moveTo(x,267);g.quadraticCurveTo(x-9,307,x+6,363);g.stroke();
+  }
+  for(const y of [273,282,353,362]){
+    g.strokeStyle='#3b2a1e';g.beginPath();g.moveTo(580,y);g.lineTo(699,y+6);g.stroke();
+  }
+  g.restore();
+}
+
+const targetLayer=document.createElement('canvas');
+targetLayer.width=1280;targetLayer.height=720;
+const targetInk=targetLayer.getContext('2d');
+function drawCombatTarget(dt){
+  const paint=labActive?drawLabDummy:enemy;
+  const flash=labHitFlash, age=flash?realTime-flash.at:Infinity;
+  if(!flash||age>=flash.duration||flash.strength===0){paint(dt);return;}
+  const layer=targetInk, scene=g;
+  layer.clearRect(0,0,W,H);
+  g=layer;
+  try{paint(dt);}finally{g=scene;}
+  layer.save();
+  layer.globalCompositeOperation='source-atop';
+  layer.globalAlpha=flash.strength*Math.min(1,(age+2)/Math.max(1,flash.rise))*
+    (1-age/flash.duration)**flash.fade;
+  if(flash.local){
+    const {x,y}=flash.point;
+    const glow=layer.createRadialGradient(x,y,0,x,y,185);
+    glow.addColorStop(0,flash.color);
+    glow.addColorStop(1,flash.color+'00');
+    layer.fillStyle=glow;
+  }else layer.fillStyle=flash.color;
+  layer.fillRect(0,0,W,H);
+  layer.restore();
+  g.drawImage(targetLayer,0,0);
+}
+
+function initLab(){
+  try{loadLabSettings(JSON.parse(localStorage.getItem(labSettingsKey)));}catch{loadLabSettings(null);}
+  const persist=()=>{try{localStorage.setItem(labSettingsKey,JSON.stringify(labSettings));}catch{}};
+  for(const input of labPanel.querySelectorAll('[data-lab-setting]')){
+    input.addEventListener('input',()=>{
+      labSettings[input.dataset.labSetting]=input.type==='checkbox'?input.checked:
+        input.type==='color'?input.value:input.valueAsNumber;
+      loadLabSettings(labSettings);
+      persist();
+    });
+  }
+  document.getElementById('labReset').onclick=()=>{loadLabSettings(null);persist();};
+  document.getElementById('labFlash').onclick=()=>flashTarget('flesh',{x:640,y:300});
+  document.getElementById('labExit').onclick=home;
+  document.getElementById('labPause').onclick=()=>{
+    frameStepMode=!frameStepMode;
+    if(!frameStepMode)labPreview=null;
+  };
+  document.getElementById('labNext').onclick=()=>{
+    frameStepMode=true;
+    if(labPreview)showLabFrame(labPreview.index+1);
+    else frameStepPending=true;
+  };
+  document.getElementById('labPrev').onclick=()=>showLabFrame((labPreview?.index??weaponPose?.index??0)-1);
+  document.getElementById('labScrub').oninput=event=>showLabFrame(+event.target.value);
+  document.getElementById('labSpeed').onchange=event=>{combatTest.timeScale=+event.target.value;};
+  document.getElementById('labPlay').onclick=()=>{labPreview=null;frameStepMode=false;requestAttack();};
+  document.getElementById('labExport').onclick=()=>{
+    const url=URL.createObjectURL(new Blob([JSON.stringify(labSettings,null,2)],{type:'application/json'}));
+    const a=document.createElement('a');a.href=url;a.download='animation-lab.json';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  };
+  document.getElementById('labImport').onchange=async event=>{
+    try {
+      loadLabSettings(JSON.parse(await event.target.files[0].text()));persist();
+      labEvent('Настройки загружены');
+    }catch{labEvent('Ошибка чтения настроек');}
+    event.target.value='';
+  };
+}
+
+function showLabFrame(index){
+  const key=directions[forced]?.key||attack?.key||'Attack_R1';
+  const frames=weaponPack?.clips[key]?.frames;
+  if(!frames)return;
+  frameStepMode=true;
+  const frame=Math.max(0,Math.min(index,frames.length-1));
+  labPreview={key,frames,index:frame};
+  const scrub=document.getElementById('labScrub');
+  scrub.max=frames.length-1;scrub.value=frame;
+}
+
+function updateLabReadout(now){
+  if(!labActive||now-labLastReadout<100)return;
+  labLastReadout=now;
+  const frame=labPreview?.index??weaponPose?.index??0;
+  const clip=labPreview?.key??weaponKey;
+  const scrub=document.getElementById('labScrub');
+  const chosen=weaponPack?.clips[directions[forced]?.key||attack?.key||'Attack_R1'];
+  if(chosen)scrub.max=chosen.frames.length-1;
+  if(!labPreview)scrub.value=frame;
+  const contact=attack&&!attack.hit?Math.max(0,attack.start+attack.prepare+attack.swing*contactTime-t):null;
+  document.getElementById('labReadout').textContent=
+    clip+' · '+combatMotion()+' · кадр '+frame+'\n'+
+    'Серия '+chain+'/5 · ввод '+(attackInput?'в буфере':'—')+' · контакт '+(contact===null?'—':Math.round(contact)+' мс')+'\n'+
+    'Hitstop '+Math.round(Math.max(0,hitstop)*1000)+' мс · '+Math.round(debugFPS)+' FPS\n'+labLog.join('\n');
+}

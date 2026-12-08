@@ -170,6 +170,10 @@ function sampleWeaponRoute(route){
 }
 
 function drawWeapon2D(dt){
+  if(labActive&&labPreview){
+    g.drawImage(labPreview.frames[labPreview.index],0,0,W,H);
+    return true;
+  }
   if(!weaponPack)return false;
   const motion=combatMotion();
   const defending=motion==='block'||motion==='parry';
