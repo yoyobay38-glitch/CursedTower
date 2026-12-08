@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 011 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 012 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -251,7 +251,7 @@ function tryHit(){const k=st.trk;if(!k||k.rec||k.hit||k.t<k.hA||k.t>k.hB||enemy.
    if(enemy.hp<=12&&!finishUsed){enemy.hp=Math.max(1,enemy.hp);$('eh').style.width=enemy.hp+'%';beginFinisher()}else if(!enemy.hp){enemy.dead=0.001;say('ПОБЕДА',3.5)}break}}}
 /* ================= ГЛАВНЫЙ ЦИКЛ ================= */
 let last=performance.now();
-let finisher=null,finishUsed=false,gesture=null,fallen=[];
+let finisher=null,finishUsed=false,gesture=null,fallen=[],finalSlow=0;
 const finishUI=$('finishUI');
 function finishLine(i){
  scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
@@ -279,10 +279,10 @@ finishUI.onpointerup=e=>{if(!gesture||!finisher)return;const pts=gesture.pts.con
 const originalParts=[right.shoulder,left.shoulder,head].map(obj=>({obj,parent:obj.parent,p:obj.position.clone(),q:obj.quaternion.clone(),s:obj.scale.clone()}));
 function restoreParts(){for(const a of originalParts){a.parent.add(a.obj);a.obj.position.copy(a.p);a.obj.quaternion.copy(a.q);a.obj.scale.copy(a.s)}fallen=[]}
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)/1000);last=now;
- const realDt=dt;if(st.freeze>0){st.freeze-=dt;dt*=0.04}if(finisher&&!finisher.strike)dt*=.12;st.time+=dt;
+ const realDt=dt;finalSlow=Math.max(0,finalSlow-realDt);if(st.freeze>0){st.freeze-=dt;dt*=0.04}if(finalSlow>0)dt*=.18;else if(finisher&&!finisher.strike)dt*=.12;st.time+=dt;
  // меч
  stepTrack(dt);
- if(finisher&&finisher.strike){const f=finisher.strike,k=f.track;if(!f.cut&&k.t>=k.segs[1].t1){f.cut=true;const i=finisher.i,obj=[right.shoulder,left.shoulder,head][i];const pos=obj.getWorldPosition(new T.Vector3());detachKnight(obj,i===0?-1:1);burst(pos,28,new T.Vector3(0,1,0));st.freeze=.07;}if(f.cut&&st.trk!==k&&st.freeze<=0){if(++finisher.i===3){finisher=null;enemy.hp=0;$('eh').style.width='0%';enemy.dead=.001;say('ПОБЕДА',3.5)}else{finisher.strike=null;finisher.left=finisher.max=4.5;finishUI.style.display='block';showFinish()}}}
+ if(finisher&&finisher.strike){const f=finisher.strike,k=f.track;if(!f.cut&&k.t>=k.segs[1].t1){f.cut=true;const i=finisher.i,obj=[right.shoulder,left.shoulder,head][i];const pos=obj.getWorldPosition(new T.Vector3());detachKnight(obj,i===0?-1:1);burst(pos,28,new T.Vector3(0,1,0));st.freeze=.07;if(i===2){finalSlow=1.35;st.kick.vx+=1.1;st.kick.vy+=1.5;}}if(f.cut&&st.trk!==k&&st.freeze<=0){if(++finisher.i===3){finisher=null;enemy.hp=0;$('eh').style.width='0%';enemy.dead=.001;say('ПОБЕДА',3.5)}else{finisher.strike=null;finisher.left=finisher.max=4.5;finishUI.style.display='block';showFinish()}}}
  if(finisher&&!finisher.strike){finisher.left-=realDt;$('finishTime').style.width=(100*Math.max(0,finisher.left)/finisher.max)+'%';if(finisher.left<=0){finisher=null;gesture=null;finishUI.style.display='none';restoreParts();enemy.hp=Math.max(1,enemy.hp);say('Добивание сорвано',1.5)}else drawKnight(-1.9,105,35,false);}
  for(const f of fallen){f.v.y-=5*dt;f.obj.position.addScaledVector(f.v,dt);f.obj.rotation.z+=f.spin*dt;if(f.obj.position.y<.12){f.obj.position.y=.12;f.v.set(0,0,0);f.spin=0}}
  if(st.started&&!enemy.dead&&!finisher){
@@ -302,7 +302,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)
  const k=st.kick;k.vx+=(-90*k.x-12*k.vx)*dt;k.vy+=(-90*k.y-12*k.vy)*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;
  const tr=st.trk,tl=tr&&!tr.rec?(tr.t>tr.segs[0].t1?CFG.slash.lunge:tr.chained?CFG.slash.lunge*0.5:0):0;st.lunge+=(tl-st.lunge)*Math.min(1,dt*12);
  camera.position.set(0,CFG.eye+br*1.5,-st.lunge);const cv=st.cur.v;camera.rotation.set(-P.y*0.06-0.02-cl(cv.y*0.004,-0.05,0.05)+k.y*CFG.fx.kick*8,-P.x*0.10-cl(cv.x*0.004,-0.05,0.05)+k.x*CFG.fx.kick*8,-P.x*0.08,'YXZ');
- camera.updateMatrixWorld(true);updateFinishLine();tryHit();
+ if(finalSlow>0){const u=1-finalSlow/1.35,amp=Math.pow(1-u,1.5);camera.rotation.z+=Math.sin(u*19)*.045*amp;camera.rotation.x+=Math.sin(u*15)*.025*amp;camera.position.x+=Math.sin(u*12)*.035*amp;}camera.updateMatrixWorld(true);updateFinishLine();tryHit();
  // след клинка
  tmp.set(0,0,S.hilt+S.blade*0.55);const b0=sword.localToWorld(tmp.clone());tmp.set(0,0,S.hilt+S.blade);const tp=sword.localToWorld(tmp.clone());
  const spd=prevTip&&dt>0.001?tp.distanceTo(prevTip)/dt:0;prevTip=tp.clone();
