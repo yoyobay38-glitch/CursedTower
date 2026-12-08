@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 031 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 032 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -166,6 +166,9 @@ for(const parent of [torso,hips,head,right.shoulder,left.shoulder,right.elbow,le
  armorParts.push({obj:group,parent,p:group.position.clone(),q:group.quaternion.clone(),s:group.scale.clone(),off:false});
 }
 function knockArmor(point,velocity){scene.updateMatrixWorld(true);let best=null,dist=.23;for(const a of armorParts){if(a.off)continue;const box=new T.Box3().setFromObject(a.obj),d=box.distanceToPoint(point);if(d<dist){best=a;dist=d;}}if(!best)return;best.off=true;scene.attach(best.obj);const v=velocity.clone().normalize().multiplyScalar(1.05);v.y+=.8;v.z+=.25;fallen.push({obj:best.obj,v,spin:(v.x>=0?1:-1)*3.2,armor:true});}
+function warningTexture(rgb){const c=document.createElement('canvas');c.width=768;c.height=192;const x=c.getContext('2d');x.globalCompositeOperation='lighter';function glow(rx,ry,k){x.save();x.translate(384,96);x.scale(rx,ry);const g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(255,255,255,'+k+')');g.addColorStop(.12,'rgba('+rgb+','+k+')');g.addColorStop(.4,'rgba('+rgb+','+(k*.28)+')');g.addColorStop(1,'rgba('+rgb+',0)');x.fillStyle=g;x.fillRect(-1,-1,2,2);x.restore();}glow(150,90,.55);glow(380,27,.85);glow(380,7,.95);glow(48,30,1);glow(16,12,1);return new T.CanvasTexture(c);}
+const warningBlue=warningTexture('65,150,255'),warningRed=warningTexture('255,45,35');
+const warningFlares=eyes.map(eye=>{const f=new T.Sprite(new T.SpriteMaterial({map:warningBlue,transparent:true,blending:T.AdditiveBlending,depthTest:false,depthWrite:false,toneMapped:false}));f.position.copy(eye.position);f.position.z+=.025;f.visible=false;f.renderOrder=50;head.add(f);return f;});
 const easeKnight=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
 let knightLean=0,knightTurn=0;
 function drawKnight(angle,hx,hy,warning){
@@ -177,7 +180,7 @@ function drawKnight(angle,hx,hy,warning){
  left.shoulder.rotation.set(-.3-.25*w-.4*h,0,.25+.3*h);
  knightTurn=-.52*w+.60*h;knightLean=-.10*w+.23*h;
  enemy.root.position.z=-CFG.enemyDist+.52*h-.10*w;
- for(const eye of eyes){eye.visible=warning;eye.material.color.setHex(heavyEnemy?0xff3020:0x62baff);eye.scale.setScalar(warning?1.5:1);}
+ const p=cl((enemyClock-1.965)/.425,0,1);for(const eye of eyes)eye.visible=false;for(const f of warningFlares){f.visible=warning;f.material.map=heavyEnemy?warningRed:warningBlue;f.material.opacity=p<.65?1:Math.pow(Math.max(0,(1-p)/.35),.45);f.scale.set(.72*(1+.2*p),.18*(1+.25*p),1);}
 }
 /* ================= ЭФФЕКТЫ: частицы и след клинка ================= */
 const NP=90,pPos=new Float32Array(NP*3),pVel=[],pLife=new Float32Array(NP);for(let i=0;i<NP;i++){pVel.push(new T.Vector3());pPos[i*3+1]=-99}
