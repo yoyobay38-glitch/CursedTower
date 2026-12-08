@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 006 · 09.12.2026</div>
+<div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 007 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -115,35 +115,40 @@ function solveArms(P,q){
 const enemy={root:new T.Group(),hp:CFG.enemy.hp,flash:0,fl:0,fv:0,dead:0,mats:[]};
 enemy.root.position.set(0,0,-CFG.enemyDist);scene.add(enemy.root);
 const em=(c,m=.5,r=.6)=>{const x=M(c,m,r);enemy.mats.push(x);return x};
-const armor=em(0x2b2f36,.6,.5),lac=em(0x7a1f1a,.2,.6),skin=em(0x6a5a4a,0,.8);
-const hips=new T.Group();hips.position.y=0.95;enemy.root.add(hips);
-part(new T.BoxGeometry(0.16,0.9,0.18),armor,-0.12,-0.5,0,hips);part(new T.BoxGeometry(0.16,0.9,0.18),armor,0.12,-0.5,0,hips);
+const boneMat=em(0xc5b99b,0,.82),dark=em(0x211c18,0,.9),armor=em(0x41454a,.7,.5),steel=em(0xaab4ba,.85,.3);
+const hips=new T.Group();hips.position.y=.94;enemy.root.add(hips);
 const torso=new T.Group();hips.add(torso);
-part(new T.BoxGeometry(0.46,0.6,0.26),armor,0,0.35,0,torso);part(new T.BoxGeometry(0.48,0.12,0.28),lac,0,0.05,0,torso);
-const head=part(new T.SphereGeometry(0.13,12,12),skin,0,0.8,0,torso);
-part(new T.CylinderGeometry(0.15,0.17,0.14,12),armor,0,0.86,0,torso);part(new T.BoxGeometry(0.04,0.2,0.26),lac,0,0.98,-0.02,torso);
-function eArm(x){const s=new T.Group();s.position.set(x,0.6,0);s.rotation.set(-1.0,0,-x*0.8);torso.add(s);
- part(new T.BoxGeometry(0.1,0.3,0.1),armor,0,-0.15,0,s);const e=new T.Group();e.position.y=-0.3;e.rotation.x=-1.2;s.add(e);part(new T.BoxGeometry(0.09,0.28,0.09),lac,0,-0.14,0,e);return e}
-const eHandR=eArm(0.28);eArm(-0.28);
-const esw=new T.Group();esw.position.set(0,-0.28,0);esw.rotation.x=-1.1;eHandR.add(esw);
-part(new T.BoxGeometry(0.03,0.007,0.8),M(0xaab4ba,.9,.3),0,0,0.5,esw);part(new T.BoxGeometry(0.03,0.03,0.22),em(0x1b1412,0,.8),0,0,-0.05,esw);
-// Reuse the original skeleton knight atlas in the Three.js arena.
-const knightCanvas=document.createElement('canvas');knightCanvas.width=768;knightCanvas.height=768;
-const kg=knightCanvas.getContext('2d'),kt=new T.CanvasTexture(knightCanvas);
-const knightPlane=new T.Mesh(new T.PlaneGeometry(3.0,3.0),new T.MeshBasicMaterial({map:kt,transparent:true,alphaTest:.02,side:T.DoubleSide}));
-knightPlane.position.y=1.28;enemy.root.add(knightPlane);knightPlane.visible=false;
-const atlas=new Image();atlas.src='assets/visual/knight.webp?v=0.22.001';
-function drawKnight(angle, hx, hy, warning){
- if(!atlas.complete||!atlas.naturalWidth)return;
- hips.visible=false;knightPlane.visible=true;kg.clearRect(0,0,768,768);kg.save();kg.translate(384,340);kg.scale(1.45,1.45);
- const p=(i,x,y,w,h)=>kg.drawImage(atlas,i%4*256,Math.floor(i/4)*256,256,256,x,y,w,h);
- const bone=(i,x,y,X,Y,w)=>{kg.save();kg.translate(x,y);kg.rotate(Math.atan2(Y-y,X-x)-Math.PI/2);p(i,-w*.7,-w*.24,w*1.4,Math.hypot(X-x,Y-y)+w*.48);kg.restore()};
- for(const side of [-1,1]){bone(11,side*37,65,side*52,155,26);bone(12,side*52,155,side*62,239,23);p(13,side*64-30,221,60,37)}
- p(3,-68,-100,136,157);p(7,-55,31,110,64);p(6,-72,22,144,82);p(2,-83,-99,166,151);
- for(const side of [-1,1]){const x=side===1?hx:-112,y=side===1?hy:45;bone(8,side*78,-75,side*105,-12,26);bone(9,side*105,-12,x,y,21);p(side<0?4:5,side*78-36,-102,72,61);bone(15,side*105,-12,x,y,26);p(10,x-12,y-13,24,28);if(side===1){kg.save();kg.translate(x,y);kg.rotate(angle+Math.PI/2);p(14,-31,-263,62,325);kg.restore()}}
- p(1,-34,-180,68,77);p(0,-42,-193,84,94);
- if(warning){kg.fillStyle='#78cfff';kg.shadowColor='#45aaff';kg.shadowBlur=15;for(const x of [-14,14])kg.fillRect(x-5,-147,10,5);kg.shadowBlur=0}
- kg.restore();kt.needsUpdate=true;
+function bone(parent,x,y,z,len,r){part(new T.CylinderGeometry(r*.78,r,len,7),boneMat,x,y,z,parent);for(const d of [-1,1])part(new T.SphereGeometry(r*1.35,7,5),boneMat,x,y+d*len*.46,z,parent)}
+for(const side of [-1,1]){
+ const leg=new T.Group();leg.position.set(side*.13,-.04,0);hips.add(leg);leg.rotation.z=side*.09;
+ bone(leg,0,-.22,0,.39,.047);bone(leg,-.025,-.65,0,.38,.034);bone(leg,.045,-.65,0,.36,.019);
+ part(new T.BoxGeometry(.14,.08,.23),boneMat,0,-.87,.06,leg);
+ const pelvis=part(new T.SphereGeometry(.15,8,6),boneMat,side*.12,.02,0,hips);pelvis.scale.set(1,.65,.65);
+}
+bone(torso,0,.29,-.035,.54,.055);
+for(let i=0;i<6;i++){const rib=part(new T.TorusGeometry(1,.13,5,14),boneMat,0,.15+i*.073,.015,torso);rib.rotation.x=Math.PI/2;rib.scale.set(.14+Math.sin((i+1)/7*Math.PI)*.085,.10,.045)}
+bone(torso,0,.34,.12,.36,.035);
+for(const side of [-1,1]){const clav=part(new T.CylinderGeometry(.032,.032,.24,7),boneMat,side*.13,.59,0,torso);clav.rotation.z=side*Math.PI/2}
+bone(torso,0,.66,0,.15,.045);
+const head=new T.Group();head.position.y=.83;torso.add(head);
+const skull=part(new T.SphereGeometry(.145,9,7),boneMat,0,.025,0,head);skull.scale.set(.93,1.08,.88);
+part(new T.BoxGeometry(.18,.075,.14),boneMat,0,-.095,.035,head);
+const eyes=[];for(const side of [-1,1]){const socket=part(new T.SphereGeometry(.046,8,6),dark,side*.057,.018,.112,head);socket.scale.set(1,.85,.45);const eye=part(new T.SphereGeometry(.017,7,5),new T.MeshBasicMaterial({color:0x62baff}),side*.057,.018,.141,head);eye.visible=false;eyes.push(eye)}
+part(new T.ConeGeometry(.029,.05,3),dark,0,-.035,.124,head).rotation.x=Math.PI/2;
+for(let i=-2;i<=2;i++)part(new T.BoxGeometry(.021,.034,.035),boneMat,i*.029,-.069,.12,head);
+function eArm(side){const shoulder=new T.Group();shoulder.position.set(side*.255,.56,0);torso.add(shoulder);shoulder.rotation.set(-.3,0,side*.22);bone(shoulder,0,-.15,0,.29,.038);
+ const elbow=new T.Group();elbow.position.y=-.3;shoulder.add(elbow);elbow.rotation.x=-.8;bone(elbow,-.025,-.14,0,.26,.025);bone(elbow,.026,-.14,0,.26,.019);part(new T.BoxGeometry(.085,.10,.065),boneMat,0,-.29,0,elbow);
+ return {shoulder,elbow}}
+const right=eArm(-1),left=eArm(1);
+const esw=new T.Group();esw.position.set(0,-.29,0);esw.rotation.x=-1.25;right.elbow.add(esw);
+part(new T.BoxGeometry(.045,.035,.15),dark,0,0,.04,esw);part(new T.BoxGeometry(.19,.035,.035),armor,0,0,.12,esw);part(new T.BoxGeometry(.065,.022,.67),steel,0,0,.47,esw);const point=part(new T.ConeGeometry(.035,.12,4),steel,0,0,.86,esw);point.rotation.x=Math.PI/2;
+function drawKnight(angle,hx,hy,warning){
+ const prep=cl((35-hy)/125,0,1),swing=cl((105-hx)/145,0,1);
+ right.shoulder.rotation.set(-.65-prep*1.65+swing*1.5,prep*.5-swing*1.2,-.25-prep*.8+swing*1.35);
+ right.elbow.rotation.x=-.85-prep*.65+swing*.55;
+ esw.rotation.set(-1.25+prep*.4-swing*.65,0,0);
+ left.shoulder.rotation.x=-.25+prep*.3-swing*.4;
+ for(const eye of eyes)eye.visible=warning;
 }
 /* ================= ЭФФЕКТЫ: частицы и след клинка ================= */
 const NP=90,pPos=new Float32Array(NP*3),pVel=[],pLife=new Float32Array(NP);for(let i=0;i<NP;i++){pVel.push(new T.Vector3());pPos[i*3+1]=-99}
