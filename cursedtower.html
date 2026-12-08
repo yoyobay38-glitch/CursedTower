@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 023 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 024 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -227,7 +227,7 @@ function startAttack(chained){
  recentAttacks.push(st.last);if(recentAttacks.length>6)recentAttacks.shift();
  st.trk=buildAttack(A8[st.last],chained);
 }
-function stepTrack(dt){const k=st.trk;if(!k)return;k.t+=dt*(st.drag>0?0.3:1);st.drag-=dt;
+function stepTrack(dt){const k=st.trk;if(!k)return;k.t+=dt*(st.drag>0?0.3:1);st.drag-=dt;if(!k.rec&&!k.swingPlayed&&k.t>=k.segs[0].t1){k.swingPlayed=true;playSwing();}
  const s=k.segs.find(s=>k.t<=s.t1)||k.segs[k.segs.length-1];st.cur=evalSeg(s,k.t);
  if(!k.rec&&st.buffer&&!guardHeld&&k.t>=k.chainT)startAttack(true);
  else if(k.t>=k.end){if(k.rec){st.trk=null;const p=k.guard?guardPose:POSE.idle;st.cur={p:p.p.clone(),q:p.q.clone(),v:new T.Vector3()}}else{st.trk=buildRecovery();if(guardHeld)requestGuard()}}}
@@ -244,10 +244,14 @@ function releaseGuard(){guardHeld=false;if(guarding){guarding=false;guardMove(PO
 addEventListener('mouseup',e=>{if(e.button===2)releaseGuard()});addEventListener('blur',releaseGuard);
 addEventListener('contextmenu',e=>e.preventDefault());
 $('start').onclick=()=>{$('start').style.display='none';st.started=true};
-let hitAudio=null;
+let hitAudio=null,swingBuffer=null,swingLoading=false,lastSwing=-1;
+const swingRanges=[[0,.78],[2.35,3.18],[4.72,5.48],[7.10,7.92],[9.52,10.36]];
+function loadSwing(){if(!hitAudio||swingLoading||swingBuffer)return;swingLoading=true;fetch('sword_swing.wav').then(r=>{if(!r.ok)throw Error('audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{swingBuffer=b}).catch(e=>{swingLoading=false;console.warn('Sword audio:',e)});}
+function playSwing(){if(!swingBuffer||!hitAudio||hitAudio.state!=='running')return;let i;do{i=Math.floor(Math.random()*swingRanges.length)}while(i===lastSwing);lastSwing=i;const [a,b]=swingRanges[i],src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=swingBuffer;src.playbackRate.value=.95+Math.random()*.1;g.gain.value=.72+Math.random()*.12;src.connect(g).connect(hitAudio.destination);src.start(0,a,b-a);}
+
 function unlockHitAudio(){try{if(!hitAudio)hitAudio=new (window.AudioContext||window.webkitAudioContext)();if(hitAudio.state==='suspended')hitAudio.resume().catch(()=>{});}catch(e){}}
 function skeletonHitSound(heavy=false){try{if(!hitAudio||hitAudio.state!=='running')return;const c=hitAudio,t=c.currentTime,rate=c.sampleRate,d=.16,buf=c.createBuffer(1,Math.ceil(rate*d),rate),a=buf.getChannelData(0);let last=0;for(let i=0;i<a.length;i++){const x=i/rate,n=Math.random()*2-1;last=.65*last+.35*n;a[i]=(n*.6+last*.4)*Math.exp(-x*35)*(1+.25*Math.sin(x*170));}const src=c.createBufferSource(),filter=c.createBiquadFilter(),gain=c.createGain();src.buffer=buf;filter.type='bandpass';filter.frequency.value=1300+Math.random()*650;filter.Q.value=.7;gain.gain.value=heavy?.32:.23;src.connect(filter).connect(gain).connect(c.destination);src.start(t);for(const hz of [210,780,1570,2460]){const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=hz*(.92+Math.random()*.16);g.gain.setValueAtTime((hz<300?.14:.045)*(heavy?1.3:1),t);g.gain.exponentialRampToValueAtTime(.0001,t+(hz<300?.075:.19));o.connect(g).connect(c.destination);o.start(t);o.stop(t+.21);}}catch(e){}}
-addEventListener('pointerdown',unlockHitAudio);
+addEventListener('pointerdown',()=>{unlockHitAudio();loadSwing()});
 const tmp=new T.Vector3();
 function tryHit(){const k=st.trk;if(!k||k.rec||k.hit||k.t<k.hA||k.t>k.hB||enemy.dead)return;
  for(let q=0.5;q<=1.001;q+=0.125){tmp.set(0,0,S.hilt+S.blade*q);sword.localToWorld(tmp);
