@@ -10,6 +10,7 @@ let impact=0, recoil=0, hitstop=0, camera=0, detached=[], cuts=new Set(), deathA
 let clash=null, clashReady=0, attackIndex=0, realTime=0;
 let mode='story',running=false,paused=false,t=0,last=0,p,e,attack=null,guard=false,guardAt=-9999,gesture=null,notice='',noticeUntil=0,shake=0,flash=0,particles=[],next=0,enemyAttack=null,stun=0,playerStun=0,combo=[],history=[],finish=null,pose={x:1000,y:650,a:-1.9},targetPose=null;
 function playCombat(bank, options){audioEngine.play(bank, options)}
+function swingCue(move){return move.key==="Attack_VDown"?.42:.27;}
 function swingAudio(move){
   const vertical=move.key==='Attack_VDown'||move.key==='Attack_VUp';
   const diagonal=!vertical&&!(move.key==='Attack_R1'||move.key==='Attack_L1');
@@ -126,7 +127,7 @@ function attackDirection(requested,previous){
     if(direction.key===previous.key)continue;
     const rank=preferred.indexOf(direction.key);
     const repeated=history.slice(-3).filter(a=>a===direction.a).length;
-    const fit=(rank<0?0:3-rank)-repeated*1.25;
+    const fit=(rank<0?0:3-rank)-repeated*1.65;
     if(fit>score){best=direction;score=fit;}
   }
   return best;
@@ -172,7 +173,7 @@ function consumeAttack(){
   const power=chain===5;
   const timing=attackTiming(power,direction.key);
   attack={start:t,inputAt:input.at,a:direction.a,key:direction.key,from:{...pose},x:640,y:350,
-    hit:false,power,chained:chain>1,...timing};
+    hit:false,power,chained:chain>1,aim:weaponAim(direction.key,zonePoint(attackZone(direction))),...timing};
   history.push(direction.a);
   if(history.length>8)history.shift();
   playCombat('cloth',{bus:'hero',level:power?.24:.15});
@@ -182,15 +183,20 @@ function stopOnContact(duration){
   if(combatTest.hitstop)hitstop=Math.max(hitstop,duration);
 }
 
-function hit(){let a=attack.a;let repeats=history.filter(v=>Math.abs(Math.atan2(Math.sin(v-a),Math.cos(v-a)))<.65).length;let blocked=t>=stun&&(!enemyAttack||enemyAttack.feint)&&Math.random()<(repeats>=3?.78:.19);if(blocked){e.st=Math.max(0,e.st-2);kickAttackCamera(attack,.65);stopOnContact(.026);shake=Math.max(shake,2);chain=0;sparks(650,330,'#f8db9c',24);say('Отскок меча');playCombat('block',{level:.68,pan:.08,rate:1.13});attack.bounce={at:t,progress:attackProgress(attack)};attackInput=null;lastInterrupt="отскок";if(repeats>=3)next=Math.min(next,t+220);return}let damage=(9+save.upgrade*3+Math.floor(save.xp/100))*(attack.power?2:1)*(1+p.st*.006);let zone=attack.key==='Attack_VDown'?'head':attack.key==='Attack_VUp'?'low':Math.cos(a)<0?'right':'left';let old=e.zones[zone];e.zones[zone]=Math.max(0,old-(attack.power?20:10));const armorBroken=old>0&&!e.zones[zone];if(old>0){damage*=.65;if(armorBroken)say('Броня разрушена!')}else damage*=1.6;let head=zone==='head';let loc=zonePoint(zone);e.hp=immortal?e.max:Math.max(0,e.hp-Math.round(damage));gainStance(attack.power?15:8);e.st=Math.max(0,e.st-(attack.power?10:5));impact=.24;
+function attackZone(move){
+  return move.key==='Attack_VDown'?'head':move.key==='Attack_VUp'?'low':Math.cos(move.a)<0?'right':'left';
+}
+const contactStops={flesh:.012,armor:.045,power:.070,shatter:.090,parry:.050};
+
+function hit(){let a=attack.a;let repeats=history.filter(v=>Math.abs(Math.atan2(Math.sin(v-a),Math.cos(v-a)))<.65).length;let blocked=t>=stun&&(!enemyAttack||enemyAttack.feint)&&Math.random()<(repeats>=3?.78:.19);if(blocked){e.st=Math.max(0,e.st-2);kickAttackCamera(attack,.65);stopOnContact(.026);shake=Math.max(shake,2);chain=0;const contact=bladeContact({x:650,y:330});sparks(contact.x,contact.y,'#f8db9c',18);say('Отскок меча');playCombat('block',{level:.68,pan:.08,rate:1.13});attack.bounce={at:t,progress:attackProgress(attack)};attackInput=null;lastInterrupt="отскок";if(repeats>=3)next=Math.min(next,t+220);return}let damage=(9+save.upgrade*3+Math.floor(save.xp/100))*(attack.power?2:1)*(1+p.st*.006);const zone=attackZone(attack);let old=e.zones[zone];e.zones[zone]=Math.max(0,old-(attack.power?20:10));const armorBroken=old>0&&!e.zones[zone];if(old>0){damage*=.65;if(armorBroken)say('Броня разрушена!')}else damage*=1.6;const loc=bladeContact(zonePoint(zone));e.hp=immortal?e.max:Math.max(0,e.hp-Math.round(damage));gainStance(attack.power?15:8);e.st=Math.max(0,e.st-(attack.power?10:5));impact=.24;
   const lateral=attack.key==='Attack_VDown'?0:Math.cos(a);
-  const vertical=Math.sin(a), weight=attack.power?1.65:1;
+  const vertical=Math.sin(a), weight=(attack.power?1.55:1)*(armorBroken?1.24:old?.82:1);
   enemyResponse={at:t,power:attack.power,x:lateral*24*weight,y:vertical*26*weight,
     roll:lateral*.13*weight,turn:lateral*Math.abs(vertical)*18*weight};
-  recoil=recoilY=0;kickAttackCamera(attack,1);stopOnContact(armorBroken?.090:attack.power?.070:0);if(attack.power)say("МОЩНЫЙ УДАР!");sparks(loc.x,loc.y,'#d7c5a1',old?25:10,armorBroken?'metal':old?'spark':'bone');playCombat(armorBroken?'shatter':old?'armor':'bone',{level:armorBroken?.89:attack.power?.78:.62,pan:(loc.x-640)/260,rate:attack.power?.85:1});if(armorBroken)playCombat('gear',{bus:'enemy',level:.43,pan:(loc.x-640)/260,room:.28});if(attack.power&&enemyAttack&&!enemyAttack.special&&t<enemyAttack.at-160){enemyAttack=null;enemyPlan=[];next=t+1300;say('Атака прервана')}if(e.hp<=0){if(p.st>=100){e.hp=1;beginFinish();}else end(true);return}if(p.st>=100&&e.hp<=35)beginFinish();}
+  recoil=recoilY=0;kickAttackCamera(attack,old?1:.72);stopOnContact(contactStops[armorBroken?"shatter":attack.power?"power":old?"armor":"flesh"]);if(attack.power)say("МОЩНЫЙ УДАР!");sparks(loc.x,loc.y,'#d7c5a1',armorBroken?25:old?15:8,armorBroken?'metal':old?'spark':'bone');playCombat(armorBroken?'shatter':old?'armor':'bone',{level:armorBroken?.89:attack.power?.78:.62,pan:(loc.x-640)/260,rate:attack.power?.85:1});if(armorBroken)playCombat('gear',{bus:'enemy',level:.43,pan:(loc.x-640)/260,room:.28});if(attack.power&&enemyAttack&&!enemyAttack.special&&t<enemyAttack.at-160){enemyAttack=null;enemyPlan=[];next=t+1300;say('Атака прервана')}if(e.hp<=0){if(p.st>=100){e.hp=1;beginFinish();}else end(true);return}if(p.st>=100&&e.hp<=35)beginFinish();}
 function enemyHit(){let a=enemyAttack;enemyAttack=null;if(a.special)e.st=0;next=t+(enemyPlan.length?210:rand(1300,1800));if(guard&&t<windowEnd&&t>=playerStun){if(!extended){windowEnd=t+300;extended=true;}repeat=0;series=0;enemyPlan=[];if(combatTest.kick&&!finish&&!deathAt&&!a.special&&Math.random()<.25)kickUntil=t+450;gainStance(20);e.st=Math.max(0,e.st-15);stun=t+(a.special?1450:980);next=stun+430;
   playerReaction={kind:'parry',at:t,side:a.side};
-  camera=.018;shake=Math.max(shake,2);impact=.24;recoil=10;stopOnContact(.050);sparks(640,330,'#ffe2a1',23);playCombat('parry',{level:.82,pan:a.side*.19,room:.14});playCombat('gear',{bus:'enemy',level:.24,pan:a.side*.2,rate:.84});say('ПАРИРОВАНИЕ');if(p.st>=100&&e.hp<=35)beginFinish();}else if(guard&&!a.special&&t>=playerStun){shake=Math.max(shake,2);stopOnContact(.024);sparks(650,330,'#fff',22);if(combatTest.clash&&t>=clashReady&&!finish){beginClash();return}gainStance(-5);camera=-.018;playCombat('block',{level:.61,pan:a.side*.18,rate:.92});say('Блок');}else{const broken=a.special&&guard;
+  camera=.018;shake=Math.max(shake,2);impact=.24;recoil=10;stopOnContact(contactStops.parry);sparks(640,330,'#ffe2a1',23);playCombat('parry',{level:.82,pan:a.side*.19,room:.14});playCombat('gear',{bus:'enemy',level:.24,pan:a.side*.2,rate:.84});say('ПАРИРОВАНИЕ');if(p.st>=100&&e.hp<=35)beginFinish();}else if(guard&&!a.special&&t>=playerStun){shake=Math.max(shake,2);stopOnContact(.024);sparks(650,330,'#fff',22);if(combatTest.clash&&t>=clashReady&&!finish){beginClash();return}gainStance(-5);camera=-.018;playCombat('block',{level:.61,pan:a.side*.18,rate:.92});say('Блок');}else{const broken=a.special&&guard;
   if(broken){guard=guardIntent=false;playerStun=t+1000;gainStance(-30);}
   else gainStance(-20);
   if(a.special){guardIntent=false;cancelAttack(broken?"пробитие защиты":"мощный удар противника");}
@@ -209,7 +215,7 @@ function update(dt){realTime+=dt*1000;intro=Math.max(0,intro-dt*1000);for(let b 
   playCombat(enemyAttack.special?'power':'sweep',{bus:'enemy',level:enemyAttack.special?.63:.36,pan:enemyAttack.side*.42,rate:enemyAttack.special?.82:.94,cutoff:6500,room:.29});
 }if(enemyAttack&&t>=enemyAttack.at){if(enemyAttack.feint){enemyAttack.feint=false;enemyAttack.swingSoundPlayed=false;enemyAttack.start=t;enemyAttack.at=t+420;say('Ложный замах!')}else enemyHit()}if(!running||clash||finish)return;if(attack){
   const elapsed=t-attack.start;
-  if(!attack.swingSoundPlayed&&elapsed>=attack.prepare+attack.swing*.17){attack.swingSoundPlayed=true;swingAudio(attack);}
+  if(!attack.swingSoundPlayed&&elapsed>=attack.prepare+attack.swing*swingCue(attack)){attack.swingSoundPlayed=true;swingAudio(attack);}
   if(!attack.hit&&elapsed>=attack.prepare+attack.swing*contactTime){attack.hit=true;attack.contactedAt=t;hit();}
   if(!running||finish||clash)return;
   if(guardIntent&&!guard&&canRaiseGuard())raiseGuard();
@@ -311,7 +317,7 @@ function drawKick(){
  g.strokeStyle='#796958';g.lineWidth=3;g.beginPath();g.moveTo(-43,30);g.quadraticCurveTo(0,47,46,30);g.stroke();g.restore();
 }
 function kickAttackCamera(strike,strength){
-  const force=(strike.power?1.7:1)*strength;
+  const force=(strike.power?1.55:1)*strength;
   cameraKick={x:-Math.cos(strike.a)*3.8*force,y:-Math.sin(strike.a)*3.1*force,
     roll:-Math.cos(strike.a)*.003*force,zoom:-.006*force};
 }
@@ -323,12 +329,12 @@ function attackCameraPose(){
   const windup=u<.33?Math.sin(Math.PI*u/.33):0;
   const follow=u>.21?Math.sin(Math.PI*(u-.21)/.79)**2:0;
   const lean=(follow-windup*.52)*(attack.power?1.24:1);
-  return {x:Math.cos(attack.a)*10*lean,y:Math.sin(attack.a)*7*lean,roll:Math.cos(attack.a)*.010*lean};
+  return {x:Math.cos(attack.a)*8*lean,y:Math.sin(attack.a)*6*lean,roll:Math.cos(attack.a)*.008*lean};
 }
 
 function draw(dt){if(!paused&&hitstop<=0){
   recoilY*=Math.exp(-dt*8);
-  const target=attackCameraPose(), ease=1-Math.exp(-dt*13);
+  const target=attackCameraPose(), ease=1-Math.exp(-dt*10);
   viewZoom+=(camera+(cameraKick?.zoom||0)-viewZoom)*ease;
   camX+=(target.x+(cameraKick?.x||0)-camX)*ease;
   camY+=(target.y+(cameraKick?.y||0)-camY)*ease;
@@ -361,7 +367,7 @@ function showCombatDebug(now){
   let phase=motion;
   if(attack){
     if(weaponRoute&&attack.chained)phase='связка';
-    else if(motion==='active'&&elapsed<attack.prepare+attack.swing*.17)phase='ускорение';
+    else if(motion==='active'&&elapsed<attack.prepare+attack.swing*swingCue(attack))phase='ускорение';
     else if(t===attack.contactedAt)phase='контакт';
   }
   const timeToHit=attack&&!attack.hit?Math.max(0,attack.prepare+attack.swing*contactTime-elapsed):null;

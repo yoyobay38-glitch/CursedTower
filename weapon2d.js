@@ -6,7 +6,7 @@ async function loadWeapon(source){const id=++weaponLoadId,status=document.getEle
   for(const key of Object.keys(anchor.into))anchor.into[key]=await decodeFrames(anchor.into[key]);
 }if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
 document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
-window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.24.002',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
+window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.24.004',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
 
 const neutralPlacement={x:0,y:0,scale:1};
 let weaponPose=null, weaponRoute=null, lastWeaponImage=null;
@@ -16,19 +16,48 @@ function resetWeapon(){
   weaponPose=weaponRoute=lastWeaponImage=null;
 }
 
+function closestBladePoint(path,target){
+  const [x,y,tipX,tipY]=path;
+  const dx=tipX-x,dy=tipY-y;
+  const u=clamp(((target.x-x)*dx+(target.y-y)*dy)/Math.max(1,dx*dx+dy*dy),0,1);
+  return {x:x+dx*u,y:y+dy*u};
+}
+
+function screenBlade(segment,{x=0,y=0}={}){
+  return segment.map((v,i)=>i%2?v*H+y:v*W+x);
+}
+
+function weaponAim(key,target){
+  const clip=weaponPack?.clips[key];
+  const segment=clip?.bladePath?.[clip?.contactFrame];
+  if(!segment||key==='Attack_VDown')return neutralPlacement;
+  const point=closestBladePoint(screenBlade(segment),target);
+  const x=target.x-point.x,y=target.y-point.y;
+  const limit=Math.min(1,114/Math.max(1,Math.hypot(x,y)));
+  return {x:x*limit,y:y*limit,scale:1};
+}
+
 function weaponPlacement(key,u){
-  const swing=attack&&!guard&&!clash&&key!=='Attack_VDown'?Math.sin(Math.PI*u):0;
-  const vertical=key==='Attack_VDown'||key==='Attack_VUp';
-  const drift=attack&&!(vertical&&weaponPack.clips[key])?(u-.5)*swing:0;
-  return {x:drift?Math.cos(attack.a)*W*.72*drift:0,
-    y:drift?Math.sin(attack.a)*H*.85*drift:0,scale:1+.12*swing};
+  const aim=attack?.aim||neutralPlacement;
+  const progress=u<contactPose?u/contactPose:(1-u)/(1-contactPose);
+  const lean=progress*progress*(3-2*progress);
+  return {x:aim.x*lean,y:aim.y*lean,scale:1};
+}
+
+function bladeContact(target){
+  const clip=weaponPack?.clips[attack?.key];
+  if(!clip?.bladePath)return target;
+  const progress=attackProgress(attack);
+  const frame=Math.floor(weaponFrame(weaponRange(clip),progress));
+  const segment=clip.bladePath[frame];
+  return segment?closestBladePoint(screenBlade(segment,weaponPlacement(attack.key,progress)),target):target;
 }
 
 function weaponRange(clip){
   const last=clip.frames.length-1;
   const entry=(clip.startFraction||0)*last;
   return {first:clip.entryFrame??Math.floor(entry),end:clip.endFrame??last,
-    contact:entry+(last-entry)*contactPose};
+    contact:clip.contactFrame??entry+(last-entry)*contactPose};
 }
 
 // Keep the original contact frame while easing into the new end of the clip.
@@ -48,7 +77,7 @@ function weaponFrameProgress(range,index){
 
 function drawBladeTrail(clip,key,u,range){
   const path=clip.bladePath;
-  const begin=key==='Attack_VDown'?.49:.31, end=key==='Attack_VDown'?.80:.91;
+  const begin=key==='Attack_VDown'?.43:.28, end=key==='Attack_VDown'?.80:.88;
   if(!path||u<=begin||u>=end)return;
   const fade=Math.min((u-begin)*16,(end-u)*16,1);
   const index=Math.floor(weaponFrame(range,u));
@@ -61,8 +90,7 @@ function drawBladeTrail(clip,key,u,range){
   const pointAt=i=>{
     const segment=path[i];
     if(!segment)return null;
-    const {x,y,scale}=weaponPlacement(key,weaponFrameProgress(range,i));
-    return segment.map((v,j)=>j%2?(v-.5)*H*scale+H/2+y:(v-.5)*W*scale+W/2+x);
+    return screenBlade(segment,weaponPlacement(key,weaponFrameProgress(range,i)));
   };
   g.save();
   g.fillStyle='#dedfd5';

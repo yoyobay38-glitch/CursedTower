@@ -198,6 +198,8 @@ function bladeSegment(){
 function attackStart(key){return key.startsWith('Attack')&&key!=='Attack_VDown'?.18:0;}
 const comboEndFrames={Attack_R1:63,Attack_L1:46,Attack_R2:64,Attack_L2:46,
   Attack_R3D:53,Attack_L3D:46,Attack_VDown:23};
+const comboContactFrames={Attack_R1:43,Attack_L1:43,Attack_R2:46,Attack_L2:41,
+  Attack_R3D:37,Attack_L3D:44,Attack_VDown:20};
 function attackFrame(key,seconds,end){
   const last=Math.ceil(seconds*30);
   return end?Math.min(last,comboEndFrames[key]??last):
@@ -237,6 +239,7 @@ $('pack').onclick=async()=>{playing=false;queue=[];const btn=$('pack');btn.disab
   const clip=pack.clips[k];
   clip.entryFrame=attackFrame(k,d,false);
   clip.endFrame=attackFrame(k,d,true);
+  clip.contactFrame=comboContactFrames[k];
   clip.recoveryFrames=exportPoseBridge(full(k),clip.endFrame/30,full('Idle_01'),0,13,capture);
 }
 if(bladePath.length)pack.clips[k].bladePath=bladePath;
