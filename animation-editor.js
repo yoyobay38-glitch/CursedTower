@@ -877,7 +877,7 @@ $('curve').onchange=drawCurve;
   }
   $('filter').oninput=refreshObjects;
   objectSelect.onchange=()=>select(objectSelect.value);
-  clipSelect.onchange=()=>{if(busy)return;pause();active=clipSelect.value;time=0;syncProject();persist();};
+  clipSelect.onchange=()=>{if(busy)return;pause();active=clipSelect.value;time=0;syncProject();persist();$('play').click();};
   const ctButton=doc.createElement('button');
   ctButton.textContent='CT · справа налево';
   ctButton.onclick=createCTAttackRL01;
