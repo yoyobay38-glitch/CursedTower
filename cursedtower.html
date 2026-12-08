@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 012 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 013 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -228,16 +228,18 @@ function startAttack(chained){
 }
 function stepTrack(dt){const k=st.trk;if(!k)return;k.t+=dt*(st.drag>0?0.3:1);st.drag-=dt;
  const s=k.segs.find(s=>k.t<=s.t1)||k.segs[k.segs.length-1];st.cur=evalSeg(s,k.t);
- if(!k.rec&&st.buffer&&k.t>=k.chainT)startAttack(true);
- else if(k.t>=k.end){if(k.rec){st.trk=null;const p=k.guard?guardPose:POSE.idle;st.cur={p:p.p.clone(),q:p.q.clone(),v:new T.Vector3()}}else st.trk=buildRecovery()}}
+ if(!k.rec&&st.buffer&&!guardHeld&&k.t>=k.chainT)startAttack(true);
+ else if(k.t>=k.end){if(k.rec){st.trk=null;const p=k.guard?guardPose:POSE.idle;st.cur={p:p.p.clone(),q:p.q.clone(),v:new T.Vector3()}}else{st.trk=buildRecovery();if(guardHeld)requestGuard()}}}
 const guardPose=mkPose({p:[0.18,-0.23,-0.38],b:[-0.91,0.36,-0.2],e:[0,0,-1]});
-let guarding=false,enemyClock=0;
+let guarding=false,guardHeld=false,enemyClock=0;
+const cancelWindow=.12;
+function requestGuard(){if(!st.started||finisher||enemy.dead||guarding||st.stam<=0)return;const k=st.trk;if(k&&!k.rec&&k.t>Math.min(cancelWindow,k.segs[0].t1))return;guarding=true;guardMove(guardPose)}
 function guardMove(target){const c=st.cur;st.buffer=0;st.trk={rec:true,guard:guarding,t:0,end:.16,segs:[seg(0,.16,{p:c.p.clone(),q:c.q.clone()},target,c.v.clone(),new T.Vector3(),EZ.smooth)]};}
-function click(){if(guarding||finisher||enemy.dead)return;const k=st.trk;if(!k||k.rec)startAttack(false);else st.buffer=1}   // буфер: удар не обрывается, следующий стартует из его инерции
+function click(){if(guarding||guardHeld||finisher||enemy.dead)return;const k=st.trk;if(!k||k.rec)startAttack(false);else st.buffer=1}   // буфер: удар не обрывается, следующий стартует из его инерции
 /*ENDPURE*/
 function say(t,d=1.8){const m=$('msg');m.textContent=t;m.style.opacity=1;st.msgT=d}
-addEventListener('mousedown',e=>{if(st.started&&e.button===0)click();if(st.started&&!finisher&&e.button===2&&!guarding&&st.stam>0){guarding=true;guardMove(guardPose)}});
-function releaseGuard(){if(guarding){guarding=false;guardMove(POSE.idle)}}
+addEventListener('mousedown',e=>{if(st.started&&e.button===0)click();if(st.started&&!finisher&&e.button===2){guardHeld=true;st.buffer=0;requestGuard()}});
+function releaseGuard(){guardHeld=false;if(guarding){guarding=false;guardMove(POSE.idle)}}
 addEventListener('mouseup',e=>{if(e.button===2)releaseGuard()});addEventListener('blur',releaseGuard);
 addEventListener('contextmenu',e=>e.preventDefault());
 $('start').onclick=()=>{$('start').style.display='none';st.started=true};
@@ -265,7 +267,7 @@ function finishLine(i){
 }
 function updateFinishLine(){if(!finisher||finisher.strike||gesture)return;const l=finishLine(finisher.i);$('finishLine').setAttribute('d','M'+l[0]+' '+l[1]+' L'+l[2]+' '+l[3]);finisher.line=l;}
 function showFinish(){const l=finishLine(finisher.i);finisher.line=l;$('finishLine').setAttribute('d','M'+l[0]+' '+l[1]+' L'+l[2]+' '+l[3]);$('finishTrace').setAttribute('d','');$('finishText').textContent='ДОБИВАНИЕ · Проведи по линии '+(finisher.i+1)+'/3';}
-function beginFinisher(){finishUsed=true;guarding=false;st.buffer=0;st.trk=buildRecovery();finisher={i:0,left:6.5,max:6.5};enemyClock=0;finishUI.style.display='block';showFinish();}
+function beginFinisher(){finishUsed=true;guarding=false;guardHeld=false;st.buffer=0;st.trk=buildRecovery();finisher={i:0,left:6.5,max:6.5};enemyClock=0;finishUI.style.display='block';showFinish();}
 function fPoint(e){return [e.clientX/innerWidth*1000,e.clientY/innerHeight*600]}
 finishUI.onpointerdown=e=>{if(!finisher||finisher.strike||e.button!==0)return;e.stopPropagation();gesture={id:e.pointerId,pts:[fPoint(e)]};finishUI.setPointerCapture(e.pointerId)};
 finishUI.onpointermove=e=>{if(!gesture||gesture.id!==e.pointerId)return;gesture.pts.push(fPoint(e));$('finishTrace').setAttribute('d',gesture.pts.map((p,i)=>(i?'L':'M')+p.join(' ')).join(' '))};
