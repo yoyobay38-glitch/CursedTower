@@ -5,7 +5,51 @@ let weaponLoadId=0;
 async function loadWeapon(source){const id=++weaponLoadId,status=document.getElementById('weaponStatus');try{status.textContent='Загрузка…';const data=await source();if(![1,2].includes(data.version)||!data.clips?.Idle_01||!weaponOrder.every(k=>data.clips[k]))throw Error('Неверный пакет');data.transitions=data.transitions||{};for(const v of Object.values(data.clips)){v.frames=await decodeFrames(v.frames);if(v.recoveryFrames)v.recoveryFrames=await decodeFrames(v.recoveryFrames);}for(const k of Object.keys(data.transitions))data.transitions[k]=await decodeFrames(data.transitions[k]);for(const anchors of Object.values(data.interruptions||{}))for(const anchor of anchors){
   for(const key of Object.keys(anchor.into))anchor.into[key]=await decodeFrames(anchor.into[key]);
 }if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
-document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
+const editorPreviewKey='Editor_Custom';
+async function installEditorPreview(data){
+  const entries=Object.entries(data?.clips||{});
+  const transitions=Object.entries(data?.transitions||{});
+  if(data?.version!==2||data.partial!==true||entries.length+transitions.length!==1||!weaponPack)
+    throw Error('Неверный формат отдельного клипа');
+  const [slot,clip]=entries[0]||[transitions[0][0],{frames:transitions[0][1]}];
+  const validSlot=/^(?:Attack_[A-Za-z0-9_]+|Idle_01|Defense|Parry_01)(?:>(?:Attack_[A-Za-z0-9_]+|Idle_01|Defense|Parry_01))?$/;
+  if(!validSlot.test(slot)||!Array.isArray(clip.frames)||clip.frames.length<2||clip.frames.length>361||
+    !clip.frames.every(src=>typeof src==='string'&&/^data:image\/(?:webp|png|jpeg);base64,/.test(src))){
+    throw Error('Клип содержит недопустимые кадры');
+  }
+  weaponPack.clips[editorPreviewKey]={...clip,frames:await decodeFrames(clip.frames)};
+  document.getElementById('weaponStatus').textContent='Клип редактора · '+slot;
+  const button=document.getElementById('labEditorPlay');
+  button.hidden=false;
+  start('lab');
+  playEditorPreview();
+}
+document.getElementById('weaponFile').onchange=async event=>{
+  const file=event.target.files[0];if(!file)return;
+  try{
+    const data=JSON.parse(await file.text());
+    if(data.partial===true)await installEditorPreview(data);
+    else await loadWeapon(async()=>data);
+  }catch(error){document.getElementById('weaponStatus').textContent=error.message;}
+  finally{event.target.value='';}
+};
+async function readEditorPreview(){
+  if(!new URLSearchParams(location.search).has('animation-preview'))return;
+  try{
+    const data=await new Promise((resolve,reject)=>{
+      const req=indexedDB.open('cursed-tower-editor-clip',1);
+      req.onupgradeneeded=()=>req.result.createObjectStore('clips');
+      req.onerror=()=>reject(req.error);
+      req.onsuccess=()=>{
+        const db=req.result;
+        const read=db.transaction('clips','readonly').objectStore('clips').get('preview');
+        read.onsuccess=()=>{resolve(read.result);db.close();};
+        read.onerror=()=>{reject(read.error);db.close();};
+      };
+    });
+    if(data)await installEditorPreview(data);
+  }catch(error){document.getElementById('weaponStatus').textContent=error.message;}
+}
 window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.24.004',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();
   await Promise.all(['animation-lab-diagonals.json?v=0.25.002','animation-lab-guards.json?v=0.25.004'].map(async name=>{
     try{
@@ -16,7 +60,7 @@ window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(asyn
       Object.assign(data.transitions,extra.transitions);
     }catch{}
   }));
-  return data})});
+  return data}).then(readEditorPreview)});
 
 const neutralPlacement={x:0,y:0,scale:1};
 let weaponPose=null, weaponRoute=null, lastWeaponImage=null;

@@ -7,7 +7,7 @@ const labSettings={...labDefaults};
 const labPanel=document.getElementById('animationLab');
 const labSettingsKey='cursed-animation-lab';
 const labLog=[];
-let labSequence=null;
+let labSequence=null, editorPreviewStarted=null;
 let labActive=false, labSavedCombat=null, labPreview=null, labHitFlash=null, labLastReadout=0;
 const labCombatKeys=['camera','shake','hitstop','trail','sparks','stanceSpeed','clash','kick','flash'];
 
@@ -59,6 +59,7 @@ function setLabMode(active){
   document.getElementById('targetName').textContent=active?'Тренировочный манекен':'Рыцарь-скелет';
   labPreview=null;
   labSequence=null;
+  editorPreviewStarted=null;
   resetLabDefense();
   labHitFlash=null;
   frameStepMode=frameStepPending=false;
@@ -221,7 +222,14 @@ function initLab(){
   document.getElementById('labReset').onclick=()=>{loadLabSettings(null);persist();};
   document.getElementById('labFlash').onclick=()=>flashTarget('flesh',{x:640,y:300});
   document.getElementById('labExit').onclick=home;
+  document.getElementById('labEditorPlay').onclick=playEditorPreview;
   document.getElementById('labPause').onclick=()=>{
+    if(labPreview?.key===editorPreviewKey){
+      if(editorPreviewStarted!==null)editorPreviewStarted=null;
+      else if(labPreview.index===labPreview.frames.length-1)playEditorPreview();
+      else editorPreviewStarted=performance.now()-labPreview.index*1000/(30*combatTest.timeScale);
+      return;
+    }
     frameStepMode=!frameStepMode;
     if(!frameStepMode)labPreview=null;
   };
@@ -286,13 +294,27 @@ function showLabFrame(index,clipKey){
   const frames=weaponPack?.clips[key]?.frames;
   if(!frames)return;
   frameStepMode=true;
+  editorPreviewStarted=null;
   const frame=Math.max(0,Math.min(index,frames.length-1));
   labPreview={key,frames,index:frame};
   const scrub=document.getElementById('labScrub');
   scrub.max=frames.length-1;scrub.value=frame;
 }
 
+function playEditorPreview(){
+  const clip=weaponPack?.clips[editorPreviewKey];
+  if(!clip||!labActive)return;
+  labSequence=null;
+  labPreview={key:editorPreviewKey,frames:clip.frames,index:0};
+  editorPreviewStarted=performance.now();
+  frameStepMode=true;
+}
 function updateLabReadout(now){
+  if(labActive&&editorPreviewStarted!==null&&labPreview){
+    const end=labPreview.frames.length-1;
+    labPreview.index=Math.max(0,Math.min(end,Math.floor((now-editorPreviewStarted)/1000*30*combatTest.timeScale)));
+    if(labPreview.index===end)editorPreviewStarted=null;
+  }
   if(!labActive||now-labLastReadout<100)return;
   labLastReadout=now;
   const frame=labPreview?.index??weaponPose?.index??0;
