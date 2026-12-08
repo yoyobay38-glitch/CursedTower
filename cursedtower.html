@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 029 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="none" stroke="#fff" stroke-width="4"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 030 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -157,6 +157,15 @@ for(const leg of hips.children.filter(o=>o.isGroup&&o!==torso)){
 }
 const helm=part(new T.SphereGeometry(.16,9,5,0,Math.PI*2,0,Math.PI*.48),armor,0,.055,0,head);
 for(const side of [-1,1])part(new T.BoxGeometry(.045,.15,.13),armor,side*.126,.015,0,head);
+const armorParts=[];
+for(const parent of [torso,hips,head,right.shoulder,left.shoulder,right.elbow,left.elbow,...knightLegs.flatMap(a=>[a.leg,a.knee])]){
+ const meshes=parent.children.filter(o=>o.isMesh&&(o.material===armor||o.material===trim));
+ if(!meshes.length)continue;
+ const group=new T.Group();parent.add(group);for(const m of meshes)group.add(m);
+ const bounds=new T.Box3().setFromObject(group); // world bounds recalculated at impact
+ armorParts.push({obj:group,parent,p:group.position.clone(),q:group.quaternion.clone(),s:group.scale.clone(),off:false});
+}
+function knockArmor(point,velocity){scene.updateMatrixWorld(true);let best=null,dist=.23;for(const a of armorParts){if(a.off)continue;const box=new T.Box3().setFromObject(a.obj),d=box.distanceToPoint(point);if(d<dist){best=a;dist=d;}}if(!best)return;best.off=true;scene.attach(best.obj);const v=velocity.clone().normalize().multiplyScalar(1.05);v.y+=.8;v.z+=.25;fallen.push({obj:best.obj,v,spin:(v.x>=0?1:-1)*3.2,armor:true});}
 const easeKnight=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
 let knightLean=0,knightTurn=0;
 function drawKnight(angle,hx,hy,warning){
@@ -263,7 +272,7 @@ const tmp=new T.Vector3();
 function tryHit(){const k=st.trk;if(!k||k.rec||k.hit||k.t<k.hA||k.t>k.hB||enemy.dead)return;
  for(let q=0.5;q<=1.001;q+=0.125){tmp.set(0,0,S.hilt+S.blade*q);sword.localToWorld(tmp);
   const dx=tmp.x-enemy.root.position.x,dz=tmp.z-enemy.root.position.z;
-  if(tmp.y>0.1&&tmp.y<1.9&&Math.hypot(dx,dz)<CFG.enemy.radius){k.hit=true;skeletonHitSound();const v=st.cur.v;
+  if(tmp.y>0.1&&tmp.y<1.9&&Math.hypot(dx,dz)<CFG.enemy.radius){k.hit=true;skeletonHitSound();const v=st.cur.v;knockArmor(tmp.clone(),v);
    enemy.hp=Math.max(0,enemy.hp-CFG.slash.damage);enemy.flash=1;enemy.fv+=cl(v.x*1.8,-9,9)||-3;st.freeze=CFG.fx.hitstop;st.drag=CFG.slash.drag;   // клинок «вязнет» в цели
    st.kick.vx+=cl(v.x*0.3,-1.5,1.5);st.kick.vy+=cl(v.y*0.3,-1.5,1.5);burst(tmp.clone(),24,v.clone().normalize());$('eh').style.width=enemy.hp+'%';
    if(enemy.hp<=12&&!finishUsed){enemy.hp=Math.max(1,enemy.hp);$('eh').style.width=enemy.hp+'%';beginFinisher()}else if(!enemy.hp){enemy.dead=0.001;say('ПОБЕДА',3.5)}break}}}
@@ -296,14 +305,14 @@ finishUI.onpointerup=e=>{if(!gesture||!finisher)return;const pts=gesture.pts.con
 
 };
 const originalParts=[right.shoulder,left.shoulder,head].map(obj=>({obj,parent:obj.parent,p:obj.position.clone(),q:obj.quaternion.clone(),s:obj.scale.clone()}));
-function restoreParts(){fallAngle=0;fallVelocity=0;torso.rotation.x=0;torso.rotation.z=0;hips.position.y=.94;for(const {leg,knee} of knightLegs){leg.rotation.x=0;knee.rotation.x=0;}neckFall=0;enemy.root.position.y=0;enemy.root.rotation.x=0;for(const a of originalParts){a.parent.add(a.obj);a.obj.position.copy(a.p);a.obj.quaternion.copy(a.q);a.obj.scale.copy(a.s)}fallen=[]}
+function restoreParts(){for(const a of armorParts){a.parent.add(a.obj);a.obj.position.copy(a.p);a.obj.quaternion.copy(a.q);a.obj.scale.copy(a.s);a.off=false;}fallAngle=0;fallVelocity=0;torso.rotation.x=0;torso.rotation.z=0;hips.position.y=.94;for(const {leg,knee} of knightLegs){leg.rotation.x=0;knee.rotation.x=0;}neckFall=0;enemy.root.position.y=0;enemy.root.rotation.x=0;for(const a of originalParts){a.parent.add(a.obj);a.obj.position.copy(a.p);a.obj.quaternion.copy(a.q);a.obj.scale.copy(a.s)}fallen=[]}
 function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)/1000);last=now;
  const realDt=dt;finalSlow=Math.max(0,finalSlow-realDt);if(st.freeze>0){st.freeze-=dt;dt*=0.04}if(finalSlow>0)dt*=.18;else if(finisher&&!finisher.strike)dt*=.12;st.time+=dt;
  // меч
  stepTrack(dt);
 
  if(finisher&&!finisher.strike){finisher.left-=realDt;$('finishTime').style.width=(100*Math.max(0,finisher.left)/finisher.max)+'%';if(finisher.left<=0){finisher=null;gesture=null;finishUI.style.display='none';restoreParts();enemy.hp=Math.max(1,enemy.hp);say('Добивание сорвано',1.5)}else drawKnight(-1.9,105,35,false);}
- for(const f of fallen){f.v.y-=5*dt;f.obj.position.addScaledVector(f.v,dt);f.obj.rotation.z+=f.spin*dt;if(f.obj.position.y<.12){f.obj.position.y=.12;f.v.set(0,0,0);f.spin=0}}
+ for(const f of fallen){f.v.y-=5*dt;f.obj.position.addScaledVector(f.v,dt);f.obj.rotation.z+=f.spin*dt;if(f.armor){f.obj.updateMatrixWorld(true);const floor=new T.Box3().setFromObject(f.obj).min.y;if(floor<.025){f.obj.position.y+=.025-floor;if(f.v.y<-.65){f.v.y*=-.24;f.v.x*=.55;f.v.z*=.55;f.spin*=.55;}else{f.v.set(0,0,0);f.spin=0;}}}else if(f.obj.position.y<.12){f.obj.position.y=.12;f.v.set(0,0,0);f.spin=0}}
  if(st.started&&!enemy.dead&&!finisher){
  const before=enemyClock;enemyClock+=dt;
  const u=cl((enemyClock-1.6)/.65,0,1), swing=cl((enemyClock-2.25)/.28,0,1);
