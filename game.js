@@ -37,7 +37,7 @@ function swingAudio(move){
 function say(s,ms=850){notice=s;noticeUntil=t+ms}function sparks(x,y,color,n=18,material='spark'){if(!combatTest.sparks&&!finish&&!deathAt)return;for(let i=0;i<Math.ceil(n*.55);i++){let a=rand(-Math.PI,Math.PI),v=rand(160,850),life=rand(.10,.31);particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life,maxLife:life,material,color:i%3===0?'#fff9e6':'#ffc45b'})}if(combatTest.flash||finish)particles.push({x,y,vx:0,vy:0,life:.055,maxLife:.055,burst:true})}
 function panel(title,desc,buttons){$('menu').style.display='grid';$('title').textContent=title;$('desc').textContent=desc;$('wallet').textContent=`Золото: ${save.gold} · Руда: ${save.ore} · Опыт: ${save.xp} · Меч +${save.upgrade} · Победы: ${save.wins}`;$('actions').replaceChildren();for(const [label,fn,disabled] of buttons){let b=document.createElement('button');b.textContent=label;b.disabled=!!disabled;b.onclick=fn;$('actions').append(b)}}
 function home(){setLabMode(false);labHitFlash=null;attackInput=null;if(running)playCombat('draw',{bus:'hero',level:.27,rate:.76});audioEngine.setScene(false);running=false;paused=false;guard=false;panel('THE CURSED TOWER','Катакомбы · v0.12. Проклятый рыцарь охраняет проход.',[['Сюжет: катакомбы',()=>start('story')],['Фарм: катакомбы',()=>start('farm')],['Animation Lab',()=>start('lab')],['Ежедневный сундук',()=>{save.day=today();save.gold+=50;save.ore+=3;persist();home()},save.day===today()],['Кузнец',smith,!save.smith]])}function smith(){panel('Кузнец','«Ржавчина — это тоже покрытие». Улучшение меча увеличивает урон.',[['Улучшить: '+(40+save.upgrade*25)+' зол. / 3 руды',()=>{save.gold-=40+save.upgrade*25;save.ore-=3;save.upgrade++;persist();smith()},save.gold<40+save.upgrade*25||save.ore<3],['Назад',home]])}
-function start(m){setLabMode(m==='lab');labHitFlash=null;attackInput=null;lastAttackInputAt=-Infinity;lastInterrupt="";guardIntent=false;playerReaction=null;enemyResponse=cameraKick=null;enemyIdleWeight=1;viewZoom=0;stanceActivity=0;resetHealthHUD();enemyPlan=[];enemyPose={x:105,y:35,a:-1.9};kickUntil=heartAt=0;idleBreathAt=1200;chain=0;camX=camY=camRoll=recoilY=0;trail=null;resetWeapon();impact=recoil=hitstop=camera=deathAt=0;detached=[];cuts=new Set();mode=m;running=true;paused=false;t=0;last=performance.now();p={hp:100+Math.floor(save.xp/100)*5,max:100+Math.floor(save.xp/100)*5,st:0};e={strong:true,hp:m==='farm'?120:110,max:m==='farm'?120:110,st:0,armor:30,zones:{head:30,left:30,right:30,low:30}};$('enemyStat').classList.toggle('solo',e.strong);attack=null;enemyAttack=null;guard=false;guardAt=-9999;gesture=null;notice='';shake=flash=0;particles=[];next=labActive?Infinity:1800;intro=labActive?0:1400;blood=[];repeat=0;lastGuard=-9999;windowEnd=0;series=0;stun=playerStun=0;history=[];finish=null;clash=null;clashReady=0;attackIndex=0;realTime=0;combo=[];pose={x:1000,y:650,a:-1.9};$('menu').style.display='none';audioEngine.setScene(true);playCombat('draw',{bus:'hero',level:.4});say(labActive?'Animation Lab':'Проклятый рыцарь',1500)}
+function start(m){setLabMode(m==='lab');labSequence=labPreview=labHitFlash=null;attackInput=null;lastAttackInputAt=-Infinity;lastInterrupt="";guardIntent=false;playerReaction=null;enemyResponse=cameraKick=null;enemyIdleWeight=1;viewZoom=0;stanceActivity=0;resetHealthHUD();enemyPlan=[];enemyPose={x:105,y:35,a:-1.9};kickUntil=heartAt=0;idleBreathAt=1200;chain=0;camX=camY=camRoll=recoilY=0;trail=null;resetWeapon();impact=recoil=hitstop=camera=deathAt=0;detached=[];cuts=new Set();mode=m;running=true;paused=false;t=0;last=performance.now();p={hp:100+Math.floor(save.xp/100)*5,max:100+Math.floor(save.xp/100)*5,st:0};e={strong:true,hp:m==='farm'?120:110,max:m==='farm'?120:110,st:0,armor:30,zones:{head:30,left:30,right:30,low:30}};$('enemyStat').classList.toggle('solo',e.strong);attack=null;enemyAttack=null;guard=false;guardAt=-9999;gesture=null;notice='';shake=flash=0;particles=[];next=labActive?Infinity:1800;intro=labActive?0:1400;blood=[];repeat=0;lastGuard=-9999;windowEnd=0;series=0;stun=playerStun=0;history=[];finish=null;clash=null;clashReady=0;attackIndex=0;realTime=0;combo=[];pose={x:1000,y:650,a:-1.9};$('menu').style.display='none';audioEngine.setScene(true);playCombat('draw',{bus:'hero',level:.4});say(labActive?'Animation Lab':'Проклятый рыцарь',1500)}
 function end(win){if(immortal){p.hp=p.max;e.hp=e.max;deathAt=0;return;}running=false;audioEngine.setScene(false);guard=false;gesture=null;if(win){playCombat('foot',{bus:'enemy',level:.68,rate:.63,room:.4});playCombat('gear',{bus:'enemy',level:.6,rate:.76,room:.32});}if(win){save.gold+=mode==='farm'?35:45;save.ore+=2;save.xp+=25;save.wins++;if(mode==='story')save.smith=true;persist()}panel(win?'Победа':'Проклятие возвращает тебя',win?'Награда: '+(mode==='farm'?35:45)+' золота, 2 руды, 25 опыта.'+(mode==='story'?' Кузнец доступен в лагере.':''):'Снаряжение и ресурсы сохранены.',[['Повторить бой',()=>start(mode)],['В лагерь',home]])}
 function canRaiseGuard(){
   if(t<playerStun||hitstop>0)return false;
@@ -78,9 +78,9 @@ function attackTiming(power,key){
 }
 
 // A cubic Hermite curve joins the two phases at the same velocity.
-function swingPose(progress){
-  const before=progress<contactTime;
-  const start=before?0:contactTime,end=before?contactTime:1;
+function swingPose(progress,impactTime=contactTime){
+  const before=progress<impactTime;
+  const start=before?0:impactTime,end=before?impactTime:1;
   const from=before?0:contactPose,to=before?contactPose:1;
   const width=end-start;
   const u=(progress-start)/width;
@@ -96,7 +96,7 @@ function attackProgress(strike){
     const u=clamp((t-strike.bounce.at)/strike.rebound,0,1);
     return strike.bounce.progress*(1-u*u*(3-2*u));
   }
-  return swingPose(clamp((t-strike.start-strike.prepare)/strike.swing,0,1));
+  return swingPose(clamp((t-strike.start-strike.prepare)/strike.swing,0,1),strike.contactRatio);
 }
 
 function combatMotion(){
@@ -185,10 +185,22 @@ function consumeAttack(){
   attackInput=null;
   const direction=attackDirection(input.direction,chain?previous:null);
   chain++;
-  const power=chain===5;
+  if(labActive&&labSettings.unlimited&&chain>5)chain=1;
+  const power=chain===5&&!(labActive&&labSettings.unlimited);
+  const candidate=labActive&&!labSettings.original?labDiagonalKeys[direction.key]:null;
+  const visualKey=weaponPack?.clips[candidate]?candidate:direction.key;
   const timing=attackTiming(power,direction.key);
-  attack={start:t,inputAt:input.at,a:direction.a,key:direction.key,from:{...pose},x:640,y:350,
-    hit:false,power,chained:chain>1,aim:weaponAim(direction.key,zonePoint(attackZone(direction))),...timing};
+  if(visualKey!==direction.key){
+    const scale=power?1.18:1;
+    const motion=labSettings.motion*scale, slowdown=labSettings.slowdown*scale;
+    timing.prepare=chain>1?labSettings.blend:labSettings.anticipation;
+    timing.swing=motion+slowdown;
+    timing.contactRatio=motion/timing.swing;
+    timing.recover=timing.prepare+timing.swing+labSettings.hold;
+    timing.total=timing.recover+labSettings.recover;
+  }
+  attack={start:t,inputAt:input.at,a:direction.a,key:direction.key,visualKey,from:{...pose},x:640,y:350,
+    hit:false,power,chained:chain>1,aim:visualKey===direction.key?weaponAim(visualKey,zonePoint(attackZone(direction))):neutralPlacement,...timing};
   history.push(direction.a);
   if(history.length>8)history.shift();
   playCombat('cloth',{bus:'hero',level:power?.24:.15});
@@ -231,7 +243,7 @@ function update(dt){realTime+=dt*1000;intro=Math.max(0,intro-dt*1000);for(let b 
 }if(enemyAttack&&t>=enemyAttack.at){if(enemyAttack.feint){enemyAttack.feint=false;enemyAttack.swingSoundPlayed=false;enemyAttack.start=t;enemyAttack.at=t+420;say('Ложный замах!')}else enemyHit()}if(!running||clash||finish)return;if(attack){
   const elapsed=t-attack.start;
   if(!attack.swingSoundPlayed&&elapsed>=attack.prepare+attack.swing*swingCue(attack)){attack.swingSoundPlayed=true;swingAudio(attack);}
-  if(!attack.hit&&elapsed>=attack.prepare+attack.swing*contactTime){attack.hit=true;attack.contactedAt=t;hit();}
+  if(!attack.hit&&elapsed>=attack.prepare+attack.swing*(attack.contactRatio??contactTime)){attack.hit=true;attack.contactedAt=t;hit();}
   if(!running||finish||clash)return;
   if(guardIntent&&!guard&&canRaiseGuard())raiseGuard();
   if(attack?.bounce&&t-attack.bounce.at>=attack.rebound){
@@ -240,6 +252,7 @@ function update(dt){realTime+=dt*1000;intro=Math.max(0,intro-dt*1000);for(let b 
   }
 }else if(guardIntent&&!guard&&canRaiseGuard())raiseGuard();
 consumeAttack();
+if(labActive)labSequenceTick();
 if(attack&&!attack.bounce&&t-attack.start>=attack.total)cancelAttack();
 
 for(let q of particles){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=600*dt;q.life-=dt}
@@ -392,8 +405,9 @@ function showCombatDebug(now){
     if(weaponRoute&&attack.chained)phase='связка';
     else if(motion==='active'&&elapsed<attack.prepare+attack.swing*swingCue(attack))phase='ускорение';
     else if(t===attack.contactedAt)phase='контакт';
+    else if(attack.visualKey!==attack.key&&elapsed>=attack.prepare+attack.swing&&elapsed<attack.recover)phase='удержание';
   }
-  const timeToHit=attack&&!attack.hit?Math.max(0,attack.prepare+attack.swing*contactTime-elapsed):null;
+  const timeToHit=attack&&!attack.hit?Math.max(0,attack.prepare+attack.swing*(attack.contactRatio??contactTime)-elapsed):null;
   const queued=attackInput?(directions[attackInput.direction]?.key||
     (attack&&!attack.power&&!attack.bounce?attackDirection(-1,attack).key:'автоматическое направление')):'—';
   const lines=[

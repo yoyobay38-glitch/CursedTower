@@ -6,7 +6,16 @@ async function loadWeapon(source){const id=++weaponLoadId,status=document.getEle
   for(const key of Object.keys(anchor.into))anchor.into[key]=await decodeFrames(anchor.into[key]);
 }if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
 document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
-window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.24.004',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
+window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.24.004',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();
+  try{
+    const variants=await fetch('animation-lab-diagonals.json?v=0.25.002');
+    if(variants.ok){
+      const extra=await variants.json();
+      Object.assign(data.clips,extra.clips);
+      Object.assign(data.transitions,extra.transitions);
+    }
+  }catch{}
+  return data})});
 
 const neutralPlacement={x:0,y:0,scale:1};
 let weaponPose=null, weaponRoute=null, lastWeaponImage=null;
@@ -45,7 +54,7 @@ function weaponPlacement(key,u){
 }
 
 function bladeContact(target){
-  const clip=weaponPack?.clips[attack?.key];
+  const clip=weaponPack?.clips[attack?.visualKey??attack?.key];
   if(!clip?.bladePath)return target;
   const progress=attackProgress(attack);
   const frame=Math.floor(weaponFrame(weaponRange(clip),progress));
@@ -83,7 +92,7 @@ function drawBladeTrail(clip,key,u,range){
   const index=Math.floor(weaponFrame(range,u));
   const elapsed=clamp((t-attack.start-attack.prepare)/attack.swing,0,1);
   const a=clamp(elapsed-.008,0,1),b=clamp(elapsed+.008,0,1);
-  const rate=(weaponFrame(range,swingPose(b))-weaponFrame(range,swingPose(a)))/(b-a);
+  const rate=(weaponFrame(range,swingPose(b,attack.contactRatio))-weaponFrame(range,swingPose(a,attack.contactRatio)))/(b-a);
   if(rate<3)return;
   const frameMs=attack.swing/rate;
   const oldest=Math.max(Math.ceil(weaponFrame(range,begin)),index-Math.ceil(54/frameMs));
@@ -178,7 +187,7 @@ function drawWeapon2D(dt){
   const motion=combatMotion();
   const defending=motion==='block'||motion==='parry';
   const current=attack&&!defending&&motion!=='stunned'?attack:null;
-  const requested=defending?'Defense':current?current.key:'Idle_01';
+  const requested=defending?'Defense':current?(current.visualKey??current.key):'Idle_01';
   const key=weaponPack.clips[requested]?requested:
     requested==='Attack_VDown'?null:'Attack_L3D';
   if(!key)return false;
@@ -190,7 +199,7 @@ function drawWeapon2D(dt){
     const entry=weaponEntry(key);
     const continuous=(previous.anchor===entry.anchor&&previous.index===previous.end)||
       previous.frames[previous.index]===entry.frames[entry.index];
-    weaponRoute=continuous?null:{previous,steps,at:current?.start??t,enteringAttack:!!current,
+    weaponRoute=continuous||current?.prepare===0?null:{previous,steps,at:current?.start??t,enteringAttack:!!current,
       length:current?current.prepare:
         (steps.length?Math.min(165,86+steps.length*24):65)/combatTest.transitionSpeed};
     weaponKey=key;
