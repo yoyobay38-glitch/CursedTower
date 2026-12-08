@@ -16,12 +16,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #start{position:fixed;inset:0;background:rgba(10,8,7,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 #start h1{font-size:64px;letter-spacing:.25em;margin:0 0 14px;font-weight:600}#start p{font-size:20px;margin:4px 0;opacity:.8}
 #err{position:fixed;left:8px;bottom:8px;color:#f66;font:12px monospace;max-width:90vw}
-</style></head><body>
+#explore{position:fixed;inset:0;pointer-events:none;z-index:12;font:16px Georgia}#explore button{pointer-events:auto;background:#201b16e8;color:#e5d4b5;border:1px solid #827052;padding:12px 18px;cursor:pointer;font:inherit;border-radius:4px}#nav{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:90%}#roomTitle{position:absolute;top:24px;left:24px}#potion{position:fixed;bottom:24px;right:24px;z-index:20;background:#201b16;color:#e5d4b5;border:1px solid #827052;padding:10px;cursor:pointer}#map{position:absolute;right:20px;top:20px;white-space:pre;font:13px monospace;color:#c9bfae}</style></head><body>
 <div id="en">Рома<div class="bar"><i id="eh" style="width:100%"></i></div></div>
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
-<div id="msg"></div>
+<div id="msg"></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" style="display:none">Зелье [Q] · 0</button>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 035 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 036 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -71,11 +71,11 @@ const handLight=new T.PointLight(0xffd9b0,0.5,3);handLight.position.set(0.2,0.2,
 const stone=new T.MeshStandardMaterial({color:0x2c2723,roughness:0.95});
 const floor=new T.Mesh(new T.CircleGeometry(14,48),stone);floor.rotation.x=-Math.PI/2;scene.add(floor);
 const ring=new T.Mesh(new T.RingGeometry(3.2,3.35,64),new T.MeshStandardMaterial({color:0x6b4a2a,roughness:.6}));ring.rotation.x=-Math.PI/2;ring.position.y=0.01;ring.position.z=-CFG.enemyDist/2;scene.add(ring);
-const torches=[];
+const torches=[];const oldArena=scene.children.filter(o=>o===floor||o===ring);
 for(let i=0;i<10;i++){const a=i/10*Math.PI*2,r=9;
- const c=new T.Mesh(new T.CylinderGeometry(.5,.55,9,12),stone);c.position.set(Math.sin(a)*r,4.5,Math.cos(a)*r-1);scene.add(c);
+ const c=new T.Mesh(new T.CylinderGeometry(.5,.55,9,12),stone);c.position.set(Math.sin(a)*r,4.5,Math.cos(a)*r-1);scene.add(c);oldArena.push(c);
  if(i%2==0){const l=new T.PointLight(0xff8a3a,1.2,12);l.position.set(Math.sin(a)*(r-.7),2.4,Math.cos(a)*(r-.7)-1);
-  const f=new T.Mesh(new T.SphereGeometry(.08,8,8),new T.MeshBasicMaterial({color:0xffa04a}));f.position.copy(l.position);scene.add(l,f);torches.push(l)}}
+  const f=new T.Mesh(new T.SphereGeometry(.08,8,8),new T.MeshBasicMaterial({color:0xffa04a}));f.position.copy(l.position);scene.add(l,f);oldArena.push(l,f);torches.push(l)}}
 /* ================= ИГРОК: КАТАНА И РУКИ ================= */
 const view=new T.Group();camera.add(view);
 const M=(c,m=.4,r=.5)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
@@ -255,7 +255,7 @@ addEventListener('mousedown',e=>{if(st.started&&e.button===0)click();if(st.start
 function releaseGuard(){guardHeld=false;if(guarding){guarding=false;guardMove(POSE.idle)}}
 addEventListener('mouseup',e=>{if(e.button===2)releaseGuard()});addEventListener('blur',releaseGuard);
 addEventListener('contextmenu',e=>e.preventDefault());
-$('start').onclick=()=>{$('start').style.display='none';st.started=true};
+$('start').onclick=()=>{$('start').style.display='none';enterDungeon()};
 let hitAudio=null,swingBuffer=null,swingLoading=false,lastSwing=-1;
 const swingRanges=[[0,.78],[2.35,3.18],[4.72,5.48],[7.10,7.92],[9.52,10.36]];
 function loadSwing(){if(!hitAudio||swingLoading||swingBuffer)return;swingLoading=true;fetch('sword_swing.wav').then(r=>{if(!r.ok)throw Error('audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{swingBuffer=b}).catch(e=>{swingLoading=false;console.warn('Sword audio:',e)});}
@@ -281,7 +281,7 @@ function unlockHitAudio(){try{if(!hitAudio)hitAudio=new (window.AudioContext||wi
 function skeletonHitSound(heavy=false){try{if(!hitAudio||hitAudio.state!=='running')return;const c=hitAudio,rate=c.sampleRate,d=.23,buf=c.createBuffer(1,Math.ceil(rate*d),rate),a=buf.getChannelData(0);let last=0;const tones=[210,780,1570,2460].map(hz=>({hz:hz*(.92+Math.random()*.16),low:hz<300}));for(let i=0;i<a.length;i++){const x=i/rate,n=Math.random()*2-1;last=.65*last+.35*n;let v=(n*.6+last*.4)*Math.exp(-x*35)*.38;for(const f of tones)v+=Math.sin(2*Math.PI*f.hz*x)*(f.low?.14:.045)*Math.exp(-x*(f.low?85:35));a[i]=v;}const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=heavy?1.25:1;trackSound(src);src.connect(g).connect(c.destination);src.start();}catch(e){}}
 addEventListener('pointerdown',()=>{unlockHitAudio();loadSwing();loadBlock()});
 const tmp=new T.Vector3();
-function tryHit(){const k=st.trk;if(!k||k.rec||k.hit||k.t<k.hA||k.t>k.hB||enemy.dead)return;
+function tryHit(){if(!st.started)return;const k=st.trk;if(!k||k.rec||k.hit||k.t<k.hA||k.t>k.hB||enemy.dead)return;
  for(let q=0.5;q<=1.001;q+=0.125){tmp.set(0,0,S.hilt+S.blade*q);sword.localToWorld(tmp);
   const dx=tmp.x-enemy.root.position.x,dz=tmp.z-enemy.root.position.z;
   if(tmp.y>0.1&&tmp.y<1.9&&Math.hypot(dx,dz)<CFG.enemy.radius){k.hit=true;skeletonHitSound();const v=st.cur.v;knockArmor(tmp.clone(),v);
@@ -364,7 +364,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)
  enemy.root.position.x=(finisher&&finisher.i===2)||enemy.dead?0:enemy.fl*0.05;enemy.flash=Math.max(0,enemy.flash-dt*5);
  enemy.mats.forEach(m=>m.emissive.setRGB(enemy.flash*.7,enemy.flash*.15,enemy.flash*.05));
  if(enemy.dead){enemy.dead+=dt;const u=Math.max(neckFall,easeKnight(enemy.dead/.85)),v=easeKnight((enemy.dead-.65)/.9);enemy.root.rotation.x=0;hips.position.y=.94-.43*u-.19*v;for(const {leg,knee} of knightLegs){leg.rotation.x=-.95*u-.18*v;knee.rotation.x=1.85*u-.35*v;}if(enemy.dead>.18){fallVelocity+=(5.8*Math.sin(fallAngle+.18)-1.5*fallVelocity)*dt;fallAngle+=fallVelocity*dt;if(fallAngle>1.36){fallAngle=1.36;fallVelocity=-Math.abs(fallVelocity)*.12;}}torso.rotation.x=-fallAngle;torso.rotation.z=.12*Math.sin(fallAngle);
-  if(enemy.dead>4){restoreParts();finishUsed=false;enemy.dead=0;enemy.hp=CFG.enemy.hp;enemy.root.rotation.x=0;$('eh').style.width='100%'}}
+  if(enemy.dead>4){endEncounter()}}
  // частицы
  for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pVel[i].y-=6*dt;pPos[i*3]+=pVel[i].x*dt;pPos[i*3+1]+=pVel[i].y*dt;pPos[i*3+2]+=pVel[i].z*dt}else pPos[i*3+1]=-99}
  pGeo.attributes.position.needsUpdate=true;
@@ -373,6 +373,26 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)
  st.stamT-=dt;if(st.stamT<=0)st.stam=Math.min(100,st.stam+CFG.stamina.regen*dt);
  $('st').style.width=st.stam+'%';$('hp').style.width=st.hp+'%';
  if(st.msgT>0&&(st.msgT-=dt)<=0)$('msg').style.opacity=0;
- renderer.render(scene,camera)}
+ updateDungeon(realDt);renderer.render(scene,camera)}
+const rooms=[{name:'Вход',x:0,z:0,links:[1]},{name:'Коридор',x:0,z:-8,links:[0,2,3,4]},{name:'Склад',x:-8,z:-8,links:[1],chest:true},{name:'Караульная',x:8,z:-8,links:[1],foe:true},{name:'Дальняя камера',x:0,z:-16,links:[1],foe:true}];
+const dungeon=new T.Group();scene.add(dungeon);dungeon.visible=false;
+const wallMat=M(0x49443d,0,.96),floorMat=M(0x34312b,0,.95),edgeMat=M(0x292620,0,.9),wood=M(0x65432a,0,.85),iron=M(0x77716a,.65,.6);
+function block(parent,x,y,z,w,h,d,mat){return part(new T.BoxGeometry(w,h,d),mat,x,y,z,parent)}
+const chestGroup=new T.Group(),lid=new T.Group();let room=0,heading=0,travel=null,exploring=false,potions=0,looted=false;const visited=new Set(),cleared=new Set();
+for(const r of rooms){const g=new T.Group();g.position.set(r.x,0,r.z);dungeon.add(g);block(g,0,-.12,0,8,.24,8,floorMat);block(g,0,3.15,0,8,.25,8,edgeMat);
+for(let i=0;i<4;i++){const a=i*Math.PI/2,dx=Math.round(Math.sin(a)),dz=-Math.round(Math.cos(a));const door=r.links.some(j=>rooms[j].x===r.x+dx*8&&rooms[j].z===r.z+dz*8);const w=new T.Group();w.position.set(dx*4,0,dz*4);w.rotation.y=-a;g.add(w);if(door){for(const x of [-2.6,2.6])block(w,x,1.5,0,2.8,3,.28,wallMat);block(w,0,2.7,0,2.4,.6,.28,wallMat);}else block(w,0,1.5,0,8,3,.28,wallMat);for(let y=.45;y<3;y+=.55){if(door){for(const x of [-2.6,2.6])block(w,x,y,.16,2.8,.025,.02,edgeMat);}else block(w,0,y,.16,8,.025,.02,edgeMat);}}
+const lamp=new T.PointLight(0xffa45a,1.2,9);lamp.position.set(-2.8,2.3,-2.8);g.add(lamp);part(new T.SphereGeometry(.09,7,5),new T.MeshBasicMaterial({color:0xffae55}),-2.8,2.3,-2.8,g);
+if(r.chest){g.add(chestGroup);chestGroup.position.set(0,0,-2);block(chestGroup,0,.3,0,1,.6,.65,wood);for(const x of [-.35,.35])block(chestGroup,x,.3,.34,.09,.6,.04,iron);lid.position.set(0,.6,-.32);chestGroup.add(lid);block(lid,0,.08,.32,1,.16,.65,wood);block(chestGroup,0,.47,.35,.15,.17,.05,iron);}
+}
+function navButton(label,fn){const b=document.createElement('button');b.textContent=label;b.onmousedown=e=>e.stopPropagation();b.onclick=fn;$('nav').appendChild(b);}
+function refreshNav(){const r=rooms[room];$('roomTitle').textContent='Этаж −1 · '+r.name;$('map').textContent=rooms.map((a,i)=>visited.has(i)?(i===room?'◆ ':'◇ ')+a.name:'').filter(Boolean).join('\n');$('nav').replaceChildren();if(travel||!exploring)return;for(const j of r.links){navButton('→ '+rooms[j].name,()=>goRoom(j));}if(r.chest&&!looted)navButton('Открыть сундук',()=>{looted=true;potions++;lid.rotation.x=-1.1;updatePotion();say('Получено зелье лечения',2);refreshNav()});if(r.foe&&!cleared.has(room))navButton('Вступить в бой',beginEncounter);}
+function updatePotion(){$('potion').textContent='Зелье [Q] · '+potions;}
+function drink(){if(!potions||st.hp>=100||finisher||travel)return;potions--;st.hp=Math.min(100,st.hp+45);updatePotion();say('Здоровье восстановлено',1.5);}
+$('potion').onmousedown=e=>e.stopPropagation();$('potion').onclick=drink;addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)drink();if(exploring&&!travel&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){heading+=(e.code==='ArrowLeft'?1:-1)*Math.PI/2;}});
+function enterDungeon(){exploring=true;st.started=false;enemy.root.visible=false;view.visible=false;oldArena.forEach(o=>o.visible=false);dungeon.visible=true;$('en').style.display='none';$('explore').style.display='block';$('potion').style.display='block';visited.add(room);refreshNav();}
+function goRoom(j){if(travel||!exploring)return;const a=rooms[room],b=rooms[j];travel={j,t:0,from:a,to:b,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
+function beginEncounter(){if(!exploring||travel||cleared.has(room))return;exploring=false;dungeon.visible=false;oldArena.forEach(o=>o.visible=true);enemy.root.visible=true;view.visible=true;st.started=true;enemyClock=0;enemy.hp=100;enemy.dead=0;finishUsed=false;st.trk=null;st.buffer=0;st.lunge=0;enemy.root.position.set(0,0,-CFG.enemyDist);$('eh').style.width='100%';$('en').style.display='block';$('explore').style.display='none';}
+function endEncounter(){cleared.add(room);restoreParts();finishUsed=false;enemy.dead=0;enemy.hp=100;st.trk=null;st.buffer=0;guarding=false;guardHeld=false;st.lunge=0;enterDungeon();}
+function updateDungeon(dt){if(!exploring)return;let r=rooms[room],x=r.x,z=r.z,bob=0;if(travel){const m=travel;m.t+=dt;const turn=cl(m.t/.28,0,1),walk=cl((m.t-.28)/1.15,0,1),u=E.sine(walk);heading=m.start+(m.end-m.start)*E.sine(turn);x=m.from.x+(m.to.x-m.from.x)*u;z=m.from.z+(m.to.z-m.from.z)*u;bob=Math.sin(walk*Math.PI*8)*.025*Math.sin(walk*Math.PI);if(walk>=1){room=m.j;travel=null;visited.add(room);refreshNav();if(rooms[room].foe&&!cleared.has(room))beginEncounter();}}if(exploring){camera.position.set(x,CFG.eye+bob,z);camera.rotation.set(0,heading,0,'YXZ');camera.updateMatrixWorld(true);}}
 requestAnimationFrame(frame);
 </script></body></html>
