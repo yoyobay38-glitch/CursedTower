@@ -162,6 +162,35 @@ function verticalDownPose(u,recovery=0){
   lockVerticalOffHand(overhead**3);
 }
 
+const diagonalLab={
+  AS_Attack_Lab_R2_Katana:1,
+  AS_Attack_Lab_L3D_Katana:-1
+};
+for(const name of Object.keys(diagonalLab)){
+  clips[name]=new T.AnimationClip(name,1,[]);
+  samples[name]=samples.AS_Idle_01_Katana;
+}
+
+function laboratoryDiagonal(side,u){
+  // The cut tracks a plane tilted across both shoulders.
+  const down=side===1;
+  const height=down?1:-1;
+  const sweep=1-2*u;
+  const shaft=new T.Vector3(side*(.55-1.42*u),-.48,-height*(.84-1.18*u)).normalize();
+  const travel=new T.Vector3(side*.8,0,-height*.6);
+  const edge=travel.addScaledVector(shaft,-travel.dot(shaft)).normalize()
+    .multiplyScalar(kat.m.userData.strikingEdgeLocal[2]);
+  const face=edge.clone().cross(shaft);
+  const rotation=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(shaft,face,edge));
+  const reach=Math.sin(Math.PI*u);
+  const point=new T.Vector3(-side*30*sweep,57+13*reach,155+height*22*sweep);
+  shiftShoulder('r',3+7*reach,(down?1:-1)*(11-22*u));
+  shiftShoulder('l',3+7*reach,(down?1:-1)*(11-22*u));
+  placeWrist('r',point.add(handInSword.clone().applyQuaternion(rotation)),.2);
+  setRigQuat(rh,rotation.multiply(handFromSword));
+  lockVerticalOffHand(.18);
+}
+
 function verticalPose(name,u){scene.updateMatrixWorld(true);const down=name.includes('VDown');const shoulder=rigPoint(armBone('upperarm_r'));const other=rigPoint(armBone('upperarm_l'));const center=shoulder.clone().lerp(other,.5);const initial=rigPoint(rh);const q0=rigQuat(rh);const axis=new T.Vector3(0,1,0);const rotation=new T.Quaternion().setFromAxisAngle(axis,Math.PI/2);const target=initial.clone().sub(center).applyQuaternion(rotation).add(center); // local Z is screen vertical
 const progress=u*u*(3-2*u);target.z=center.z+(down?1:-1)*(1-2*progress)*38;target.x=center.x+5*Math.sin(Math.PI*u);target.y=initial.y;solveArm('r',target);setRigQuat(rh,rotation.multiply(q0));}
 const names=Object.keys(clips).filter(n=>!n.includes('Wpn')&&!n.includes('Montage')&&!/dash/i.test(n));const sel=$('clip');for(const n of names){let o=document.createElement('option');o.value=n;o.textContent=n.replace('AS_','').replace('_Katana','');sel.append(o)}sel.value='AS_Attack_R1_Katana';
@@ -172,10 +201,11 @@ function duration(){return clips[active].duration}
 function snapshot(){return original.bones.map(b=>[b.position.clone(),b.quaternion.clone(),b.scale.clone()])}
 function offset(name){return name==='AS_Attack_R2_Katana'?+$('r2offset').value:0}
 function startClip(name){if(!clips[name])return;const from=snapshot(),oldY=viewRig.position.y,previous=active;active=name;sel.value=name;t=0;const length=$('blendOn').checked?+$('blendMs').value/1000:0;blend=length>0?{from,oldY,elapsed:0,length,fromVerticalDown:previous===verticalDown}:null;playing=true;draw()}
-function draw(){updateEdge();original.bones.forEach((b,i)=>{b.position.copy(rest[i][0]);b.quaternion.copy(rest[i][1]);b.scale.copy(rest[i][2])});for(const {bone,prop,interp} of samples[active]){bone[prop].fromArray(interp.evaluate(active===verticalDown?0:t));if(prop==='quaternion')bone.quaternion.normalize()}
+function draw(){updateEdge();original.bones.forEach((b,i)=>{b.position.copy(rest[i][0]);b.quaternion.copy(rest[i][1]);b.scale.copy(rest[i][2])});for(const {bone,prop,interp} of samples[active]){bone[prop].fromArray(interp.evaluate(active===verticalDown||diagonalLab[active]?0:t));if(prop==='quaternion')bone.quaternion.normalize()}
 if(active===verticalDown)verticalDownPose(t/duration(),recovery);
+else if(diagonalLab[active])laboratoryDiagonal(diagonalLab[active],t/duration());
 else {if(verticalSources[active])verticalPose(active,t/duration());gripLeft();}
-let y=+$('height').value-offset(active);if(blend){let u=Math.min(1,blend.elapsed/blend.length),w=u*u*(3-2*u);original.bones.forEach((b,i)=>{const [p,q,s]=blend.from[i];b.position.lerp(p,1-w);b.quaternion.slerp(q,1-w).normalize();b.scale.lerp(s,1-w)});y=blend.oldY+(y-blend.oldY)*w;if(active===verticalDown||blend.fromVerticalDown)lockVerticalOffHand();}
+let y=+$('height').value-offset(active);if(blend){let u=Math.min(1,blend.elapsed/blend.length),w=u*u*(3-2*u);original.bones.forEach((b,i)=>{const [p,q,s]=blend.from[i];b.position.lerp(p,1-w);b.quaternion.slerp(q,1-w).normalize();b.scale.lerp(s,1-w)});y=blend.oldY+(y-blend.oldY)*w;if((active===verticalDown||diagonalLab[active]||blend.fromVerticalDown)&&u>0&&u<1)lockVerticalOffHand();}
 camera.near=active==='AS_Attack_R2_Katana'||blend?.oldY<+$('height').value-.01?.005:.035;camera.fov=+$('fov').value;camera.updateProjectionMatrix();viewRig.position.y=y;scene.background=$('transparent').checked?null:new T.Color(0x303a40);renderer.setClearColor(0x303a40,$('transparent').checked?0:1);renderer.render(scene,camera);$('timeline').value=t/duration()*1000;$('time').textContent=`${t.toFixed(3)} / ${duration().toFixed(3)} с · кадр ${Math.round(t*30)}`;$('blendStatus').textContent=(blend?'Переход '+Math.round(100*Math.min(1,blend.elapsed/blend.length))+'% · ':'')+'Очередь: '+queue.map(n=>n.replace('AS_','').replace('_Katana','')).join(' → ')}
 function seek(v){blend=null;t=Math.max(0,Math.min(duration(),v));draw()}
 sel.onchange=()=>startClip(sel.value);$('switchClip').onclick=()=>startClip(target.value);$('queueClip').onclick=()=>{queue.push(target.value);if(!playing){if(t>=duration())startClip(queue.shift());else playing=true}draw()};$('clearQueue').onclick=()=>{queue=[];draw()};$('blendMs').oninput=()=>{$('blendLabel').textContent=$('blendMs').value+' мс'};$('blendOn').onchange=()=>{if(!$('blendOn').checked)blend=null;draw()};$('timeline').oninput=e=>{playing=false;seek(+e.target.value/1000*duration())};$('prev').onclick=()=>{playing=false;seek(t-1/30)};$('next').onclick=()=>{playing=false;seek(t+1/30)};$('play').onclick=()=>{playing=!playing;if(playing&&t>=duration()){if(queue.length)startClip(queue.shift());else seek(0)}};for(const id of ['fov','height','r2offset','transparent'])$(id).oninput=draw;
@@ -210,7 +240,7 @@ function exportPoseBridge(source,sourceTime,target,targetTime,count,capture){
   const from=snapshot(),oldY=viewRig.position.y;
   active=target;t=targetTime;
   const frames=Array.from({length:count},(_,i)=>{
-    blend={from,oldY,elapsed:i,length:count-1,fromVerticalDown:source===verticalDown};
+    blend={from,oldY,elapsed:i,length:count-1,fromVerticalDown:source===verticalDown||!!diagonalLab[source]};
     return capture();
   });
   blend=null;
@@ -227,7 +257,7 @@ function exportInterruption(key,full,capture){
     for(const target of ['Defense','Idle_01']){
       active=full(target);t=0;
       into[target]=Array.from({length:7},(_,i)=>{
-        blend={from,oldY,elapsed:i*.02,length:.12,fromVerticalDown:source===verticalDown};
+        blend={from,oldY,elapsed:i*.02,length:.12,fromVerticalDown:source===verticalDown||!!diagonalLab[source]};
         return capture();
       });
     }
@@ -263,4 +293,47 @@ for(const key of attacks.filter(k=>k!=='Attack_VUp')){
   await new Promise(r=>setTimeout(r,0));
 }
 const url=URL.createObjectURL(new Blob([JSON.stringify(pack)],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='weapon2d.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),5000);btn.textContent='Готово: weapon2d.json'}catch(e){btn.textContent='Ошибка: '+e.message;console.error(e)}finally{renderer.setSize(960,540,false);btn.disabled=false;active=oldActive;t=oldT;blend=null;recovery=0;$('transparent').checked=oldAlpha;$('edgeVisible').checked=oldEdge;draw()}};
+const labExport=document.createElement('button');
+labExport.textContent='Экспорт диагоналей Lab';
+$('pack').after(labExport);
+labExport.onclick=async()=>{
+  labExport.disabled=true;
+  const previous={active,t,recovery,playing,alpha:$('transparent').checked,edge:$('edgeVisible').checked};
+  playing=false;recovery=0;
+  try{
+  const keys=['Attack_Lab_R2','Attack_Lab_L3D'];
+  const name=k=>'AS_'+k+'_Katana';
+  const result={clips:{},transitions:{}};
+  const image=document.createElement('canvas'),out=image.getContext('2d');
+  image.width=640;image.height=360;
+  $('transparent').checked=true;$('edgeVisible').checked=false;
+  renderer.setSize(640,360,false);
+  function capture(){
+    draw();out.clearRect(0,0,640,360);out.drawImage(renderer.domElement,0,0);
+    return image.toDataURL('image/webp',.9);
+  }
+  for(const key of keys){
+    active=name(key);blend=null;
+    const c={frames:[],bladePath:[],duration:1,entryFrame:0,contactFrame:16,endFrame:30};
+    for(let i=0;i<=30;i++){t=i/30;c.frames.push(capture());c.bladePath.push(bladeSegment());}
+    c.recoveryFrames=exportPoseBridge(name(key),1,name('Idle_01'),0,13,capture);
+    result.clips[key]=c;
+    for(const to of ['Idle_01','Defense',...keys]){
+      result.transitions[key+'>'+to]=exportPoseBridge(name(key),1,name(to),0,11,capture);
+    }
+    for(const from of ['Idle_01','Defense']){
+      result.transitions[from+'>'+key]=exportPoseBridge(name(from),0,name(key),0,11,capture);
+    }
+    await new Promise(resolve=>setTimeout(resolve,0));
+  }
+    const url=URL.createObjectURL(new Blob([JSON.stringify(result)],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=url;link.download='animation-lab-diagonals.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }finally{
+    active=previous.active;t=previous.t;recovery=previous.recovery;playing=previous.playing;
+    $('transparent').checked=previous.alpha;$('edgeVisible').checked=previous.edge;
+    renderer.setSize(960,540,false);blend=null;draw();labExport.disabled=false;
+  }
+};
 </script></html>
