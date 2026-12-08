@@ -197,6 +197,9 @@ function consumeAttack(){
       chain>1?labSettings.blend:labSettings.anticipation;
     timing.swing=motion+slowdown;
     timing.contactRatio=motion/timing.swing;
+    const marks=labMarkers[visualKey]||markerDefaults;
+    timing.frameRange={first:marks.cut,contact:marks.contact,brake:marks.brake,end:marks.end};
+    timing.windupFrame=Math.min(marks.cut,Math.max(marks.entry,marks.windup));
     timing.recover=timing.prepare+timing.swing+labSettings.hold;
     timing.total=timing.recover+labSettings.recover;
   }

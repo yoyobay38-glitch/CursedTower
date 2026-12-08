@@ -377,6 +377,9 @@ guardExport.onclick=async()=>{
         if(guards[other])continue;
         const from=source(other,true);
         transitions[other+'>'+key]=exportPoseBridge(from.name,from.at,guard.name,guard.at,9,capture);
+        if(other.startsWith('Attack_Lab')){
+          transitions[other+':start>'+key]=exportPoseBridge(from.name,0,guard.name,guard.at,9,capture);
+        }
       }
       await new Promise(resolve=>setTimeout(resolve,0));
     }
