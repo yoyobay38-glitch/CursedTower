@@ -21,7 +21,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 007 · 09.12.2026</div>
+<div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 008 · 09.12.2026</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -142,12 +142,31 @@ function eArm(side){const shoulder=new T.Group();shoulder.position.set(side*.255
 const right=eArm(-1),left=eArm(1);
 const esw=new T.Group();esw.position.set(0,-.29,0);esw.rotation.x=-1.25;right.elbow.add(esw);
 part(new T.BoxGeometry(.045,.035,.15),dark,0,0,.04,esw);part(new T.BoxGeometry(.19,.035,.035),armor,0,0,.12,esw);part(new T.BoxGeometry(.065,.022,.67),steel,0,0,.47,esw);const point=part(new T.ConeGeometry(.035,.12,4),steel,0,0,.86,esw);point.rotation.x=Math.PI/2;
+const trim=em(0x75634a,.65,.5);
+const chest=part(new T.BoxGeometry(.43,.36,.25),armor,0,.39,.015,torso);chest.scale.set(1,1,1);
+part(new T.BoxGeometry(.34,.055,.27),trim,0,.19,.015,torso);
+part(new T.BoxGeometry(.35,.10,.26),armor,0,.065,0,hips);
+for(const arm of [right,left]){
+ const pad=part(new T.SphereGeometry(.14,7,5),armor,0,-.025,0,arm.shoulder);pad.scale.set(1.05,.65,1);
+ part(new T.CylinderGeometry(.065,.052,.17,6),armor,0,-.18,0,arm.elbow);
+}
+for(const leg of hips.children.filter(o=>o.isGroup&&o!==torso)){
+ part(new T.CylinderGeometry(.075,.06,.24,6),armor,0,-.20,0,leg);
+ part(new T.CylinderGeometry(.065,.05,.27,6),armor,0,-.66,0,leg);
+}
+const helm=part(new T.SphereGeometry(.16,9,5,0,Math.PI*2,0,Math.PI*.48),armor,0,.055,0,head);
+for(const side of [-1,1])part(new T.BoxGeometry(.045,.15,.13),armor,side*.126,.015,0,head);
+const easeKnight=x=>{x=cl(x,0,1);return x*x*(3-2*x)};
+let knightLean=0,knightTurn=0;
 function drawKnight(angle,hx,hy,warning){
- const prep=cl((35-hy)/125,0,1),swing=cl((105-hx)/145,0,1);
- right.shoulder.rotation.set(-.65-prep*1.65+swing*1.5,prep*.5-swing*1.2,-.25-prep*.8+swing*1.35);
- right.elbow.rotation.x=-.85-prep*.65+swing*.55;
- esw.rotation.set(-1.25+prep*.4-swing*.65,0,0);
- left.shoulder.rotation.x=-.25+prep*.3-swing*.4;
+ const t=enemyClock,prep=easeKnight((t-1.6)/.65),strike=easeKnight((t-2.25)/.28),recover=easeKnight((t-2.53)/.57);
+ const w=prep*(1-strike),h=strike*(1-recover);
+ right.shoulder.rotation.set(-.85-1.8*w-.65*h,-.15-.65*w+1.05*h,-.30-.95*w+1.55*h);
+ right.elbow.rotation.x=-.85-.65*w+.65*h;
+ esw.rotation.set(-.25-.35*w+.35*h,0,0);
+ left.shoulder.rotation.set(-.3-.25*w-.4*h,0,.25+.3*h);
+ knightTurn=-.52*w+.60*h;knightLean=-.10*w+.23*h;
+ enemy.root.position.z=-CFG.enemyDist+.52*h-.10*w;
  for(const eye of eyes)eye.visible=warning;
 }
 /* ================= ЭФФЕКТЫ: частицы и след клинка ================= */
@@ -262,7 +281,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)
  tGeo.attributes.position.needsUpdate=tGeo.attributes.color.needsUpdate=true;
  // противник: дыхание, реакция на попадание, смерть
  enemy.fv+=(-70*enemy.fl-9*enemy.fv)*dt;enemy.fl+=enemy.fv*dt;
- torso.rotation.z=enemy.fl*0.25;torso.rotation.x=Math.sin(st.time*1.5)*0.02-Math.abs(enemy.fl)*0.1;head.position.x=enemy.fl*0.03;
+ torso.rotation.z=enemy.fl*0.25;torso.rotation.x=Math.sin(st.time*1.5)*0.02-Math.abs(enemy.fl)*0.1+knightLean;torso.rotation.y=knightTurn;head.position.x=enemy.fl*0.03;
  enemy.root.position.x=enemy.fl*0.05;enemy.flash=Math.max(0,enemy.flash-dt*5);
  enemy.mats.forEach(m=>m.emissive.setRGB(enemy.flash*.7,enemy.flash*.15,enemy.flash*.05));
  if(enemy.dead){enemy.dead+=dt;enemy.root.rotation.x=-Math.min(1.45,enemy.dead*2.2)*E.out3(Math.min(1,enemy.dead*1.2));
