@@ -336,4 +336,58 @@ labExport.onclick=async()=>{
     renderer.setSize(960,540,false);blend=null;draw();labExport.disabled=false;
   }
 };
+const guardExport=document.createElement('button');
+guardExport.textContent='Экспорт направленной защиты Lab';
+labExport.after(guardExport);
+guardExport.onclick=async()=>{
+  guardExport.disabled=true;
+  const previous={active,t,recovery,playing,alpha:$('transparent').checked,edge:$('edgeVisible').checked};
+  playing=false;recovery=0;
+  try{
+    const guards={
+      Guard_Lab_Left:{name:'AS_Parry_01_Katana_2h',at:.534},
+      Guard_Lab_Right:{name:'AS_Parry_02_Katana_2h',at:.178}
+    };
+    const clipsOut={},transitions={};
+    const image=document.createElement('canvas'),out=image.getContext('2d');
+    image.width=640;image.height=360;
+    $('transparent').checked=true;$('edgeVisible').checked=false;
+    renderer.setSize(640,360,false);
+    function capture(){
+      draw();out.clearRect(0,0,640,360);out.drawImage(renderer.domElement,0,0);
+      return image.toDataURL('image/webp',.9);
+    }
+    const combat=['Idle_01','Defense','Attack_Lab_R2','Attack_Lab_L3D'];
+    const source=(key,end)=>{
+      if(guards[key])return guards[key];
+      return {name:'AS_'+key+'_Katana',at:end&&key.startsWith('Attack')?1:0};
+    };
+    for(const [key,guard] of Object.entries(guards)){
+      active=guard.name;t=guard.at;blend=null;
+      const frame=capture(),blade=bladeSegment();
+      const effect=Array.from({length:7},(_,i)=>{
+        t=guard.at+.11*Math.sin(i/6*Math.PI);
+        return capture();
+      });
+      clipsOut[key]={frames:[frame],recoveryFrames:effect,bladePath:[blade],entryFrame:0};
+      for(const other of [...combat,...Object.keys(guards)]){
+        if(key===other)continue;
+        const to=source(other,false);
+        transitions[key+'>'+other]=exportPoseBridge(guard.name,guard.at,to.name,to.at,9,capture);
+        if(guards[other])continue;
+        const from=source(other,true);
+        transitions[other+'>'+key]=exportPoseBridge(from.name,from.at,guard.name,guard.at,9,capture);
+      }
+      await new Promise(resolve=>setTimeout(resolve,0));
+    }
+    const url=URL.createObjectURL(new Blob([JSON.stringify({clips:clipsOut,transitions})],{type:'application/json'}));
+    const link=document.createElement('a');
+    link.href=url;link.download='animation-lab-guards.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }finally{
+    active=previous.active;t=previous.t;recovery=previous.recovery;playing=previous.playing;
+    $('transparent').checked=previous.alpha;$('edgeVisible').checked=previous.edge;
+    renderer.setSize(960,540,false);blend=null;draw();guardExport.disabled=false;
+  }
+};
 </script></html>

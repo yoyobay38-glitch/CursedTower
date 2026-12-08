@@ -51,6 +51,16 @@
 <label>Переход к замаху <input data-lab-setting="anticipation" type="number" min="0" max="200" step="1"> мс</label>
 <label>Буфер ввода <input data-lab-setting="buffer" type="number" min="0" max="650" step="1"> мс</label>
 </details>
+<details><summary>Направленная защита</summary>
+<label>Сторона <select id="labGuardView"><option value="left">Левая</option><option value="right">Правая</option></select></label>
+<button id="labGuardToggle">Удерживать / отпустить блок</button><button id="labParry">Тест парирования</button>
+<label>Входящие удары <select id="labIncomingPattern"><option value="single">Один</option><option value="opposite">С противоположных сторон</option><option value="repeat">Два с одной стороны</option><option value="random">Случайная серия</option></select></label>
+<button id="labIncomingPlay">Запустить</button>
+<label>Переход <input data-lab-setting="guardTransition" type="number" min="40" max="300" step="1"></label>
+<label>Стабилизация <input data-lab-setting="guardSettle" type="number" min="60" max="400" step="1"></label>
+<label>Отдача, % <input data-lab-setting="guardKick" type="number" min="0" max="100" step="1"></label>
+<label>Интервал <input data-lab-setting="incomingGap" type="number" min="470" max="1800" step="1"></label>
+</details>
 <details><summary>Чистый просмотр</summary>
 <label><input type="checkbox" data-lab-setting="camera"> Движение камеры</label>
 <label><input type="checkbox" data-lab-setting="shake"> Тряска</label>
@@ -77,6 +87,6 @@
 <label>Импорт JSON <input id="labImport" type="file" accept=".json,application/json"></label>
 <button id="labExit">В лагерь</button>
 </div></details>
-</div><div style="display:block;position:fixed;bottom:0;left:0;z-index:20;background:#18211c;padding:5px;font:12px system-ui"><label>2D-оружие <input id="weaponFile" type="file" accept=".json"></label> <span id="weaponStatus">Ожидание загрузки анимаций…</span> <a style="color:#eed8aa" href="exporter.html?v=0.25.002" target="_blank">Экспортёр</a></div><div style="position:fixed;right:8px;bottom:5px;color:#ddd;font:11px system-ui;pointer-events:none;z-index:21;text-shadow:0 1px 3px black">v0.25 · Build 002 · Диагональные удары · 08.12.2026 12:17</div><script src="graphics.js?v=0.22.001"></script><script src="weapon2d.js?v=0.25.002"></script><script src="audio.js?v=0.23.001"></script><script src="animation-lab.js?v=0.25.002"></script><script src="game.js?v=0.25.002"></script><script>
+</div><div style="display:block;position:fixed;bottom:0;left:0;z-index:20;background:#18211c;padding:5px;font:12px system-ui"><label>2D-оружие <input id="weaponFile" type="file" accept=".json"></label> <span id="weaponStatus">Ожидание загрузки анимаций…</span> <a style="color:#eed8aa" href="exporter.html?v=0.25.003" target="_blank">Экспортёр</a></div><div style="position:fixed;right:8px;bottom:5px;color:#ddd;font:11px system-ui;pointer-events:none;z-index:21;text-shadow:0 1px 3px black">v0.25 · Build 003 · Направленная защита · 08.12.2026 21:53</div><script src="graphics.js?v=0.22.001"></script><script src="weapon2d.js?v=0.25.003"></script><script src="audio.js?v=0.23.001"></script><script src="animation-lab.js?v=0.25.003"></script><script src="game.js?v=0.25.003"></script><script>
 (()=>{const d=document.getElementById('direction'),i=document.getElementById('immortal'),b=document.querySelector('button[onclick*="gore"]');const key='cursed-settings';let s={};try{s=JSON.parse(localStorage.getItem(key)||'{}')}catch{}if(typeof s.immortal==='boolean'&&s.immortal!==immortal)i.click();if(typeof s.gore==='boolean'&&s.gore!==gore)b.click();if([...d.options].some(o=>o.value===s.direction)){d.value=s.direction;d.dispatchEvent(new Event('change'))}const save=()=>{try{localStorage.setItem(key,JSON.stringify({immortal,gore,direction:d.value}))}catch{}};i.addEventListener('click',save);b.addEventListener('click',save);d.addEventListener('change',save)})();
 </script></html>
