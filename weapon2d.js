@@ -6,7 +6,7 @@ async function loadWeapon(source){const id=++weaponLoadId,status=document.getEle
   for(const key of Object.keys(anchor.into))anchor.into[key]=await decodeFrames(anchor.into[key]);
 }if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
 document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
-window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.22.001',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
+window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.24.002',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);return res.json()})});
 
 const neutralPlacement={x:0,y:0,scale:1};
 let weaponPose=null, weaponRoute=null, lastWeaponImage=null;
@@ -24,24 +24,44 @@ function weaponPlacement(key,u){
     y:drift?Math.sin(attack.a)*H*.85*drift:0,scale:1+.12*swing};
 }
 
-function drawBladeTrail(clip,key,u,start){
+function weaponRange(clip){
+  const last=clip.frames.length-1;
+  const entry=(clip.startFraction||0)*last;
+  return {first:clip.entryFrame??Math.floor(entry),end:clip.endFrame??last,
+    contact:entry+(last-entry)*contactPose};
+}
+
+// Keep the original contact frame while easing into the new end of the clip.
+function weaponFrame(range,u){
+  const {first,contact,end}=range;
+  if(u<=contactPose)return first+(contact-first)*u/contactPose;
+  const fraction=(u-contactPose)/(1-contactPose);
+  return contact+(end-contact)*(1-(1-fraction)**((contact-first)/Math.max(1,end-contact)*(1-contactPose)/contactPose));
+}
+
+function weaponFrameProgress(range,index){
+  const {first,contact,end}=range;
+  if(index<=contact)return contactPose*(index-first)/(contact-first);
+  const exponent=(contact-first)/Math.max(1,end-contact)*(1-contactPose)/contactPose;
+  return contactPose+(1-contactPose)*(1-(1-clamp((index-contact)/(end-contact),0,1))**(1/exponent));
+}
+
+function drawBladeTrail(clip,key,u,range){
   const path=clip.bladePath;
   const begin=key==='Attack_VDown'?.49:.31, end=key==='Attack_VDown'?.80:.91;
   if(!path||u<=begin||u>=end)return;
   const fade=Math.min((u-begin)*16,(end-u)*16,1);
-  const index=Math.floor((start+(1-start)*u)*(path.length-1));
-  const size=path.length-1, span=(1-start)*size;
-  if(span<=0)return;
+  const index=Math.floor(weaponFrame(range,u));
   const elapsed=clamp((t-attack.start-attack.prepare)/attack.swing,0,1);
   const a=clamp(elapsed-.008,0,1),b=clamp(elapsed+.008,0,1);
-  const rate=(swingPose(b)-swingPose(a))/(b-a);
-  if(rate<.15)return;
-  const frameMs=attack.swing/(span*rate);
-  const oldest=Math.max(Math.ceil((start+(1-start)*begin)*size),index-Math.ceil(54/frameMs));
+  const rate=(weaponFrame(range,swingPose(b))-weaponFrame(range,swingPose(a)))/(b-a);
+  if(rate<3)return;
+  const frameMs=attack.swing/rate;
+  const oldest=Math.max(Math.ceil(weaponFrame(range,begin)),index-Math.ceil(54/frameMs));
   const pointAt=i=>{
     const segment=path[i];
     if(!segment)return null;
-    const {x,y,scale}=weaponPlacement(key,(i-start*size)/span);
+    const {x,y,scale}=weaponPlacement(key,weaponFrameProgress(range,i));
     return segment.map((v,j)=>j%2?(v-.5)*H*scale+H/2+y:(v-.5)*W*scale+W/2+x);
   };
   g.save();
@@ -68,7 +88,7 @@ function makeWeaponPose(frames,index,anchor,end=index){
 
 function weaponEntry(key){
   const clip=weaponPack.clips[key];
-  return makeWeaponPose(clip.frames,Math.floor((clip.startFraction||0)*(clip.frames.length-1)),
+  return makeWeaponPose(clip.frames,weaponRange(clip).first,
     key.startsWith('Attack')?key+':start':key);
 }
 
@@ -110,7 +130,7 @@ function sampleWeaponRoute(route){
   if(elapsed<=0)return route.previous;
   if(!route.steps.length)return route.previous;
   const u=elapsed/route.length;
-  const progress=route.enteringAttack?u*u:Math.sin(u*Math.PI/2);
+  const progress=route.enteringAttack?u:Math.sin(u*Math.PI/2);
   const section=progress*route.steps.length;
   const step=route.steps[Math.floor(section)];
   const index=Math.round(step.from+(step.end-step.from)*(section%1));
@@ -145,20 +165,18 @@ function drawWeapon2D(dt){
   let pose=weaponRoute&&sampleWeaponRoute(weaponRoute);
   const inTransition=!!pose;
   const progress=current?attackProgress(current):0;
+  const range=weaponRange(clip);
   if(!pose){
     weaponRoute=null;
     const age=current?t-current.start:0;
-    const start=clip.startFraction||0;
     if(current&&motion==='recovery'&&clip.recoveryFrames){
       const frames=clip.recoveryFrames;
       const u=clamp((age-current.recover)/(current.total-current.recover),0,1);
       pose=makeWeaponPose(frames,Math.round(u*(frames.length-1)),'Idle_01',frames.length-1);
     }else if(current){
-      const last=clip.frames.length-1;
-      const first=Math.floor(start*last);
-      const index=Math.floor((start+(1-start)*progress)*last);
+      const index=Math.floor(weaponFrame(range,progress));
       const toStart=!!current.bounce||progress<.45;
-      pose=makeWeaponPose(clip.frames,index,key+(toStart?':start':':end'),toStart?first:last);
+      pose=makeWeaponPose(clip.frames,index,key+(toStart?':start':':end'),toStart?range.first:range.end);
       pose.placement=weaponPlacement(key,progress);
       pose.attackKey=key;
     }else pose=weaponEntry(key);
@@ -167,7 +185,7 @@ function drawWeapon2D(dt){
   if(!image)return false;
   g.save();
   if(combatTest.trail&&current&&!inTransition&&!current.bounce&&(motion==='active'||motion==='followThrough')){
-    drawBladeTrail(clip,key,progress,clip.startFraction||0);
+    drawBladeTrail(clip,key,progress,range);
   }
   const age=t-(playerReaction?.at??-Infinity);
   const react=age>=0&&age<230?Math.sin(Math.PI*Math.min(age/230,1))*Math.exp(-age/160):0;

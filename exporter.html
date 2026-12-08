@@ -196,6 +196,24 @@ function bladeSegment(){
   });
 }
 function attackStart(key){return key.startsWith('Attack')&&key!=='Attack_VDown'?.18:0;}
+const comboEndFrames={Attack_R1:63,Attack_L1:46,Attack_R2:64,Attack_L2:46,
+  Attack_R3D:53,Attack_L3D:46,Attack_VDown:23};
+function attackFrame(key,seconds,end){
+  const last=Math.ceil(seconds*30);
+  return end?Math.min(last,comboEndFrames[key]??last):
+    key==='Attack_VDown'?3:Math.floor(attackStart(key)*last);
+}
+function exportPoseBridge(source,sourceTime,target,targetTime,count,capture){
+  active=source;t=sourceTime;blend=null;draw();
+  const from=snapshot(),oldY=viewRig.position.y;
+  active=target;t=targetTime;
+  const frames=Array.from({length:count},(_,i)=>{
+    blend={from,oldY,elapsed:i,length:count-1,fromVerticalDown:source===verticalDown};
+    return capture();
+  });
+  blend=null;
+  return frames;
+}
 function exportInterruption(key,full,capture){
   const source=full(key), seconds=clips[source].duration;
   const last=Math.ceil(seconds*30), start=attackStart(key);
@@ -215,15 +233,27 @@ function exportInterruption(key,full,capture){
     return {index,into};
   });
 }
-$('pack').onclick=async()=>{playing=false;queue=[];const btn=$('pack');btn.disabled=true;const oldAlpha=$('transparent').checked,oldEdge=$('edgeVisible').checked,oldActive=active,oldT=t;try{renderer.setSize(640,360,false); $('transparent').checked=true;$('edgeVisible').checked=false;const keys=['Idle_01','Attack_R1','Attack_L1','Attack_R2','Attack_L2','Attack_R3D','Attack_L3D','Attack_VDown','Attack_VUp','Defense','Parry_01'];const full=k=>'AS_'+k+'_Katana'+(k==='Parry_01'?'_2h':'');const pack={version:2,fps:30,width:640,height:360,clips:{},transitions:{}};const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');function capture(){draw();ctx.clearRect(0,0,640,360);ctx.drawImage(renderer.domElement,0,0,640,360);return c.toDataURL('image/webp',.9)}function sample(k,at){active=full(k);t=at;blend=null;draw()}for(const k of keys){sample(k,0);const d=duration(),n=Math.ceil(d*30)+1,frames=[],bladePath=[];for(let i=0;i<n;i++){t=Math.min(d,i/30);frames.push(capture());if(k.startsWith('Attack'))bladePath.push(bladeSegment());}pack.clips[k]={duration:d,frames,startFraction:attackStart(k)};if(k==='Attack_VDown'){const recoveryFrames=[];for(let i=0;i<=12;i++){recovery=i/12;recoveryFrames.push(capture());}recovery=0;pack.clips[k].recoveryFrames=recoveryFrames;}else if(k.startsWith('Attack')&&k!=='Attack_VUp'){
-  const from=snapshot(),oldY=viewRig.position.y;
-  active=full('Idle_01');t=0;
-  pack.clips[k].recoveryFrames=Array.from({length:13},(_,i)=>{
-    blend={from,oldY,elapsed:i*.01,length:.12};
-    return capture();
-  });
-  blend=null;
-}if(bladePath.length){pack.clips[k].bladePath=bladePath;}btn.textContent='Экспорт: '+k;await new Promise(r=>setTimeout(r,0))}const attacks=keys.slice(1,9);for(const a of ['Idle_01',...attacks,'Defense'])for(const b of [...attacks,'Idle_01','Defense']){if(a===b&&a==='Idle_01')continue;sample(a,a==='Idle_01'||a==='Defense'?0:clips[full(a)].duration);const from=snapshot(),oldY=viewRig.position.y;active=full(b);const frames=[];for(let i=0;i<=4;i++){t=duration()*attackStart(b);blend={from,oldY,elapsed:i*.03,length:.12,fromVerticalDown:full(a)===verticalDown};frames.push(capture())}pack.transitions[a+'>'+b]=frames;btn.textContent='Переход: '+a+' → '+b;await new Promise(r=>setTimeout(r,0))}pack.interruptions={};
+$('pack').onclick=async()=>{playing=false;queue=[];const btn=$('pack');btn.disabled=true;const oldAlpha=$('transparent').checked,oldEdge=$('edgeVisible').checked,oldActive=active,oldT=t;try{renderer.setSize(640,360,false); $('transparent').checked=true;$('edgeVisible').checked=false;const keys=['Idle_01','Attack_R1','Attack_L1','Attack_R2','Attack_L2','Attack_R3D','Attack_L3D','Attack_VDown','Attack_VUp','Defense','Parry_01'];const full=k=>'AS_'+k+'_Katana'+(k==='Parry_01'?'_2h':'');const pack={version:2,fps:30,width:640,height:360,clips:{},transitions:{}};const c=document.createElement('canvas');c.width=640;c.height=360;const ctx=c.getContext('2d');function capture(){draw();ctx.clearRect(0,0,640,360);ctx.drawImage(renderer.domElement,0,0,640,360);return c.toDataURL('image/webp',.9)}function sample(k,at){active=full(k);t=at;blend=null;draw()}for(const k of keys){sample(k,0);const d=duration(),n=Math.ceil(d*30)+1,frames=[],bladePath=[];for(let i=0;i<n;i++){t=Math.min(d,i/30);frames.push(capture());if(k.startsWith('Attack'))bladePath.push(bladeSegment());}pack.clips[k]={duration:d,frames,startFraction:attackStart(k)};if(k in comboEndFrames){
+  const clip=pack.clips[k];
+  clip.entryFrame=attackFrame(k,d,false);
+  clip.endFrame=attackFrame(k,d,true);
+  clip.recoveryFrames=exportPoseBridge(full(k),clip.endFrame/30,full('Idle_01'),0,13,capture);
+}
+if(bladePath.length)pack.clips[k].bladePath=bladePath;
+btn.textContent='Экспорт: '+k;
+await new Promise(r=>setTimeout(r,0));
+}
+const attacks=keys.slice(1,9);
+for(const a of ['Idle_01',...attacks,'Defense'])for(const b of [...attacks,'Idle_01','Defense']){
+  if(a===b&&a==='Idle_01')continue;
+  const source=full(a),target=full(b),from=clips[source].duration,to=clips[target].duration;
+  const startTime=a.startsWith('Attack')?Math.min(from,attackFrame(a,from,true)/30):0;
+  const endTime=b.startsWith('Attack')?attackFrame(b,to,false)/30:0;
+  pack.transitions[a+'>'+b]=exportPoseBridge(source,startTime,target,endTime,9,capture);
+  btn.textContent='Переход: '+a+' → '+b;
+  await new Promise(r=>setTimeout(r,0));
+}
+pack.interruptions={};
 for(const key of attacks.filter(k=>k!=='Attack_VUp')){
   pack.interruptions[key]=exportInterruption(key,full,capture);
   btn.textContent='Прерывания: '+key;
