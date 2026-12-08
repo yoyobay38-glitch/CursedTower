@@ -7,7 +7,7 @@ async function loadWeapon(source){const id=++weaponLoadId,status=document.getEle
 }if(id!==weaponLoadId)return;weaponPack=data;resetWeapon();status.textContent=data.clips.Attack_VDown&&data.clips.Attack_VUp?'2D: 8 атак':'2D: 6 атак';}catch(err){if(id===weaponLoadId)status.textContent='Ошибка загрузки — выберите JSON вручную';console.error(err)}}
 document.getElementById('weaponFile').onchange=e=>{const file=e.target.files[0];if(file)loadWeapon(async()=>JSON.parse(await file.text()))};
 window.addEventListener('DOMContentLoaded',()=>{if(!weaponLoadId)loadWeapon(async()=>{const res=await fetch('weapon2d.json?v=0.24.004',{cache:'no-cache'});if(!res.ok)throw Error('HTTP '+res.status);const data=await res.json();
-  await Promise.all(['animation-lab-diagonals.json?v=0.25.002','animation-lab-guards.json?v=0.25.003'].map(async name=>{
+  await Promise.all(['animation-lab-diagonals.json?v=0.25.002','animation-lab-guards.json?v=0.25.004'].map(async name=>{
     try{
       const response=await fetch(name);
       if(!response.ok)return;
@@ -58,7 +58,7 @@ function bladeContact(target){
   const clip=weaponPack?.clips[attack?.visualKey??attack?.key];
   if(!clip?.bladePath)return target;
   const progress=attackProgress(attack);
-  const frame=Math.floor(weaponFrame(weaponRange(clip),progress));
+  const frame=Math.floor(weaponFrame(attack.frameRange||weaponRange(clip),progress));
   const segment=clip.bladePath[frame];
   return segment?closestBladePoint(screenBlade(segment,weaponPlacement(attack.key,progress)),target):target;
 }
@@ -150,6 +150,11 @@ function weaponBridge(key,previous){
   let source=previous.anchor;
   if(source===entry.anchor)return route;
   if(source.endsWith(':start')){
+    const direct=weaponPack.transitions[source+'>'+key];
+    if(direct){
+      append(direct,0,direct.length-1,entry.anchor);
+      return route;
+    }
     const name=source.slice(0,-6);
     const frames=weaponPack.transitions['Idle_01>'+name];
     append(frames,frames?.length-1,0,'Idle_01');
@@ -196,6 +201,12 @@ function drawWeapon2D(dt){
   if(key!==weaponKey||current!==weaponAttack){
     const previous=weaponPose||weaponEntry(weaponKey);
     const steps=weaponBridge(key,previous);
+    if(current?.frameRange?.first){
+      if(current.windupFrame)steps.push({frames:clip.frames,from:0,end:current.windupFrame,anchor:key+':start'});
+      if(current.windupFrame!==current.frameRange.first){
+        steps.push({frames:clip.frames,from:current.windupFrame,end:current.frameRange.first,anchor:key+':start'});
+      }
+    }
     // A completed recovery or an idle-to-idle change already has the destination pose.
     const entry=weaponEntry(key);
     const continuous=(previous.anchor===entry.anchor&&previous.index===previous.end)||
@@ -209,21 +220,29 @@ function drawWeapon2D(dt){
   let pose=weaponRoute&&sampleWeaponRoute(weaponRoute);
   const inTransition=!!pose;
   const progress=current?attackProgress(current):0;
-  const range=weaponRange(clip);
+  const authoredRange=weaponRange(clip);
+  const range=current?.frameRange||authoredRange;
   if(!pose){
     weaponRoute=null;
     const age=current?t-current.start:0;
     if(current&&motion==='recovery'&&clip.recoveryFrames){
       const frames=clip.recoveryFrames;
       const u=clamp((age-current.recover)/(current.total-current.recover),0,1);
-      const index=Math.round(u*(frames.length-1));
+      const needsSplice=range.end!==authoredRange.end;
+      const splice=needsSplice?.27:0;
       const canChain=!current.power&&age<comboDeadline(current);
-      pose=canChain?makeWeaponPose(frames,index,key+':end',0):
-        makeWeaponPose(frames,index,'Idle_01',frames.length-1);
+      if(u<splice){
+        const index=Math.round(range.end+(authoredRange.end-range.end)*u/splice);
+        pose=makeWeaponPose(clip.frames,index,key+':end',authoredRange.end);
+      }else{
+        const index=Math.round((u-splice)/(1-splice)*(frames.length-1));
+        pose=canChain?makeWeaponPose(frames,index,key+':end',0):
+          makeWeaponPose(frames,index,'Idle_01',frames.length-1);
+      }
     }else if(current){
       const index=Math.floor(weaponFrame(range,progress));
       const toStart=!!current.bounce||progress<.45;
-      pose=makeWeaponPose(clip.frames,index,key+(toStart?':start':':end'),toStart?range.first:range.end);
+      pose=makeWeaponPose(clip.frames,index,key+(toStart?':start':':end'),toStart?authoredRange.first:authoredRange.end);
       pose.placement=weaponPlacement(key,progress);
       pose.attackKey=key;
     }else pose=(labActive&&key.startsWith('Guard_Lab')?labGuardPose(clip,key):null)||weaponEntry(key);

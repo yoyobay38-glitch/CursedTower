@@ -11,6 +11,27 @@ let labSequence=null;
 let labActive=false, labSavedCombat=null, labPreview=null, labHitFlash=null, labLastReadout=0;
 const labCombatKeys=['camera','shake','hitstop','trail','sparks','stanceSpeed','clash','kick','flash'];
 
+const markerDefaults={entry:0,windup:0,cut:0,contact:16,brake:16,end:30};
+const markerNames=Object.keys(markerDefaults);
+const labMarkers={};
+const markerSelect=document.getElementById('labMarkerClip');
+function normalizedMarkers(values){
+  const result={};
+  let min=0;
+  for(const name of markerNames){
+    if(name==='contact'||name==='end')min++;
+    const cap=['entry','windup','cut'].includes(name)?28:name==='end'?30:29;
+    const value=Number.isFinite(values?.[name])?Math.round(values[name]):markerDefaults[name];
+    result[name]=Math.min(cap,Math.max(min,value));
+    min=result[name];
+  }
+  return result;
+}
+function renderLabMarkers(){
+  const marks=labMarkers[markerSelect.value]||markerDefaults;
+  for(const field of labPanel.querySelectorAll('[data-lab-marker]'))field.value=marks[field.dataset.labMarker];
+}
+
 function loadLabSettings(input){
   for(const field of labPanel.querySelectorAll('[data-lab-setting]')){
     const name=field.dataset.labSetting;
@@ -20,6 +41,10 @@ function loadLabSettings(input){
       Number.isFinite(value)?Math.min(+field.max,Math.max(+field.min,value)):labDefaults[name];
     if(field.type==='checkbox')field.checked=labSettings[name];
     else field.value=labSettings[name];
+  }
+  if(input!==labSettings){
+    for(const key of ['Attack_Lab_R2','Attack_Lab_L3D'])labMarkers[key]=normalizedMarkers(input?.markers?.[key]);
+    renderLabMarkers();
   }
   if(labActive){
     for(const key of labCombatKeys)combatTest[key]=labSettings[key];
@@ -168,7 +193,18 @@ function labPlaySequence(count){
 
 function initLab(){
   try{loadLabSettings(JSON.parse(localStorage.getItem(labSettingsKey)));}catch{loadLabSettings(null);}
-  const persist=()=>{try{localStorage.setItem(labSettingsKey,JSON.stringify(labSettings));}catch{}};
+  const configuration=()=>JSON.stringify({...labSettings,markers:labMarkers},null,2);
+  const persist=()=>{try{localStorage.setItem(labSettingsKey,configuration());}catch{}};
+  markerSelect.onchange=renderLabMarkers;
+  for(const field of labPanel.querySelectorAll('[data-lab-marker]')){
+    field.oninput=()=>{
+      const key=markerSelect.value;
+      labMarkers[key]=normalizedMarkers({...labMarkers[key],[field.dataset.labMarker]:field.valueAsNumber});
+      renderLabMarkers();
+      showLabFrame(labMarkers[key][field.dataset.labMarker],key);
+      persist();
+    };
+  }
   for(const input of labPanel.querySelectorAll('[data-lab-setting]')){
     input.addEventListener('input',()=>{
       labSettings[input.dataset.labSetting]=input.type==='checkbox'?input.checked:
@@ -179,7 +215,7 @@ function initLab(){
   }
   document.getElementById('labSave').onclick=()=>{persist();labEvent('Настройки сохранены');};
   document.getElementById('labCopy').onclick=async()=>{
-    try{await navigator.clipboard.writeText(JSON.stringify(labSettings,null,2));labEvent('Параметры скопированы');}
+    try{await navigator.clipboard.writeText(configuration());labEvent('Параметры скопированы');}
     catch{labEvent('Буфер обмена недоступен. Используйте экспорт JSON');}
   };
   document.getElementById('labReset').onclick=()=>{loadLabSettings(null);persist();};
@@ -191,11 +227,11 @@ function initLab(){
   };
   document.getElementById('labNext').onclick=()=>{
     frameStepMode=true;
-    if(labPreview)showLabFrame(labPreview.index+1);
+    if(labPreview)showLabFrame(labPreview.index+1,labPreview.key);
     else frameStepPending=true;
   };
-  document.getElementById('labPrev').onclick=()=>showLabFrame((labPreview?.index??weaponPose?.index??0)-1);
-  document.getElementById('labScrub').oninput=event=>showLabFrame(+event.target.value);
+  document.getElementById('labPrev').onclick=()=>showLabFrame((labPreview?.index??weaponPose?.index??0)-1,labPreview?.key);
+  document.getElementById('labScrub').oninput=event=>showLabFrame(+event.target.value,labPreview?.key);
   document.getElementById('labSpeed').onchange=event=>{combatTest.timeScale=+event.target.value;};
   document.getElementById('labPlay').onclick=()=>{labSequence=null;labPreview=null;frameStepMode=false;requestAttack();};
   for(const button of labPanel.querySelectorAll('[data-lab-sequence]')){
@@ -231,7 +267,7 @@ function initLab(){
     frameStepMode=false;
   };
   document.getElementById('labExport').onclick=()=>{
-    const url=URL.createObjectURL(new Blob([JSON.stringify(labSettings,null,2)],{type:'application/json'}));
+    const url=URL.createObjectURL(new Blob([configuration()],{type:'application/json'}));
     const a=document.createElement('a');a.href=url;a.download='animation-lab.json';a.click();
     setTimeout(()=>URL.revokeObjectURL(url),2000);
   };
@@ -244,9 +280,9 @@ function initLab(){
   };
 }
 
-function showLabFrame(index){
+function showLabFrame(index,clipKey){
   const selected=directions[forced]?.key||attack?.key||'Attack_R1';
-  const key=!labSettings.original&&weaponPack?.clips[labDiagonalKeys[selected]]?labDiagonalKeys[selected]:selected;
+  const key=clipKey||(!labSettings.original&&weaponPack?.clips[labDiagonalKeys[selected]]?labDiagonalKeys[selected]:selected);
   const frames=weaponPack?.clips[key]?.frames;
   if(!frames)return;
   frameStepMode=true;
@@ -262,12 +298,15 @@ function updateLabReadout(now){
   const frame=labPreview?.index??weaponPose?.index??0;
   const clip=labPreview?.key??weaponKey;
   const scrub=document.getElementById('labScrub');
+  const moveFrame=attack?.frameRange&&weaponFrame(attack.frameRange,attackProgress(attack));
+  const phase=attack?.frameRange&&combatMotion()==='followThrough'?
+    (moveFrame>=attack.frameRange.end?'удержание':moveFrame>=attack.frameRange.brake?'замедление':'инерция'):combatMotion();
   const chosen=weaponPack?.clips[directions[forced]?.key||attack?.key||'Attack_R1'];
   if(chosen)scrub.max=chosen.frames.length-1;
   if(!labPreview)scrub.value=frame;
   const contact=attack&&!attack.hit?Math.max(0,attack.start+attack.prepare+attack.swing*(attack.contactRatio??contactTime)-t):null;
   document.getElementById('labReadout').textContent=
-    clip+' · '+combatMotion()+' · кадр '+frame+'\n'+
+    clip+' · '+phase+' · кадр '+frame+'\n'+
     'Серия '+chain+'/5 · ввод '+(attackInput?'в буфере':'—')+' · контакт '+(contact===null?'—':Math.round(contact)+' мс')+'\n'+
     'Защита '+(guard?(labGuard||'Defense'):'—')+' · вход '+(labIncoming?.side||'—')+' · Flash '+(labHitFlash&&realTime-labHitFlash.at<labHitFlash.duration?'да':'—')+'\n'+
     'Hitstop '+Math.round(Math.max(0,hitstop)*1000)+' мс · '+Math.round(debugFPS)+' FPS\n'+labLog.join('\n');
