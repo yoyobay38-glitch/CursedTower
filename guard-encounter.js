@@ -229,18 +229,29 @@ function poseGuard(rig,reach,look,rise,step,stand){
 const guardLocalRotation=new THREE.Quaternion();
 function tickGuardAwakening(dt){
   const g=guardAwakening, r=g.rig.room;
-  if(g.pre<3.1){
-    g.pre=Math.min(3.1,g.pre+dt);
-    const door=g.mode==='door', target=door?new THREE.Vector3(rooms[16].x,CFG.eye,rooms[16].z):g.rig.emblem.getWorldPosition(new THREE.Vector3());
-    const dir=target.clone().sub(g.cameraStart);dir.y=0;const dist=dir.length();dir.normalize();
-    const u=guardEase(g.pre/1.65), back=guardEase((g.pre-2.25)/.85);
-    camera.position.copy(g.cameraStart).addScaledVector(dir,Math.max(0,Math.min(dist-.85,door?2.0:1.55))*u*(1-back));
-    camera.position.y=CFG.eye-(door?.02:.28)*u*(1-back);
-    const yaw=Math.atan2(-dir.x,-dir.z), turn=guardEase(g.pre/.7)*(1-back);
-    camera.rotation.set(guardLerp(g.pitch,door?-.04:-.40,turn),g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw))*turn,0,'YXZ');
-    if(door&&g.pre>=1.55&&!g.doorTried){g.doorTried=true;dungeonSound('creak',g.rig.model);}
-    if(g.pre>=1.85&&!g.dropped){g.dropped=true;dungeon.attach(g.rig.emblem);g.dropY=g.rig.emblem.position.y;g.dropQ=g.rig.emblem.quaternion.clone();}
-    if(g.dropped){const t=g.pre-1.85;g.rig.emblem.position.y=Math.max(.045,g.dropY-4.9*t*t);g.rig.emblem.rotation.x=guardLerp(-.5,-Math.PI/2,guardEase(t/.4));if(g.rig.emblem.position.y<=.046&&!g.clink){g.clink=true;playGuardSound('plate',g.rig.emblem);}}
+  if(g.pre<1.65){
+    g.pre=Math.min(1.65,g.pre+dt);
+    const door=g.mode==='door';
+    if(!g.target)g.target=door?new THREE.Vector3(rooms[16].x,CFG.eye,rooms[16].z):g.rig.emblem.getWorldPosition(new THREE.Vector3());
+    const dir=g.target.clone().sub(g.cameraStart);dir.y=0;const dist=dir.length();dir.normalize();
+    const u=guardEase(g.pre/.85),back=guardEase((g.pre-.85)/.80);
+    camera.position.copy(g.cameraStart).addScaledVector(dir,Math.max(0,Math.min(dist-.85,door?1.1:.85))*u*(1-back));
+    camera.position.y=CFG.eye-(door?.02:.18)*u*(1-back);
+    const yaw=Math.atan2(-dir.x,-dir.z),turn=guardEase(g.pre/.45)*(1-back);
+    camera.rotation.set(guardLerp(g.pitch,door?-.04:-.32,turn),g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw))*turn,0,'YXZ');
+    if(g.pre>=.08&&!g.dropped){
+      g.dropped=true;dungeon.updateMatrixWorld(true);dungeon.attach(g.rig.emblem);
+      g.dropStart=g.rig.emblem.position.clone();g.dropQ=g.rig.emblem.quaternion.clone();
+      g.dropEnd=new THREE.Vector3(r.x-.65,.055,r.z-.85);
+      g.rig.emblem.add(new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.18),new THREE.MeshBasicMaterial({visible:false})));
+    }
+    if(g.dropped){
+      const t=g.pre-.08,fall=Math.sqrt(Math.max(.01,g.dropStart.y-.055)/4.9),slide=guardEase((t-fall)/.65);
+      const p=g.rig.emblem.position;p.copy(g.dropStart).lerp(g.dropEnd,slide);
+      p.y=t<fall?Math.max(.055,g.dropStart.y-4.9*t*t):.055+.085*Math.sin(Math.PI*slide);
+      g.rig.emblem.quaternion.copy(g.dropQ).slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,.4)),guardEase(t/.65));
+      if(t>=fall&&!g.clink){g.clink=true;playGuardSound('plate',g.rig.emblem);}
+    }
     return;
   }
   g.age+=dt;g.time+=dt;
