@@ -36,7 +36,7 @@ canvas{touch-action:none}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Стрелки и края экрана — осмотр · I — инвентарь<br>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 099 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 100 · 09.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=073"></script>
 <script src="dungeon-render.js?v=086"></script>
@@ -519,9 +519,19 @@ if(r.name==='Приёмная'){for(const x of [-3.35,-2.25]){block(g,x,1.15,3.5
  const keyTarget=part(new T.BoxGeometry(.65,.32,.48),new T.MeshBasicMaterial({visible:false}),.12,0,.02,key);
  keyTarget.castShadow=false;interactables.push({obj:key,room:0,label:'Ключ от коридора',action:()=>{corridorKey=true;key.visible=false;dungeonSound('pickup');updatePotion();say('Получен ключ от коридора',2);}});}
 if(r.npc){
- r.lamp.position.set(-1.5,2.25,-2.1);
+ r.lamp.position.set(-.23,.85,-3.04);
  const man=new T.Group();g.add(man);
  man.position.set(-.65,0,-3.22);man.scale.set(8/r.width,1,8/r.depth);r.man=man;
+ const aura=new T.Group();man.add(aura);aura.position.set(.42,.68,.18);
+ const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;
+ const gc=glowCanvas.getContext('2d'),grad=gc.createRadialGradient(32,32,0,32,32,32);
+ grad.addColorStop(0,'rgba(155,205,125,0.65)');grad.addColorStop(.25,'rgba(115,170,90,0.28)');grad.addColorStop(1,'rgba(70,120,55,0)');
+ gc.fillStyle=grad;gc.fillRect(0,0,64,64);
+ const glowTex=new T.CanvasTexture(glowCanvas);
+ const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,opacity:.32,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.set(.85,.85,1);aura.add(glow);
+ const moths=[];const wingGeo=new T.PlaneGeometry(.035,.022);const wingMat=new T.MeshBasicMaterial({color:0xb5c69a,side:T.DoubleSide,transparent:true,opacity:.7});
+ for(let k=0;k<7;k++){const m=new T.Group(),a=new T.Mesh(wingGeo,wingMat),b=new T.Mesh(wingGeo,wingMat);a.position.x=-.018;b.position.x=.018;m.add(a,b);aura.add(m);moths.push({m,a,b,phase:k*2.399});}
+ r.prisonerAura={aura,glow,moths,wingMat,fade:0};aura.visible=false;
  const cloth=M(0x5d5846,0,.96),skin=M(0x97795c,0,.97),hair=M(0x3e3228,0,.98);
  part(new T.SphereGeometry(.24,10,8),cloth,0,.62,.03,man).scale.set(.91,1.22,.58);
  part(new T.SphereGeometry(.147,12,8),skin,0,1.01,.066,man).scale.set(.92,1.22,.83);
@@ -788,7 +798,8 @@ function updateDungeon(dt){
   const base=rr.id===0?2.45:corridorSections.has(rr.id)?1.5:1.85;
   const fade=1-E.sine(cl((distance-3)/7,0,1));
   const prisonerLit=rr.npc&&cleared.has(11);
-  const target=prisonerLit?5.5:cellIds.has(rr.id)?0:base;
+  const target=prisonerLit?.55:cellIds.has(rr.id)?0:base;
+  if(rr.prisonerAura){const p=rr.prisonerAura;p.fade+=((prisonerLit?1:0)-p.fade)*(1-Math.exp(-dt*.65));p.aura.visible=p.fade>.005;p.glow.material.opacity=.32*p.fade;p.wingMat.opacity=.7*p.fade;rr.lamp.color.setHex(0x91bc76);rr.lamp.distance=2.2;const t=st.time;for(const m of p.moths){const a=t*(.8+.15*Math.sin(m.phase))+m.phase;m.m.position.set(Math.cos(a)*(.25+.09*Math.sin(t+m.phase)),.15*Math.sin(a*1.7),Math.sin(a)*.26);m.m.rotation.y=-a;const f=Math.sin(t*35+m.phase)*.85;m.a.rotation.y=f;m.b.rotation.y=-f;}}
   rr.lamp.intensity+=(target-rr.lamp.intensity)*(1-Math.exp(-dt*1.6));
   rr.lamp.visible=prisonerLit||!cellIds.has(rr.id);
  }
