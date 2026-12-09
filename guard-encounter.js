@@ -200,8 +200,8 @@ function poseGuard(rig,reach,look,rise,step,stand){
   const leftArm=clones.get(left.shoulder),leftElbow=clones.get(left.elbow);
   rightArm.rotation.set(-.35-.58*reach+.08*stand,-.12+.19*reach-.22*stand,-.28-.29*reach+.27*stand);
   rightElbow.rotation.x=-.25-.35*reach-.25*stand;
-  leftArm.rotation.set(-.88+.58*rise,.12*(1-rise),.17+.08*rise);
-  leftElbow.rotation.x=-.77+.34*brace;
+  leftArm.rotation.set(.20-.50*rise,.12*(1-rise),.65-.40*rise);
+  leftElbow.rotation.x=-.12-.31*rise+.34*brace;
   for(let i=0;i<4;i++){
     clones.get(right.fingers[i]).rotation.x=.14+reach*(.62+.07*i);
     clones.get(left.fingers[i]).rotation.x=.44-.24*rise;
@@ -242,13 +242,13 @@ function tickGuardAwakening(dt){
     if(g.pre>=.08&&!g.dropped){
       g.dropped=true;dungeon.updateMatrixWorld(true);dungeon.attach(g.rig.emblem);
       g.dropStart=g.rig.emblem.position.clone();g.dropQ=g.rig.emblem.quaternion.clone();
-      g.dropEnd=new THREE.Vector3(r.x-.65,.055,r.z-.85);
+      g.dropEnd=g.dropStart.clone();g.dropEnd.y=.055;for(const f of left.fingers)g.rig.clones.get(f).rotation.x=.06;
       g.rig.emblem.add(new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.18),new THREE.MeshBasicMaterial({visible:false})));
     }
     if(g.dropped){
       const t=g.pre-.08,fall=Math.sqrt(Math.max(.01,g.dropStart.y-.055)/4.9),slide=guardEase((t-fall)/.65);
       const p=g.rig.emblem.position;p.copy(g.dropStart).lerp(g.dropEnd,slide);
-      p.y=t<fall?Math.max(.055,g.dropStart.y-4.9*t*t):.055+.085*Math.sin(Math.PI*slide);
+      p.y=t<fall?Math.max(.055,g.dropStart.y-4.9*t*t):.055+.035*Math.sin(Math.PI*slide);
       g.rig.emblem.quaternion.copy(g.dropQ).slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,.4)),guardEase(t/.65));
       if(t>=fall&&!g.clink){g.clink=true;playGuardSound('plate',g.rig.emblem);}
     }
