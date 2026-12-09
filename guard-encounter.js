@@ -108,7 +108,9 @@ function installGuardPreview(){
   const swordRest=held.clone(true);model.add(swordRest);held.visible=false;
   swordRest.position.copy(guardRestGrip);swordRest.quaternion.copy(guardGroundSword);
   part(new THREE.BoxGeometry(.78,1.09,.62),new THREE.MeshBasicMaterial({visible:false}),0,.63,.1,model);
-  const rig={model,clones,swordRest,held,room};
+  const emblem=new THREE.Group();clones.get(left.elbow).add(emblem);emblem.position.set(0,-.31,.045);makeEmblemHalf(emblem,1);emblem.rotation.x=-.5;
+  const rig={model,clones,swordRest,held,room,emblem};
+  interactables.push({obj:emblem,room:room.id,label:'Половина эмблемы',action:()=>{if(cleared.has(room.id)){guardEmblemFound=true;emblemFound=cellEmblemFound;emblem.visible=false;updatePotion();dungeonSound('pickup');say(emblemFound?'Эмблема собрана':'Получена половина эмблемы',2);}else beginGuardAwakening('emblem');}});
   room.guardRig=rig;
   interactables.push({obj:model,room:room.id,label:'Приблизиться к стражнику',action:beginGuardAwakening});
   model.position.set(room.x+guardOrigin.x,0,room.z+guardOrigin.z);
@@ -116,10 +118,10 @@ function installGuardPreview(){
   poseGuard(rig,0,0,0,0,0);
 }
 
-function beginGuardAwakening(){
+function beginGuardAwakening(mode='emblem'){
   const roomData=rooms[room];
   if(!roomData.guardRig||guardAwakening||cleared.has(room)||travel||!exploring)return;
-  guardAwakening={rig:roomData.guardRig,stage:'listen',phase:0,age:0,time:0,
+  guardAwakening={rig:roomData.guardRig,stage:'listen',phase:0,age:0,time:0,mode,pre:0,
     cameraStart:camera.position.clone(),yaw:Math.atan2(Math.sin(camera.rotation.y),Math.cos(camera.rotation.y)),pitch:camera.rotation.x};
   releaseGuard();
   st.trk=null;st.buffer=0;st.cur={p:POSE.idle.p.clone(),q:POSE.idle.q.clone(),v:new THREE.Vector3()};
@@ -227,6 +229,20 @@ function poseGuard(rig,reach,look,rise,step,stand){
 const guardLocalRotation=new THREE.Quaternion();
 function tickGuardAwakening(dt){
   const g=guardAwakening, r=g.rig.room;
+  if(g.pre<3.1){
+    g.pre=Math.min(3.1,g.pre+dt);
+    const door=g.mode==='door', target=door?new THREE.Vector3(rooms[16].x,CFG.eye,rooms[16].z):g.rig.emblem.getWorldPosition(new THREE.Vector3());
+    const dir=target.clone().sub(g.cameraStart);dir.y=0;const dist=dir.length();dir.normalize();
+    const u=guardEase(g.pre/1.65), back=guardEase((g.pre-2.25)/.85);
+    camera.position.copy(g.cameraStart).addScaledVector(dir,Math.max(0,Math.min(dist-.85,door?2.0:1.55))*u*(1-back));
+    camera.position.y=CFG.eye-(door?.02:.28)*u*(1-back);
+    const yaw=Math.atan2(-dir.x,-dir.z), turn=guardEase(g.pre/.7)*(1-back);
+    camera.rotation.set(guardLerp(g.pitch,door?-.04:-.40,turn),g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw))*turn,0,'YXZ');
+    if(door&&g.pre>=1.55&&!g.doorTried){g.doorTried=true;dungeonSound('creak',g.rig.model);}
+    if(g.pre>=1.85&&!g.dropped){g.dropped=true;dungeon.attach(g.rig.emblem);g.dropY=g.rig.emblem.position.y;g.dropQ=g.rig.emblem.quaternion.clone();}
+    if(g.dropped){const t=g.pre-1.85;g.rig.emblem.position.y=Math.max(.045,g.dropY-4.9*t*t);g.rig.emblem.rotation.x=guardLerp(-.5,-Math.PI/2,guardEase(t/.4));if(g.rig.emblem.position.y<=.046&&!g.clink){g.clink=true;playGuardSound('plate',g.rig.emblem);}}
+    return;
+  }
   g.age+=dt;g.time+=dt;
   const [phase,duration]=guardPhases[g.phase];
   const u=cl(g.age/duration,0,1),t=g.time;
