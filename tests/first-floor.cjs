@@ -23,7 +23,12 @@ async function screenshot(page, name) {
 
 function updateFrames(count){
   for(let i=0;i<count;i++){
-    if(exploring){st.time+=1/60;updatePlayerHud(1/60);updateDungeon(1/60);}
+    if(exploring){
+      st.time+=1/60;
+      if(st.stamT>0)st.stamT-=1/60;
+      else st.stam=Math.min(ringEquipped?110:100,st.stam+CFG.stamina.regen/60);
+      updatePlayerHud(1/60);updateDungeon(1/60);
+    }
     else if(st.started)tickCombat(1/60);
   }
   scene.updateMatrixWorld(true);

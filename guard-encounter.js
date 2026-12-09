@@ -352,7 +352,8 @@ function updateGuardCues(g,phase,u){
 }
 
 const guardParryWindow=.225;
-let guardLesson=null,guardStagger=0;
+let guardLesson=null,guardStagger=0,guardStaggerFrom=0;
+const guardStaggerDuration=1.03;
 function startGuardLesson(){
   if(!rooms[room].foe)return;
   heavyEnemy=false;guardRaisedAt=-Infinity;
@@ -384,7 +385,8 @@ function resolveGuardStrike(){
     st.stamT=.6;st.freeze=.065;blockShake=perfect?.12:.19;
     const impact=new THREE.Vector3(0,1.45,-1.05);
     if(perfect){
-      guardStagger=1.03;
+      guardStagger=guardStaggerDuration;
+      guardStaggerFrom=enemy.root.position.z;
       enemy.fv-=4.2;
       st.kick.vy+=.72;
       playGuardSound('parry');
@@ -404,6 +406,9 @@ function tickGuardStagger(dt){
   guardStagger=Math.max(0,guardStagger-dt);
   enemyClock=0;
   drawKnight(0,0,0,false);
+  const elapsed=guardStaggerDuration-guardStagger;
+  const extension=guardLerp(guardStaggerFrom,-CFG.enemyDist+.37,guardEase(elapsed/.24));
+  enemy.root.position.z=guardLerp(extension,-CFG.enemyDist,guardEase((elapsed-.69)/.34));
   const recoil=1-Math.exp(-11*guardStagger);
   left.shoulder.rotation.z+=.34*recoil;
   right.shoulder.rotation.x-=.40*recoil;
