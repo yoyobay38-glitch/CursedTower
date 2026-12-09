@@ -5,8 +5,8 @@ const items = [
     icon: '🧪', model: 'potion', amount: () => potions, stack: true, use: () => drink()},
   {id: 'corridor-key', title: 'Ключ коридора', description: 'Ключ от решётки приёмной',
     category: 'quest', model: 'key', amount: () => Number(corridorKey)},
-  {id: 'lift-key', title: 'Ключ лифта', description: 'Ключ от решётки лифта',
-    category: 'quest', model: 'key', amount: () => Number(liftKey)},
+  {id: 'lift-emblem', title: 'Эмблема лифта', description: 'Бронзовая эмблема механизма лифта',
+    category: 'quest', model: 'emblem', amount: () => Number(emblemFound && !emblemInserted)},
   {id: 'ring', title: 'Старинное кольцо', description: '+10 к максимальной выносливости',
     category: 'gear', model: 'ring', amount: () => Number(ringFound), equipped: () => ringEquipped,
     use: () => {
