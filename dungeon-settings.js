@@ -38,7 +38,7 @@ function applyGraphics() {
     }
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, renderScale));
-  renderer.shadowMap.enabled = !!shadows;
+  renderer.shadowMap.enabled = false;
   shadowRoom = -1;
   for (const r of rooms) {
     if (r.lamp.shadow.map?.width !== shadows && r.lamp.shadow.map) {
@@ -117,11 +117,8 @@ function drawDungeonFrame(now) {
   if (rate && frameTime + .45 < 1000 / rate) return;
   lastRender = now;
   const preset = presets[preferences.quality];
-  if (preset.shadows && shadowRoom !== room) {
-    if (shadowRoom >= 0) rooms[shadowRoom].lamp.castShadow = false;
-    for (const r of rooms) r.lamp.castShadow = r.id === room;
-    shadowRoom = room;
-  }
+  // Dungeon lanterns never cast dynamic shadows, regardless of graphics preset.
+  for (const r of rooms) r.lamp.castShadow = false;
   renderer.render(scene, camera);
   if (!preferences.dynamic && diagnostics.hidden) return;
   diagnosticFrames++;
