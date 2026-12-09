@@ -389,7 +389,7 @@ function releaseGuard(force){
  if(ratBattle?.stage==='teachImpact')return;
  guardHeld=false;
  if(guarding){
-  if(force!==true&&!ratBattle&&rooms[room].foe&&st.started&&st.time-guardRaisedAt<.145)return;
+  if(force!==true&&!ratBattle&&rooms[room].foe&&st.started&&guardStagger<=0&&st.time-guardRaisedAt<.145)return;
   guarding=false;guardMove(POSE.idle);
  }
 }

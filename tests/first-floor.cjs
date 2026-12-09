@@ -287,6 +287,7 @@ async function main() {
     await until(page,()=>guardStagger>0);
     await page.mouse.up({button:'right'});
     assert.match(await page.locator('#msg').textContent(),/ПАРИРОВАНИЕ/);
+    assert.equal(await page.evaluate(()=>guarding),false);
     for (let i = 0; i < 85 && await page.evaluate(() => !finisher && st.started); i++) {
       await page.mouse.click(width/2, height*.535);
       await pause(page,130);
