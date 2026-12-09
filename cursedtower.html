@@ -52,13 +52,13 @@ body.rat-cinematic #pl{display:none}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Стрелки и края экрана — осмотр · I — инвентарь<br>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 119 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 120 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=073"></script>
 <script src="dungeon-render.js?v=086"></script>
 <script src="dungeon-materials.js?v=106"></script>
 <script src="dungeon-interaction.js?v=059"></script>
-<script src="rat-encounter.js?v=119"></script>
+<script src="rat-encounter.js?v=120"></script>
 <script src="dungeon-settings.js?v=087"></script>
 <script src="dungeon-items.js?v=055"></script>
 <script>
@@ -532,7 +532,7 @@ if(cell){
  const rim=part(new T.TorusGeometry(.23,.027,5,12),iron,-2.8,.32,2.75,g);
  rim.rotation.x=Math.PI/2;
 }
-if(cell){for(let i=0;i<9;i++){const chain=part(new T.TorusGeometry(.09,.018,5,9),iron,2.9,2.5-i*.14,-3.45,g);chain.rotation.y=i%2*Math.PI/2;}for(let i=0;i<22;i++){const straw=block(g,2.5+Math.sin(i*9)*.8,.025,-2.4+Math.cos(i*7)*.5,.035,.035,.38,wood);straw.rotation.y=i*2.4;}for(let i=0;i<4;i++){const bone=part(new T.CylinderGeometry(.035,.045,.36,6),M(0xb9ad91,0,.9),-2.6+i*.22,.06,-2.2,g);bone.rotation.z=Math.PI/2;bone.rotation.y=i*.8;}}
+if(cell){for(let i=0;i<9;i++){const chain=part(new T.TorusGeometry(.09,.018,5,9),iron,2.9,2.5-i*.14,-3.45,g);chain.rotation.y=i%2*Math.PI/2;}for(let i=0;i<38;i++){const straw=block(g,2.5+Math.sin(i*9)*.8,.025,-2.4+Math.cos(i*7)*.5,.035,.035,.38,wood);straw.rotation.y=i*2.4;}for(let i=0;i<4;i++){const bone=part(new T.CylinderGeometry(.035,.045,.36,6),M(0xb9ad91,0,.9),-2.6+i*.22,.06,-2.2,g);bone.rotation.z=Math.PI/2;bone.rotation.y=i*.8;}}
 if(r.name==='Приёмная'){for(const x of [-3.35,-2.25]){block(g,x,1.15,3.55,1.05,2.3,.5,wood);for(const y of [.5,1.1,1.7]){block(g,x,y,3.2,.95,.08,.65,edgeMat);for(let k=0;k<3;k++)block(g,x-.32+k*.29,y+.15,3.2,.19,.25,.25,wood);}}const stairs=new T.Group();g.add(stairs);stairs.position.set(0,0,4);stairs.scale.set(8/r.width,1,8/r.depth);
  const stairWidth=2.2,stairLength=2.4,rise=.15;const stepMat=M(0x56534d,0,.94);
  for(let k=0;k<8;k++){const h=(k+1)*rise;block(stairs,0,h/2,.15+k*.3,stairWidth,h,.3,stepMat);}
@@ -590,9 +590,9 @@ if(r.rat){
  const nest=new T.Group();g.add(nest);nest.position.set(2.83,0,1.65);nest.scale.set(8/r.width,1,8/r.depth);
  r.ratNest=[];
  for(let i=0;i<22;i++){
-  const a=i*2.39996,rad=.12+.40*Math.sqrt(i/22),len=.32+.38*(.5+.5*Math.sin(i*7.3));
-  const w=i%3===0?.16:.045+(i%4)*.012,h=i%3===0?.045:.035;
-  const piece=block(nest,Math.cos(a)*rad,.06+(i%5)*.065,Math.sin(a)*rad,w,h,len,wood);
+  const a=i*2.39996,rad=.12+.40*Math.sqrt(i/38),len=.32+.38*(.5+.5*Math.sin(i*7.3));
+  const w=i%3===0?.16:i%3===1?.045:.018,h=i%3===0?.045:i%3===1?.035:.014;
+  const piece=block(nest,Math.cos(a)*rad,.06+(i%7)*.075,Math.sin(a)*rad,w,h,len,i%3===2?M(0x89754a,0,.98):wood);
   piece.rotation.set(.12*Math.sin(i*2.1),a,.17*Math.cos(i*3.2));
   r.ratNest.push({piece,home:piece.position.clone(),rot:piece.rotation.clone(),half:h/2});
  }
