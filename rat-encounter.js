@@ -197,25 +197,28 @@ function tickRat(realDt){
       model.rotation.z=.70*Math.sin(Math.PI*u);
       poseRat(b,0,.5*(1-u),.5*(1-u),1);
       ratFloor(b);
-      b.speed=ratMix(1,.18,ratSmooth((u-.62)/.38));
+      b.speed=1;
       if(u>=1){
         ratStage('teachAttack');
         guarding=guardHeld=false;
         guardMove(POSE.idle);
+        b.rearProgress=0;
         say('ЛКМ — Атаковать',Infinity);
       }
       break;
     }
-    case 'teachAttack':
-      b.speed+=(.18-b.speed)*(1-Math.exp(-realDt*18));
+    case 'teachAttack': {
+      b.rearProgress=Math.min(1,(b.rearProgress||0)+realDt*b.speed*4.5);
+      const rear=ratSmooth(b.rearProgress);
+      b.speed=ratMix(1,.12,ratSmooth(b.rearProgress/.65));
       const facing=Math.atan2(camera.position.x-model.position.x,camera.position.z-model.position.z);
-      model.rotation.set(.02+.025*Math.sin(t*5),facing,.018*Math.sin(t*4),'YXZ');
-      poseRat(b,.13+.055*Math.sin(t*6),0,.12+.08*Math.sin(t*4),.65,.035*Math.sin(t*7));
-      b.parts.head.rotation.y=.045*Math.sin(t*3);
-      model.position.y=b.floor+.13+.009*Math.sin(t*6);ratFloor(b);
+      model.rotation.set(-1.02*rear,facing,.012*Math.sin(b.motionClock*4),'YXZ');
+      poseRat(b,0,.65*rear,.85*rear,.65,.7*rear);
+      model.position.y=b.floor+.13+.20*rear;ratFloor(b);
       break;
+    }
     case 'teachStrike':
-      b.speed=ratMix(.18,1,ratSmooth(t/.10));
+      b.speed=ratMix(.12,1,ratSmooth(t/.10));
       break;
     case 'dead': {
       const u=cl(t/ratTiming.settle,0,1),fall=1-(1-u)**2.3;
