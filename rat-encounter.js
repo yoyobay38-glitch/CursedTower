@@ -141,7 +141,7 @@ function tickRat(realDt){
       }
       if(t>=ratTiming.leap-.16&&b.nestBurst===undefined){
         b.nestBurst=0;
-        for(const [i,n] of (b.cell.ratNest||[]).entries()){const a=i*2.39996;n.velocity=new THREE.Vector3(-1.05+Math.cos(a)*1.25,1.05+(i%5)*.34,-.55+Math.sin(a)*1.35);n.spin=new THREE.Vector3(2+i%4,3-i%5,2.5*Math.sin(a));n.bounces=0;}
+        for(const [i,n] of (b.cell.ratNest||[]).entries()){const a=i*2.39996;n.velocity=new THREE.Vector3(-.25+Math.cos(a)*.35,.35+(i%5)*.13,(i%2?1:-1)*(1.65+.65*Math.abs(Math.sin(a))));n.spin=new THREE.Vector3(2+i%4,3-i%5,2.5*Math.sin(a));n.bounces=0;}
       }
       if(t>=ratTiming.leap){
         model.visible=true;
