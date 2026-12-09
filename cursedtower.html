@@ -52,7 +52,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Стрелки и края экрана — осмотр · I — инвентарь<br>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 141 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 142 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -978,84 +978,86 @@ for(let k=0;k<22;k++){const x=64+Math.sin(k*2.4)*38,y=64+Math.cos(k*3.1)*35;cons
 const mistTexture=new T.CanvasTexture(mistCanvas);
 const mistMat=new T.MeshBasicMaterial({map:mistTexture,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
 for(const rr of rooms){if(!corridorSections.has(rr.id))continue;rr.mist=[];for(let k=0;k<2;k++){const m=new T.Mesh(new T.PlaneGeometry(7.7,7.5),mistMat);m.rotation.x=-Math.PI/2;m.position.y=.12+k*.17;rr.group.add(m);rr.mist.push(m);}}
-// Fallen wardrobe blocks the passage to the dead guard's room.
-// The cabinet is built as a solid, detailed prop rather than a fake ceiling collapse.
+// A nailed wooden barricade seals the passage to the dead guard's room.
 let collapseOpen=false;
 const collapseRoom=rooms[6],collapsePlane=passageBetween(collapseRoom,rooms[15]).plane;
 const collapse=new T.Group();collapseRoom.group.add(collapse);
 collapse.position.set(0,0,(collapsePlane-collapseRoom.z)/(collapseRoom.depth/8));
 collapse.scale.set(8/collapseRoom.width,1,8/collapseRoom.depth);
-const cabinet=new T.Group();collapse.add(cabinet);
-cabinet.position.set(-.04,1.18,.88);
-cabinet.rotation.set(.035,.02,.55);
-const cabinetWood=M(0x49301e,.05,.82),cabinetEdge=M(0x6a4628,.08,.72),cabinetDark=M(0x211710,.02,.94),cabinetIron=M(0x51483b,.78,.42),cabinetHighlight=M(0x89704d,.62,.48);
-// Back and carcass: 2.65m wide, 2.0m tall, with visible depth and thick framing.
-block(cabinet,0,0,-.34,2.52,1.94,.13,cabinetDark);
-block(cabinet,-1.23,0,0,.13,2.02,.76,cabinetEdge);
-block(cabinet,1.23,0,0,.13,2.02,.76,cabinetEdge);
-block(cabinet,0,.94,0,2.52,.14,.76,cabinetEdge);
-block(cabinet,0,-.94,0,2.52,.14,.76,cabinetEdge);
-block(cabinet,0,0,-.23,2.30,1.78,.09,cabinetWood);
-// Inner side panels and shelves are visible through the open doors.
-block(cabinet,-.78,0,-.08,.075,1.70,.47,cabinetEdge);
-block(cabinet,.78,0,-.08,.075,1.70,.47,cabinetEdge);
-for(const y of [-.48,.08,.62])block(cabinet,0,y,-.035,1.54,.075,.49,cabinetEdge);
-for(let i=0;i<5;i++){
- const h=.28+(i%3)*.10,book=block(cabinet,-.55+i*.23,-.20+h*.5,-.02,.13,h,.20,i%2?cabinetDark:cabinetEdge);
- book.rotation.z=(i-2)*.035;
+
+const doorWood=wood.clone();doorWood.color.setHex(0x59402b);doorWood.roughness=.96;
+const doorWoodDark=wood.clone();doorWoodDark.color.setHex(0x352519);doorWoodDark.roughness=.98;
+const doorWoodLight=wood.clone();doorWoodLight.color.setHex(0x795638);doorWoodLight.roughness=.94;
+const doorIron=iron.clone();doorIron.color.setHex(0x4c4941);
+const doorFrame=new T.Group();collapse.add(doorFrame);
+block(doorFrame,-1.43,1.18,.02,.19,2.42,.24,edgeMat);
+block(doorFrame,1.43,1.18,.02,.19,2.42,.24,edgeMat);
+block(doorFrame,0,2.38,.02,3.05,.20,.25,edgeMat);
+for(const x of [-1.43,1.43]){
+ block(doorFrame,x,1.18,.17,.23,2.38,.12,doorWoodDark);
+ for(const y of [.22,.65,1.08,1.51,1.94])part(new T.SphereGeometry(.035,7,6),doorIron,x,y,.245,doorFrame);
 }
-// Open, heavy front doors; each door is built as a framed wooden panel.
-const leftDoor=new T.Group();leftDoor.position.set(-1.18,0,.39);cabinet.add(leftDoor);
-block(leftDoor,.55,0,0,1.08,1.82,.11,cabinetWood);
-for(const y of [-.79,.79])block(leftDoor,.55,y,.07,1.08,.12,.08,cabinetEdge);
-for(const x of [.05,1.05])block(leftDoor,x,0,.07,.12,1.62,.08,cabinetEdge);
-block(leftDoor,.55,0,.064,.78,1.34,.035,cabinetDark);
-block(leftDoor,.55,0,.09,.69,1.23,.025,cabinetWood);
-leftDoor.rotation.y=-.72;
-const rightDoor=new T.Group();rightDoor.position.set(1.18,0,.39);cabinet.add(rightDoor);
-block(rightDoor,-.55,0,0,1.08,1.82,.11,cabinetWood);
-for(const y of [-.79,.79])block(rightDoor,-.55,y,.07,1.08,.12,.08,cabinetEdge);
-for(const x of [-1.05,-.05])block(rightDoor,x,0,.07,.12,1.62,.08,cabinetEdge);
-block(rightDoor,-.55,0,.064,.78,1.34,.035,cabinetDark);
-block(rightDoor,-.55,0,.09,.69,1.23,.025,cabinetWood);
-rightDoor.rotation.y=.92;
-// Iron straps, hinges, ring pulls and old nail heads.
-for(const door of [leftDoor,rightDoor]){
- const sign=door===leftDoor?1:-1;
- for(const y of [-.68,.68]){
-  const strap=block(door,sign*.08,y,.125,.23,.055,.035,cabinetIron);
-  strap.rotation.z=sign*.12;
-  const pin=part(new T.SphereGeometry(.027,8,6),cabinetHighlight,sign*.08,y,.151,door);
- }
- const ring=part(new T.TorusGeometry(.075,.014,7,16),cabinetIron,sign*.72,-.03,.16,door);
- ring.rotation.x=Math.PI/2;
+const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.18,.16);
+const doorBoards=[];
+const boardMats=[doorWood,doorWoodDark,doorWoodLight,doorWood,doorWoodDark,doorWoodLight,doorWood,doorWoodDark];
+for(let i=0;i<8;i++){
+ const x=-1.26+i*.36;
+ const board=block(barricadeDoor,x,0,0,.345,2.28,.13,boardMats[i]);
+ board.rotation.z=(i%3-1)*.008;
+ doorBoards.push(board);
+ // Dark seams and worn nail heads make the separate boards readable at a distance.
+ for(const y of [-.94,.94])part(new T.SphereGeometry(.027,7,6),doorIron,x,y,.079,barricadeDoor);
 }
-for(const x of [-1.14,1.14])for(const y of [-.72,0,.72]){
- const hinge=block(cabinet,x,y,.43,.075,.22,.07,cabinetIron);
- hinge.rotation.z=.05;
+// Heavy cross-braces nailed across the planks, including the characteristic diagonal X.
+const braceLower=block(barricadeDoor,0,-.67,.105,2.78,.17,.12,doorWoodDark);
+braceLower.rotation.z=-.48;
+const braceUpper=block(barricadeDoor,0,.66,.105,2.78,.17,.12,doorWoodLight);
+braceUpper.rotation.z=.48;
+for(const y of [-.79,.79]){
+ const strap=block(barricadeDoor,0,y,.19,2.72,.075,.045,doorIron);
+ for(let i=0;i<9;i++)part(new T.SphereGeometry(.027,7,6),doorWoodLight,-1.18+i*.295,y,.218,barricadeDoor);
 }
-// A fallen cabinet rests on the floor at its right end; the raised left edge leaves a crawl gap.
-const debrisWood=[cabinetWood,cabinetEdge];
-const plank=(x,y,z,w,h,d,rot,mat=cabinetWood)=>{const o=block(collapse,x,y,z,w,h,d,mat);o.rotation.set(rot[0],rot[1],rot[2]);return o;};
-plank(-1.42,.09,1.20,.95,.09,.16,[.08,.12,-.20]);
-plank(.96,.07,1.26,.78,.08,.14,[.02,-.18,.14]);
-plank(-.94,.055,.48,.62,.07,.12,[.01,.35,.08]);
+for(const x of [-1.18,1.18]){
+ const hinge=block(barricadeDoor,x,0,.20,.10,.46,.07,doorIron);
+ for(const y of [-.15,.15])part(new T.SphereGeometry(.035,7,6),doorWoodLight,x,y,.245,barricadeDoor);
+}
+const doorDebris=[];
+for(let i=0;i<7;i++){
+ const plank=block(collapse,-1.35+(i%4)*.83,.07,.45+Math.floor(i/4)*.25,.62+(i%3)*.12,.075,.13,i%2?doorWood:doorWoodDark);
+ plank.rotation.set(.02*i,.12*i,(i%2?-.12:.12));
+ doorDebris.push(plank);
+}
 const stoneDebris=new T.DodecahedronGeometry(1,0);
-for(let i=0;i<11;i++){
- const x=-1.52+(i%4)*.82,z=.82+Math.floor(i/4)*.30;
+for(let i=0;i<9;i++){
+ const x=-1.52+(i%5)*.72,z=.48+Math.floor(i/5)*.34;
  const o=part(stoneDebris,i%3?wallMat:edgeMat,x,.035,z,collapse);
  o.scale.set(.08+.045*(i%3),.045+.025*(i%2),.08+.035*((i+1)%3));
  o.rotation.set(i*.3,i*1.1,i*.23);
 }
-interactables.push({obj:cabinet,room:6,label:'Отодвинуть шкаф',action:()=>{
+let doorHits=0,barricadeTarget=null;
+interactables.push(barricadeTarget={obj:barricadeDoor,room:6,label:'Выломать деревянную дверь · 0/3',action:()=>{
  if(collapseOpen||propBreakCooldown>0)return;
- propBreakCooldown=.55;dungeonSound('impact',cabinet);
- // Move the entire cabinet clear of the doorway; do not send the camera through its shelves.
+ propBreakCooldown=.42;doorHits++;
+ const impact=barricadeDoor.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.12,.22));
+ dungeonSound('impact',barricadeDoor);
+ burst(impact,doorHits>=3?30:14,new T.Vector3(0,.18,1));
+ if(doorHits<3){
+  const loosen=doorHits===1?.018:.052;
+  doorBoards.forEach((board,i)=>{board.rotation.z+=(i%2?1:-1)*loosen*(1+(i%3)*.16);});
+  barricadeDoor.rotation.z+=(doorHits===1?.012:-.018);
+  barricadeTarget.label='Выломать дверь · '+doorHits+'/3';
+  say(doorHits===1?'Доски затрещали. Нужно ударить ещё':'Крепления почти вырваны. Последний удар!',1.8);
+  return;
+ }
  collapseOpen=true;
- cabinet.position.set(2.85,.98,.88);
- cabinet.rotation.set(.02,.02,.22);
- leftDoor.rotation.y=-1.12;rightDoor.rotation.y=1.18;
- say('Шкаф отодвинут. Проход свободен',2.2);
+ for(const o of [...barricadeDoor.children]){
+  collapseRoom.group.attach(o);
+  rubble.push({o,v:new T.Vector3((Math.random()-.5)*2.8,.9+Math.random()*1.8,1.0+Math.random()*2.2)});
+ }
+ barricadeDoor.visible=false;
+ burst(impact,42,new T.Vector3(0,.35,1));
+ dungeonSound('creak',doorFrame);
+ say('Дверь выломана. Путь к мёртвому стражу открыт',2.6);
  refreshNav();
 }});
 const dynamicRoots=new Set([chestGroup,...interactables.map(it=>it.obj)]);
