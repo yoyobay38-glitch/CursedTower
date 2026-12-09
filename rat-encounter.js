@@ -6,7 +6,7 @@ let guardRaisedAt = -Infinity;
 const ratBounds = new THREE.Box3();
 const ratBladeOffset = new THREE.Vector3();
 const ratUp = new THREE.Vector3(0,1,0);
-const ratTiming = {rustle:.42, flash:1.30, leap:1.43, slow:.21, gate:.34, impact:.23, recoil:.54, settle:.48, lower:.60};
+const ratTiming = {rustle:1.65, flash:2.65, leap:2.80, slow:.21, gate:.34, impact:.23, recoil:.54, settle:.48, lower:.60};
 const ratSmooth = u => {u=cl(u,0,1);return u*u*(3-2*u);};
 const ratMix = (a,b,u) => a+(b-a)*u;
 
@@ -35,7 +35,7 @@ function beginRat() {
   vignette.className='rat-dark';
   document.body.append(vignette);
   model.rotation.set(0,yaw,0,'YXZ');
-  model.position.y=floor+.26;
+  model.position.y=floor+.20;
   start.y=model.position.y;
   model.visible=false;
   rim.position.copy(start);
@@ -142,7 +142,7 @@ function tickRat(realDt){
         model.visible=true;
         b.flare.material.opacity=0;
         b.launch=model.position.clone();
-        b.approach=b.base.clone().addScaledVector(b.towards,.97).setY(b.floor+.90);
+        b.approach=b.base.clone().addScaledVector(b.towards,1.38).setY(b.floor+.69);
         ratStage('flight');
         dungeonSound('rat',model);
       }
@@ -154,7 +154,7 @@ function tickRat(realDt){
       b.flight=Math.min(ratTiming.gate,b.flight+realDt*b.speed);
       const u=b.flight/ratTiming.gate;
       model.position.lerpVectors(b.launch,b.approach,u*u*(2.7-1.7*u));
-      model.position.y+=.68*Math.sin(Math.PI*u*.83);
+      model.position.y+=.43*Math.sin(Math.PI*u*.83);
       model.rotation.x=-.26*Math.sin(Math.PI*u)+.13*u;
       poseRat(b,1-ratSmooth(u/.35),Math.sin(Math.PI*.73*u),ratSmooth(u/.72),.8);
       if(u>=1){
@@ -241,7 +241,9 @@ function drawRatCamera(realDt){
   const b=ratBattle;
   const launchAge=b.clock-ratTiming.leap;
   const fright=launchAge>0?(1-Math.exp(-launchAge*22))*Math.exp(-launchAge*1.65):0;
-  const aimed=ratSmooth((b.clock-.55)/.85);
+  const aimed=ratSmooth((b.clock-2.05)/.65);
+  const scan=b.stage==='dark'?.40*Math.sin(Math.PI*2*cl(b.clock/2.15,0,1))*Math.sin(Math.PI*cl(b.clock/2.15,0,1)):0;
+  const scanPitch=b.stage==='dark'?-.10*Math.sin(Math.PI*cl(b.clock/2.15,0,1)):0;
   const lower=b.stage==='lower'?ratSmooth(b.age/ratTiming.lower):0;
   const follow=['recoil','teachAttack','teachStrike','dead','lower'].includes(b.stage);
   const targetPitch=follow?-.56:-.38;
@@ -251,10 +253,10 @@ function drawRatCamera(realDt){
   if(b.stage==='teachStrike')b.counterLean=.28*ratSmooth(b.age/.42);
   else if(b.stage==='teachAttack')b.counterLean=0;
   const lean=(b.counterLean||0)*(1-lower);
-  camera.position.copy(b.base).addScaledVector(b.towards,lean-(.29*fright+.105*jolted)*(1-lower));
+  camera.position.copy(b.base).addScaledVector(b.towards,lean-(.29*fright+.105*jolted+.18*ratSmooth((launchAge)/.22)*(1-(follow?ratSmooth(b.stage==='recoil'?b.age/.54:1):0)))*(1-lower));
   camera.position.y-=.07*fright*(1-lower)+.023*jolted;
-  camera.rotation.set(ratMix(b.pitch+.085*fright+.03*jolted,b.entryPitch,lower),
-    ratMix(b.entryHeading,b.targetYaw,aimed),(-.062*fright+.020*jolted)*(1-lower),'YXZ');
+  camera.rotation.set(ratMix(b.pitch+scanPitch+.085*fright+.03*jolted,b.entryPitch,lower),
+    ratMix(b.entryHeading,b.targetYaw,aimed)+scan,(-.062*fright+.020*jolted)*(1-lower),'YXZ');
   const fov=b.homeFov+(3.2*fright+1.8*jolted)*(1-lower);
   if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;camera.updateProjectionMatrix();}
   const reveal=ratSmooth((launchAge+.014)/.29);
@@ -264,8 +266,8 @@ function drawRatCamera(realDt){
   view.rotation.set(-.24*(1-draw),.18*(1-draw),-.62*(1-draw)+.09*jolted);
   b.rim.position.copy(b.model.position).addScaledVector(b.towards,-.56);
   b.rim.position.y+=.81;
-  b.rim.intensity=1.62*reveal*(1-lower);
-  b.vignette.style.opacity=String(ratMix(.76,.10,reveal)*(1-lower)*(1-.8*b.flare.material.opacity));
+  b.rim.intensity=.48*reveal*(1-lower);
+  b.vignette.style.opacity=String(ratMix(.08,.04,reveal)*(1-lower)*(1-.8*b.flare.material.opacity));
   if(audioMix){
     audioMix.ambient.gain.setTargetAtTime(preferences.ambient*ratMix(.32,1,b.speed),hitAudio.currentTime,.06);
   }
