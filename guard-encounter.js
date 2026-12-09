@@ -4,7 +4,7 @@ const guardPhases = [
   ['listen', 1.65], ['reach', 2.45], ['look', 1.85],
   ['rise', 2.8], ['step', 1.72], ['stand', 1.53]
 ];
-const guardOrigin = {x:.74,z:-2.59};
+const guardOrigin = {x:1.04,z:-2.59};
 let guardAwakening = null;
 const guardBody = new THREE.Vector3();
 const guardForward = new THREE.Vector3();
@@ -193,14 +193,14 @@ function poseGuard(rig,reach,look,rise,step,stand){
   model.position.set(room.x+guardOrigin.x*(1-stride),0,room.z+guardLerp(guardOrigin.z,-CFG.enemyDist,stride));
   model.rotation.y=-.19*(1-stride);
   H.position.set(0,guardLerp(.48,.94,rise)-.058*brace-.016*Math.sin(Math.PI*step),-.064*(1-rise));
-  body.rotation.set((.38+.10*reach)*(1-rise)+.47*brace,-.12*(1-rise),-.13*(1-rise)+.16*brace);
+  body.rotation.set((.38+.10*reach)*(1-rise)+.47*brace,-.12*(1-rise),-.04*(1-rise)+.16*brace);
   face.rotation.set(.82*(1-look)-.17*look*(1-stand),-.22*look*(1-stand),.071*look*(1-stand));
   clones.get(jaw).rotation.x=.075*look*(1-stand);
   const rightArm=clones.get(right.shoulder),rightElbow=clones.get(right.elbow);
   const leftArm=clones.get(left.shoulder),leftElbow=clones.get(left.elbow);
   rightArm.rotation.set(-.35-.58*reach+.08*stand,-.12+.19*reach-.22*stand,-.28-.29*reach+.27*stand);
   rightElbow.rotation.x=-.25-.35*reach-.25*stand;
-  leftArm.rotation.set(.20-.50*rise,.12*(1-rise),.65-.40*rise);
+  leftArm.rotation.set(.20-.50*rise,.12*(1-rise),.32-.07*rise);
   leftElbow.rotation.x=-.12-.31*rise+.34*brace;
   for(let i=0;i<4;i++){
     clones.get(right.fingers[i]).rotation.x=.14+reach*(.62+.07*i);
