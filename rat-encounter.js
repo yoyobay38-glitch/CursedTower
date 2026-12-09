@@ -139,15 +139,15 @@ function tickRat(realDt){
         b.flare.position.copy(model.localToWorld(new THREE.Vector3(0,.06,.31)));
         b.flare.material.opacity=Math.min(1,flash/.009)*Math.exp(-Math.max(0,flash-.024)/.058);
       }
+      if(t>=ratTiming.leap-.16&&b.nestBurst===undefined){
+        b.nestBurst=0;
+        for(const [i,n] of (b.cell.ratNest||[]).entries()){const a=i*2.39996;n.velocity=new THREE.Vector3(-1.05+Math.cos(a)*1.25,1.05+(i%5)*.34,-.55+Math.sin(a)*1.35);n.spin=new THREE.Vector3(2+i%4,3-i%5,2.5*Math.sin(a));n.bounces=0;}
+      }
       if(t>=ratTiming.leap){
         model.visible=true;
         b.flare.material.opacity=0;
         b.launch=model.position.clone();
         b.approach=b.base.clone().addScaledVector(b.towards,1.38).setY(b.floor+.69);
-        b.nestBurst=0;
-        for(const [i,n] of (b.cell.ratNest||[]).entries()){
-          const a=i*2.39996;n.velocity=new THREE.Vector3(-1.05+Math.cos(a)*1.25,1.05+(i%5)*.34,-.55+Math.sin(a)*1.35);n.spin=new THREE.Vector3(2+i%4,3-i%5,2.5*Math.sin(a));n.bounces=0;
-        }
         ratStage('flight');
         dungeonSound('rat',model);
       }
