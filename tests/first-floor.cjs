@@ -169,26 +169,12 @@ async function main() {
       await go(page, 11, Math.PI, {startsFight:true});
       await until(page, () => !!ratBattle);
       await until(page, () => hitAudio?.state === 'running' && !!swingBuffer && !!blockBuffer);
-      await screenshot(page, '055-rat');
-      if (process.env.TEST_DEATH === '1') {
-        await page.locator('#start').waitFor({state:'visible', timeout:180000});
-        await page.locator('#start').click();
-        await until(page, () => exploring && room === 0 && st.hp === 100 && !corridorKey);
-        assert.deepEqual(errors, []);
-        console.log('Death and restart passed.');
-        return;
-      }
-
-      await page.mouse.move(width/2, height*.535);
-      await page.mouse.down({button:'right'});
-      await until(page, () => $('msg').textContent === 'БЛОК' || $('msg').textContent === 'ПАРИРОВАНИЕ');
-      await page.mouse.up({button:'right'});
-      await until(page, () => st.hp < 100);
-      for (let hit = 0; hit < 75 && await page.evaluate(() => ratBattle?.hp > 0); hit++) {
-        await page.mouse.click(width/2, height*.535);
-        if (hit % 5 === 0) console.log('Rat state', await page.evaluate(() => [ratBattle?.hp, ratBattle?.stage, st.hp]));
-        await page.waitForTimeout(170);
-      }
+      await until(page, () => ratBattle?.stage === 'teachBlock');
+      await screenshot(page, '109-rat-block');
+      await page.mouse.click(width/2, height*.535, {button:'right'});
+      await until(page, () => ratBattle?.stage === 'teachAttack');
+      await screenshot(page, '109-rat-counter');
+      await page.mouse.click(width/2, height*.535);
       await until(page, () => cleared.has(11) && exploring && !travel);
       assert.equal(await page.evaluate(() => room), 11);
       assert.equal(await page.evaluate(() => runXP), 15);
@@ -213,7 +199,7 @@ async function main() {
       await page.locator('#item-ring').click();
       await until(page, () => ringEquipped && st.stam > 100);
       await page.keyboard.press('KeyI');
-      const injured = await page.evaluate(() => st.hp);
+      const injured = await page.evaluate(() => {damagePlayer(12);return st.hp;});
       assert.ok(injured < 100);
       await page.keyboard.press('KeyQ');
       await until(page, health => potions === 0 && st.hp > health, injured);
@@ -231,6 +217,14 @@ async function main() {
     await go(page, 6, Math.PI / 2);
     await go(page, 15, 0, {startsFight:true});
     await until(page, () => st.started && !exploring && !ratBattle);
+    if (process.env.TEST_DEATH === '1') {
+      await page.locator('#start').waitFor({state:'visible', timeout:180000});
+      await page.locator('#start').click();
+      await until(page, () => exploring && room === 0 && st.hp === 100 && !corridorKey);
+      assert.deepEqual(errors, []);
+      console.log('Death and restart passed.');
+      return;
+    }
     await screenshot(page, '055-skeleton');
     await page.mouse.move(width/2, height*.535);
     await page.mouse.down({button:'right'});

@@ -24,7 +24,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 canvas{touch-action:none}
 #start h1{font-size:clamp(28px,8vw,64px)}
 #touchGuard{display:none;position:fixed;right:20px;bottom:62px;z-index:24;touch-action:none}
-@media (pointer:coarse){body.in-combat #touchGuard{display:block}}
+@media (pointer:coarse){body.in-combat #touchGuard,body.rat-block-prompt #touchGuard{display:block}}
+body.rat-cinematic #pl{display:none}
+.rat-dark{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,#0006,#000 96%)}
 #msg.tutorial{top:25%;font-size:clamp(22px,3vw,42px);letter-spacing:.025em;text-shadow:0 2px 8px #000,0 0 16px #000;transition:none}#msg.tutorial kbd{display:inline-block;padding:.12em .35em;border:1px solid #d5bc83;border-radius:5px;background:#201b13;color:#ffe4a0;font:inherit;font-weight:bold}
 @media(max-width:600px){#msg{font-size:24px}#map{transform:scale(.8);transform-origin:top right}#potion{margin-left:40px}}
 
@@ -37,13 +39,13 @@ canvas{touch-action:none}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Стрелки и края экрана — осмотр · I — инвентарь<br>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 108 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 109 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=073"></script>
 <script src="dungeon-render.js?v=086"></script>
 <script src="dungeon-materials.js?v=106"></script>
 <script src="dungeon-interaction.js?v=059"></script>
-<script src="rat-encounter.js?v=105"></script>
+<script src="rat-encounter.js?v=109"></script>
 <script src="dungeon-settings.js?v=087"></script>
 <script src="dungeon-items.js?v=055"></script>
 <script>
@@ -300,7 +302,7 @@ function splitBlockAudio(b){
 function loadBlock(){if(!hitAudio||blockBuffer||blockLoading)return;blockLoading=true;fetch('assets/audio/dungeon-sword-block.mp3').then(r=>{if(!r.ok)throw Error('block audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{blockBuffer=b;blockRanges=splitBlockAudio(b);console.info('Block samples:',blockRanges)}).catch(e=>{blockLoading=false;console.warn(e)});}
 function playBlock(){if(!blockBuffer||!hitAudio||hitAudio.state!=='running')return;const src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=blockBuffer;trackSound(src,.96+Math.random()*.08);g.gain.value=.85;src.connect(g).connect(audioMix.combat);let i=0;if(blockRanges.length>1){do{i=Math.floor(Math.random()*blockRanges.length)}while(i===lastBlock);}lastBlock=i;const [a,b]=blockRanges[i]||[0,blockBuffer.duration];src.start(0,a,b-a);}
 const activeSounds=new Set();
-function audioSpeed(){return finalSlow>0?.19:(finisher&&!finisher.strike||ratTutorialSlow())?.16:1;}
+function audioSpeed(){return finalSlow>0?.19:finisher&&!finisher.strike?.16:ratTutorialSlow();}
 function trackSound(src,base=1){const a={src,base};activeSounds.add(a);src.playbackRate.value=base*audioSpeed();src.onended=()=>activeSounds.delete(a);}
 function updateSoundSpeed(){if(!hitAudio||!activeSounds.size)return;const t=hitAudio.currentTime,v=audioSpeed();for(const a of activeSounds)a.src.playbackRate.setTargetAtTime(a.base*v,t,.035);}
 function playSwing(){if(!swingBuffer||!hitAudio||hitAudio.state!=='running')return;let i;do{i=Math.floor(Math.random()*swingRanges.length)}while(i===lastSwing);lastSwing=i;const [a,b]=swingRanges[i],src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=swingBuffer;trackSound(src,.95+Math.random()*.1);g.gain.value=.72+Math.random()*.12;src.connect(g).connect(audioMix.combat);src.start(0,a,b-a);}
@@ -383,18 +385,20 @@ function frame(now){
   updatePlayerHud(elapsed);
   updateDungeon(elapsed);
  }else{
-  tickCombat(Math.min(.05,elapsed));
+  if(ratBattle){
+   for(let remaining=elapsed;remaining>.0001&&ratBattle;remaining-=.025)tickCombat(Math.min(.025,remaining));
+  }else tickCombat(Math.min(.05,elapsed));
  }
  drawDungeonFrame(now);
 }
 function tickCombat(dt){
- const realDt=dt;finalSlow=Math.max(0,finalSlow-realDt);if(st.freeze>0){st.freeze-=dt;dt*=0.04}if(finalSlow>0)dt*=.18;else if(finisher&&!finisher.strike||ratTutorialSlow())dt*=.12;st.time+=dt;
+ const realDt=dt;finalSlow=Math.max(0,finalSlow-realDt);if(st.freeze>0){st.freeze-=dt;dt*=0.04}if(finalSlow>0)dt*=.18;else if(finisher&&!finisher.strike)dt*=.12;else if(ratBattle)dt*=ratTutorialSlow();st.time+=dt;
  // меч
  stepTrack(dt);
 
  if(finisher&&!finisher.strike){finisher.left-=realDt;$('finishTime').style.width=(100*Math.max(0,finisher.left)/finisher.max)+'%';if(finisher.left<=0){finisher=null;gesture=null;finishUI.style.display='none';enemyClock=0;enemy.hp=Math.max(1,enemy.hp);say('Добивание сорвано',1.5)}else if(!ratBattle)drawKnight(-1.9,105,35,false);}
  for(const f of fallen){if(!f.v.lengthSq()&&!f.spin)continue;f.v.y-=5*dt;f.obj.position.addScaledVector(f.v,dt);f.obj.rotation.z+=f.spin*dt;if(f.armor){f.obj.updateMatrixWorld(true);const floor=new T.Box3().setFromObject(f.obj).min.y;if(floor<.025){f.obj.position.y+=.025-floor;if(f.v.y<-.65){f.v.y*=-.24;f.v.x*=.55;f.v.z*=.55;f.spin*=.55;}else{f.v.set(0,0,0);f.spin=0;}}}else if(f.obj.position.y<.12){f.obj.position.y=.12;f.v.set(0,0,0);f.spin=0}}
- if(ratBattle){if(st.started)tickRat(dt);}
+ if(ratBattle){if(st.started)tickRat(realDt);}
  else if(st.started&&!enemy.dead&&!finisher){
  const before=enemyClock;enemyClock+=dt;
  const u=cl((enemyClock-1.6)/.65,0,1), swing=cl((enemyClock-2.25)/.28,0,1);
@@ -412,13 +416,14 @@ function tickCombat(dt){
  const k=st.kick;k.vx+=(-90*k.x-12*k.vx)*dt;k.vy+=(-90*k.y-12*k.vy)*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;
  const tr=st.trk,tl=tr&&!tr.rec?(tr.t>tr.segs[0].t1?CFG.slash.lunge:tr.chained?CFG.slash.lunge*0.5:0):0;st.lunge+=(tl-st.lunge)*Math.min(1,dt*12);
  camera.position.set(0,CFG.eye+br*1.5,-st.lunge);const cv=st.cur.v;camera.rotation.set(-P.y*0.06-0.02-cl(cv.y*0.004,-0.05,0.05)+k.y*CFG.fx.kick*8,-P.x*0.10-cl(cv.x*0.004,-0.05,0.05)+k.x*CFG.fx.kick*8,-P.x*0.08,'YXZ');
- if(ratBattle){ratBattle.draw=Math.min(1,(ratBattle.draw||0)+realDt/.38);const draw=E.outSine(ratBattle.draw);view.position.set(.22*(1-draw),-1.05*(1-draw),.18*(1-draw));view.rotation.z=-.65*(1-draw);ratBattle.scare=Math.max(0,(ratBattle.scare||0)-realDt);const u=1-ratBattle.scare/.30;const recoil=.23*Math.sin(Math.PI*cl(u,0,1));camera.position.set(0,CFG.eye,.9+recoil);camera.rotation.set(-.42+recoil*.35,0,-recoil*.08,'YXZ');}
+ if(ratBattle)drawRatCamera(realDt);
  if((finisher&&finisher.i===2)||enemy.dead){camera.rotation.set(-.02,0,0,'YXZ');camera.position.x=0;}
  if((finisher&&finisher.i===2)||enemy.dead){camera.rotation.set(-.02,0,0,'YXZ');}const pushTarget=finisher&&finisher.i===2&&finisher.strike ? .16 : 0;finishPush+=(pushTarget-finishPush)*Math.min(1,realDt*6);camera.position.z-=finishPush;if(blockShake>0){blockShake=Math.max(0,blockShake-realDt);const a=blockShake/.19;camera.rotation.z+=Math.sin(blockShake*100)*.012*a;camera.rotation.x+=Math.sin(blockShake*75)*.018*a;camera.position.y+=Math.sin(blockShake*90)*.012*a;}camera.updateMatrixWorld(true);
  if(!finisher&&!enemy.dead&&neckFall>0){neckFall=Math.max(0,neckFall-dt*1.6);const u=easeKnight(neckFall);hips.position.y=.94-.43*u;for(const {leg,knee} of knightLegs){leg.rotation.x=-.95*u;knee.rotation.x=1.85*u;}}
  if(finisher&&(finisher.i>=1||(finisher.i===0&&finisher.strike&&finisher.strike.cut))){neckFall=Math.min(1,neckFall+dt*(finisher.i===2?3:2.5));const u=easeKnight(neckFall);hips.position.y=.94-.43*u;for(const {leg,knee} of knightLegs){leg.rotation.x=-.95*u;knee.rotation.x=1.85*u;}enemy.root.rotation.x=0;enemy.root.position.x=0;scene.updateMatrixWorld(true);}
  if(finisher&&finisher.strike){const f=finisher.strike,k=f.track;if(!f.cut&&k.t>=k.segs[1].t1){f.cut=true;skeletonHitSound(true);const i=finisher.i,obj=[left.shoulder,right.shoulder,head][i];const pos=i===2?head.localToWorld(new T.Vector3(0,-.13,0)):obj.getWorldPosition(new T.Vector3());detachKnight(obj,i===1?-1:1);burst(pos,28,new T.Vector3(0,1,0));st.freeze=.07;if(i===2){finalSlow=1.35;}}if(f.cut&&st.trk!==k&&st.freeze<=0){if(++finisher.i===3){finisher=null;enemy.hp=0;$('eh').style.width='0%';enemy.dead=.001;say('ПОБЕДА',3.5)}else{finisher.strike=null;finisher.left=finisher.max=4.5;finishUI.style.display='block';showFinish()}}}
  updateFinishLine();animateWound(realDt);tryHit();updateSoundSpeed();
+ if(ratBattle?.complete){endRat();return;}
  // след клинка
  tmp.set(0,0,S.hilt+S.blade*0.55);const b0=sword.localToWorld(tmp.clone());tmp.set(0,0,S.hilt+S.blade);const tp=sword.localToWorld(tmp.clone());
  const spd=prevTip&&dt>0.001?tp.distanceTo(prevTip)/dt:0;prevTip=tp.clone();
@@ -524,14 +529,14 @@ if(r.name==='Приёмная'){for(const x of [-3.35,-2.25]){block(g,x,1.15,3.5
 if(r.npc){
  r.lamp.position.set(-.23,.85,-3.04);
  const man=new T.Group();g.add(man);
- man.position.set(-.65,0,-3.22);man.scale.set(8/r.width,1,8/r.depth);r.man=man;
- const aura=new T.Group();man.add(aura);aura.position.set(.42,.68,.18);
+ man.position.set(-.18,0,-3.22);man.scale.set(8/r.width,1,8/r.depth);r.man=man;
+ const aura=new T.Group();man.add(aura);aura.position.set(.10,.78,.18);
  const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;
  const gc=glowCanvas.getContext('2d'),grad=gc.createRadialGradient(32,32,0,32,32,32);
  grad.addColorStop(0,'rgba(155,205,125,0.65)');grad.addColorStop(.25,'rgba(115,170,90,0.28)');grad.addColorStop(1,'rgba(70,120,55,0)');
  gc.fillStyle=grad;gc.fillRect(0,0,64,64);
  const glowTex=new T.CanvasTexture(glowCanvas);
- const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,opacity:.32,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.set(.85,.85,1);aura.add(glow);
+ const glow=new T.Sprite(new T.SpriteMaterial({map:glowTex,transparent:true,opacity:.32,depthWrite:false,blending:T.AdditiveBlending}));glow.scale.set(1.10,1.10,1);aura.add(glow);
  const moths=[];const wingGeo=new T.PlaneGeometry(.035,.022);const wingMat=new T.MeshBasicMaterial({color:0xb5c69a,side:T.DoubleSide,transparent:true,opacity:.7});
  for(let k=0;k<7;k++){const m=new T.Group(),a=new T.Mesh(wingGeo,wingMat),b=new T.Mesh(wingGeo,wingMat);a.position.x=-.018;b.position.x=.018;m.add(a,b);aura.add(m);moths.push({m,a,b,phase:k*2.399});}
  r.prisonerAura={aura,glow,moths,wingMat,fade:0};aura.visible=false;
@@ -562,27 +567,39 @@ if(r.rat){
  part(new T.SphereGeometry(.133,10,7),fur,0,.018,.20,rat).scale.set(.94,.8,1.2);
  part(new T.SphereGeometry(.10,9,6),muzzle,0,-.015,.335,rat).scale.set(.8,.62,1.1);
  part(new T.SphereGeometry(.041,8,6),skin,0,-.012,.415,rat).scale.set(1,.75,.66);
- const whiskers=[];
+ const headRig=new T.Group();headRig.position.set(0,.018,.20);rat.add(headRig);
+ for(const child of rat.children.slice(1,-1)){child.position.sub(headRig.position);headRig.add(child);}
+ const jaw=new T.Group();jaw.position.set(0,-.052,.044);headRig.add(jaw);
+ part(new T.SphereGeometry(.075,8,5),muzzle,0,-.009,.092,jaw).scale.set(.73,.29,1.45);
+ const teeth=M(0xc8b395,0,.79);
+ for(const side of [-1,1])part(new T.BoxGeometry(.014,.034,.015),teeth,side*.013,0,.17,jaw);
+ const legs=[],whiskers=[];
  for(const side of [-1,1]){
   const ear=part(new T.SphereGeometry(.071,9,7),fur,side*.116,.11,.155,rat);
   ear.scale.set(.87,1.04,.38);ear.rotation.z=side*-.3;
   part(new T.SphereGeometry(.048,8,6),skin,side*.117,.113,.178,rat).scale.z=.3;
   part(new T.SphereGeometry(.022,7,5),eyes,side*.099,.057,.301,rat);
   for(const z of [-.24,.13]){
-   part(new T.SphereGeometry(.073,8,5),fur,side*.143,-.095,z,rat).scale.set(.85,1.15,1);
-   part(new T.SphereGeometry(.045,8,5),skin,side*.168,-.147,z+.064,rat).scale.set(.86,.43,1.45);
+   const pivot=new T.Group();pivot.position.set(side*.143,-.074,z);rat.add(pivot);
+   part(new T.SphereGeometry(.073,8,5),fur,0,-.021,0,pivot).scale.set(.85,1.15,1);
+   const foot=part(new T.SphereGeometry(.045,8,5),skin,side*.025,-.073,.064,pivot);
+   foot.scale.set(.86,.43,1.45);
+   legs.push({pivot,foot,side,front:z>0});
   }
   for(const y of [-.03,0,.03])whiskers.push(side*.038,y,.38,side*.18,y+.012,.44);
  }
  rat.add(new T.LineSegments(new T.BufferGeometry().setAttribute('position',
   new T.Float32BufferAttribute(whiskers,3)),new T.LineBasicMaterial({color:0xaca294,opacity:.63,transparent:true})));
  const tail=new T.Group();tail.position.set(0,-.035,-.37);rat.add(tail);
+ const tailLinks=[];let joint=tail;
  for(let i=0;i<6;i++){
   const radius=.034-i*.004;
-  const section=part(new T.SphereGeometry(radius,7,5),skin,Math.sin(i*.62)*.075,-.015*i,-.063*i,tail);
+  const link=new T.Group();link.position.set(.012,-.010,i?-.063:0);joint.add(link);
+  const section=part(new T.SphereGeometry(radius,7,5),skin,0,0,-.027,link);
   section.scale.set(1,1,1.8);
+  tailLinks.push(link);joint=link;
  }
- r.ratTail=tail;
+ r.ratRig={legs,jaw,head:headRig,tailLinks};
  rat.scale.set(1.55*8/r.width,1.55,1.55*8/r.depth);
 }
 if(r.chest){const secret=new T.Group();r.secretWall.add(secret);secret.position.set(r.secretCenter,.9,.035);secret.add(r.secretBrick);r.secretBrick.position.set(0,0,0);const ring=new T.Group();r.secretWall.add(ring);ring.position.set(r.secretCenter,.79,-.19);part(new T.TorusGeometry(.12,.035,8,14),M(0xd7ad48,.7,.35),0,0,0,ring);block(r.secretWall,r.secretCenter,.9,-.39,r.secretBrick.scale.x,.6,.12,edgeMat);block(r.secretWall,r.secretCenter,.61,-.18,r.secretBrick.scale.x,.06,.48,edgeMat);ring.visible=false;interactables.push({obj:secret,room:11,label:'Пнуть повреждённую стену',action:()=>{if(kickWall>0)return;secretHits++;kickWall=.32;dungeonSound('impact',secret);scene.updateMatrixWorld(true);burst(secret.getWorldPosition(new T.Vector3()),18,new T.Vector3(-1,.4,0));const count=secretHits>=3?secret.children.length:0;if(secretHits<3&&secret.children[0]){secret.children[0].rotation.z=.025+secretHits*.025;secret.children[0].position.z=.025*secretHits;}for(let i=0;i<count&&secret.children.length;i++){const o=secret.children[secret.children.length-1];rooms[room].group.attach(o);rubble.push({o,v:new T.Vector3(-.8,1+Math.random(),(Math.random()-.5)*.8)});}if(secretHits>=3){secret.visible=false;ring.visible=true;say('Обнаружен тайник',2);}else say('Кладка осыпается',1);}});interactables.push({obj:ring,room:11,label:'Старинное кольцо',action:()=>{ringFound=true;ring.visible=false;dungeonSound('pickup');updatePotion();say('Найдено старинное кольцо',2);}});g.add(chestGroup);chestGroup.position.set(-3.05,0,-2.65);chestGroup.rotation.y=Math.PI/2;chestGroup.scale.set(1.58*4.9/6.1,1,1.35*3.15/4);block(chestGroup,0,.3,0,1,.6,.65,wood);for(const x of [-.35,.35])block(chestGroup,x,.3,.34,.09,.6,.04,iron);lid.position.set(0,.6,-.32);chestGroup.add(lid);block(lid,0,.08,.32,1,.16,.65,wood);block(chestGroup,0,.47,.35,.15,.17,.05,iron);}
@@ -802,11 +819,15 @@ function updateDungeon(dt){
   const fade=1-E.sine(cl((distance-3)/7,0,1));
   const prisonerLit=rr.npc&&cleared.has(11);
   const target=prisonerLit?.55:cellIds.has(rr.id)?0:base;
-  if(rr.prisonerAura){const p=rr.prisonerAura;p.fade+=((prisonerLit?1:0)-p.fade)*(1-Math.exp(-dt*.65));p.aura.visible=p.fade>.005;p.glow.material.opacity=.32*p.fade;p.wingMat.opacity=.7*p.fade;rr.lamp.color.setHex(0x91bc76);rr.lamp.distance=2.2;const t=st.time;for(const m of p.moths){const a=t*(.8+.15*Math.sin(m.phase))+m.phase;m.m.position.set(Math.cos(a)*(.25+.09*Math.sin(t+m.phase)),.15*Math.sin(a*1.7),Math.sin(a)*.26);m.m.rotation.y=-a;const f=Math.sin(t*35+m.phase)*.85;m.a.rotation.y=f;m.b.rotation.y=-f;}}
+  if(rr.prisonerAura){const p=rr.prisonerAura;p.fade+=((prisonerLit?1:0)-p.fade)*(1-Math.exp(-dt*.65));p.aura.visible=p.fade>.005;p.glow.material.opacity=.43*p.fade;p.wingMat.opacity=.7*p.fade;rr.lamp.color.setHex(0x91bc76);rr.lamp.distance=2.2;const t=st.time;for(const m of p.moths){const a=t*(.8+.15*Math.sin(m.phase))+m.phase;m.m.position.set(Math.cos(a)*(.25+.09*Math.sin(t+m.phase)),.15*Math.sin(a*1.7),Math.sin(a)*.26);m.m.rotation.y=-a;const f=Math.sin(t*35+m.phase)*.85;m.a.rotation.y=f;m.b.rotation.y=-f;}}
   rr.lamp.intensity+=(target-rr.lamp.intensity)*(1-Math.exp(-dt*1.6));
   rr.lamp.visible=prisonerLit||!cellIds.has(rr.id);
  }
-if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listener,p=camera.position,f=listenerForward;camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}propBreakCooldown=Math.max(0,propBreakCooldown-dt);kickWall=Math.max(0,kickWall-dt);kickLeg.visible=exploring&&kickWall>0;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}syncRoomVisibility();const ratDark=(exploring&&!cleared.has(11)&&(room===11||travel?.j===11))||ratBattle?.stage==='teachBlock';const darkTarget=ratDark?0:1;dungeonAmbient.intensity=ratDark?0:dungeonAmbient.intensity+(.33-dungeonAmbient.intensity)*(1-Math.exp(-dt*5));for(const rr of rooms){if(ratDark)rr.lamp.visible=false;else if(!rr.locked&&!rr.rat&&!rr.npc)rr.lamp.visible=true;}if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
+if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listener,p=camera.position,f=listenerForward;camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}propBreakCooldown=Math.max(0,propBreakCooldown-dt);kickWall=Math.max(0,kickWall-dt);kickLeg.visible=exploring&&kickWall>0;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}syncRoomVisibility();const ratDark=!!ratBattle||(exploring&&!cleared.has(11)&&(room===11||travel?.j===11));
+ const ambientTarget=ratDark?(ratBattle&&ratBattle.stage!=='dark'?.11:0):.33;
+ dungeonAmbient.intensity+=(ambientTarget-dungeonAmbient.intensity)*(1-Math.exp(-dt*8));
+ for(const rr of rooms){if(ratDark)rr.lamp.visible=false;else if(!rr.locked&&!rr.rat&&!rr.npc)rr.lamp.visible=true;}
+ if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
  descending+=dt;
  const cabin=rooms[room];
  dungeon.position.y=Math.min(3,descending*.7);
@@ -847,12 +868,12 @@ if(exploring&&ambientClock<=0){
  ambientClock=2+Math.random()*5;
  dungeonSound(['drip','fire','chain','creak'][Math.floor(Math.random()*4)]);
 }
-lid.rotation.x+=((looted?-1.1:0)-lid.rotation.x)*Math.min(1,dt*8);if(!exploring)return;let r=rooms[room],x=r.x,z=r.z+(r.rat&&cleared.has(room)?-.9:0);if(travel){const m=travel;m.t+=dt;const turn=cl(m.t/.48,0,1);let walk=cl((m.t-.48)/Math.max(.7,Math.hypot(m.to.x-m.from.x,m.to.z-m.from.z)/4),0,1),u=E.sine(walk);heading=m.start+(m.end-m.start)*E.sine(turn);x=m.from.x+(m.to.x-m.from.x)*u;z=m.from.z+(m.to.z-m.from.z)*u;roll=0;pitch=0;if(walk>=1){room=m.j;travel=null;lastMouseX=null;const firstVisit=!visited.has(room);visited.add(room);refreshNav();if(firstVisit&&[3,4,5,6].includes(room)){dungeonSound(room===3?'rat':room===4?'impact':'chain',rooms[room].lamp);}if(rooms[room].rat&&!cleared.has(room)){encounterTurn={rat:true,t:0,start:heading,end:heading};markers.clear();dungeonSound('rat',rooms[room].ratModel);}if(rooms[room].foe&&!cleared.has(room)){encounterTurn={t:0,start:heading,end:heading+Math.atan2(Math.sin(-heading),Math.cos(-heading))};markers.clear();}}}if(exploring){if(encounterTurn){encounterTurn.t+=dt;if(encounterTurn.rat){const rat=rooms[room].ratModel;if(!encounterTurn.glow){const m=new T.SpriteMaterial({map:warningTexture('65,150,255'),transparent:true,opacity:0,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false});const g=new T.Sprite(m);g.scale.set(4.8,.24,1);g.renderOrder=90;g.material.depthTest=false;rat.add(g);g.position.set(0,.06,.32);encounterTurn.glow=g;}encounterTurn.glow.material.opacity=Math.max(0,1-Math.abs(encounterTurn.t-.32)/.22);const u=cl((encounterTurn.t-.55)/.32,0,1);rat.position.set(0,.25+.24*Math.sin(u*Math.PI),3.35+( .89*8/r.depth-3.35)*u);rat.rotation.y=Math.PI;pitchTarget=-.42;x=r.x;z=r.z-.9;if(encounterTurn.t>=.87){const g=encounterTurn.glow;rat.remove(g);g.material.map.dispose();g.material.dispose();encounterTurn=null;beginRat();return;}}else{const model=previews.get(rooms[room]);if(model)previewPose(model,E.sine(cl((encounterTurn.t-.15)/1.25,0,1)));heading=encounterTurn.start+(encounterTurn.end-encounterTurn.start)*E.sine(cl(encounterTurn.t/.55,0,1));if(encounterTurn.t>=1.45){encounterTurn=null;beginEncounter();return;}}}else if(!travel){if(dungeonInputBlocked()){lastMouseX=null;turnTarget=null;pitchTarget=lookPitch;}if(turnTarget!==null){heading+=(turnTarget-heading)*(1-Math.exp(-dt*15));if(Math.abs(turnTarget-heading)<.004){heading=turnTarget;turnTarget=null;}}const edge=innerWidth*.30;let target=0;if(lastMouseX!==null){if(lastMouseX<edge)target=Math.pow(cl(1-lastMouseX/edge,0,1),.65)*lookSpeed;else if(lastMouseX>innerWidth-edge)target=-Math.pow(cl((lastMouseX-innerWidth+edge)/edge,0,1),.65)*lookSpeed;}edgeVelocity=target===0?0:edgeVelocity+(target-edgeVelocity)*(1-Math.exp(-dt*30));heading+=edgeVelocity*dt;}if(lastMouseX!==null&&!travel&&!dungeonInputBlocked()){
+lid.rotation.x+=((looted?-1.1:0)-lid.rotation.x)*Math.min(1,dt*8);if(!exploring)return;let r=rooms[room],x=r.x,z=r.z+(r.rat&&cleared.has(room)?-.9:0);if(travel){const m=travel;m.t+=dt;const turn=cl(m.t/.48,0,1);let walk=cl((m.t-.48)/Math.max(.7,Math.hypot(m.to.x-m.from.x,m.to.z-m.from.z)/4),0,1),u=E.sine(walk);heading=m.start+(m.end-m.start)*E.sine(turn);x=m.from.x+(m.to.x-m.from.x)*u;z=m.from.z+(m.to.z-m.from.z)*u;roll=0;pitch=0;if(walk>=1){room=m.j;travel=null;lastMouseX=null;const firstVisit=!visited.has(room);visited.add(room);refreshNav();if(firstVisit&&[3,4,5,6].includes(room)){dungeonSound(room===3?'rat':room===4?'impact':'chain',rooms[room].lamp);}if(rooms[room].rat&&!cleared.has(room)){beginRat();return;}if(rooms[room].foe&&!cleared.has(room)){encounterTurn={t:0,start:heading,end:heading+Math.atan2(Math.sin(-heading),Math.cos(-heading))};markers.clear();}}}if(exploring){if(encounterTurn){encounterTurn.t+=dt;const model=previews.get(rooms[room]);if(model)previewPose(model,E.sine(cl((encounterTurn.t-.15)/1.25,0,1)));heading=encounterTurn.start+(encounterTurn.end-encounterTurn.start)*E.sine(cl(encounterTurn.t/.55,0,1));if(encounterTurn.t>=1.45){encounterTurn=null;beginEncounter();return;}}else if(!travel){if(dungeonInputBlocked()){lastMouseX=null;turnTarget=null;pitchTarget=lookPitch;}if(turnTarget!==null){heading+=(turnTarget-heading)*(1-Math.exp(-dt*15));if(Math.abs(turnTarget-heading)<.004){heading=turnTarget;turnTarget=null;}}const edge=innerWidth*.30;let target=0;if(lastMouseX!==null){if(lastMouseX<edge)target=Math.pow(cl(1-lastMouseX/edge,0,1),.65)*lookSpeed;else if(lastMouseX>innerWidth-edge)target=-Math.pow(cl((lastMouseX-innerWidth+edge)/edge,0,1),.65)*lookSpeed;}edgeVelocity=target===0?0:edgeVelocity+(target-edgeVelocity)*(1-Math.exp(-dt*30));heading+=edgeVelocity*dt;}if(lastMouseX!==null&&!travel&&!dungeonInputBlocked()){
  const band=innerHeight*.15;
  
  
 }
-lookPitch+=((encounterTurn?.rat?pitchTarget:0)-lookPitch)*(1-Math.exp(-dt*(encounterTurn?.rat?12:3.5)));
+lookPitch+=(0-lookPitch)*(1-Math.exp(-dt*3.5));
 updateRatGlimpse(dt);camera.position.set(x,CFG.eye,z);camera.rotation.set(lookPitch+Math.sin(kickWall/.32*Math.PI)*.035,heading,0,'YXZ');
 $('mapHeading')?.setAttribute('transform',mapHeading());camera.updateMatrixWorld(true);}}
 applyGraphics();

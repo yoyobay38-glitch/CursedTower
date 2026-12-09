@@ -3,200 +3,330 @@
 let ratBattle = null;
 let runXP = 0;
 let guardRaisedAt = -Infinity;
-const ratBlade = new THREE.Vector3();
+const ratBounds = new THREE.Box3();
+const ratBladeOffset = new THREE.Vector3();
+const ratUp = new THREE.Vector3(0,1,0);
+const ratTiming = {rustle:.42, flash:1.30, leap:1.43, slow:.21, gate:.34, impact:.23, recoil:.54, settle:.48, lower:.60};
+const ratSmooth = u => {u=cl(u,0,1);return u*u*(3-2*u);};
+const ratMix = (a,b,u) => a+(b-a)*u;
 
 function beginRat() {
   loadSwing();
   loadBlock();
-  const r = rooms[room];
-  const model = r.ratModel;
-  const config = enemyTypes.rat;
-  const home = model.position.clone();
-  const homeScale = model.scale.clone();
-  const worldScale = model.getWorldScale(new THREE.Vector3());
-  scene.add(model);
-  model.scale.copy(worldScale);
-  model.rotation.y = 0;
-  ratBattle = {model, home, homeScale, worldScale, tail: r.ratTail, config, hp: config.hp,
-    age: 0, stage: 'idle', flash: 0, entryHeading: heading, scare: .30, drift: 0};
-
-  exploring = false;
-  toolsPanel.style.display = 'none';
-  $('bagPanel').style.display = 'none';
-  st.started = true;
-  st.trk = null;
-  st.cur = {...POSE.idle, v: new THREE.Vector3()};
-  view.visible = true;
-  heading = 0;
-  dungeon.rotation.y = Math.PI;
-  dungeon.position.set(r.x, 0, r.z);
-  model.position.set(0,.2,-.89);
+  const cell=rooms[room],model=cell.ratModel;
+  model.updateWorldMatrix(true,false);
+  scene.attach(model);
+  const base=new THREE.Vector3(cell.x,CFG.eye,cell.z-.9);
+  const start=model.position.clone();
+  const yaw=Math.atan2(base.x-start.x,base.z-start.z);
+  const targetYaw=heading+Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading));
+  const entryHeading=heading;
+  const towards=start.clone().sub(base).setY(0).normalize();
+  const side=new THREE.Vector3(-towards.z,0,towards.x);
+  const floor=cell.group.getWorldPosition(new THREE.Vector3()).y;
+  const flare=new THREE.Sprite(new THREE.SpriteMaterial({map:warningTexture('66,155,255'),
+    opacity:0,depthWrite:false,depthTest:false,transparent:true,blending:THREE.AdditiveBlending,toneMapped:false}));
+  flare.scale.set(1.9,.29,1);
+  flare.renderOrder=90;
+  scene.add(flare);
+  const rim=new THREE.PointLight(0xb6c8df,0,2.25,2);
+  scene.add(rim);
+  const vignette=document.createElement('div');
+  vignette.className='rat-dark';
+  document.body.append(vignette);
+  model.rotation.set(0,yaw,0,'YXZ');
+  model.position.y=floor+.26;
+  start.y=model.position.y;
+  model.visible=false;
+  rim.position.copy(start);
+  ratBattle={model,cell,rim,flare,vignette,parts:cell.ratRig,config:enemyTypes.rat,
+    hp:enemyTypes.rat.hp,base,start,towards,side,floor,yaw,targetYaw,entryHeading,entryPitch:lookPitch,
+    stage:'dark',age:0,clock:0,motionClock:0,flight:0,speed:1,draw:0,back:0,pitch:lookPitch,roll:0,
+    homeFov:camera.fov,land:base.clone().addScaledVector(towards,1.44).setY(floor+.25)};
+  exploring=false;
+  guardHeld=guarding=false;
+  st.started=true;
+  st.trk=null;st.buffer=0;st.freeze=0;st.drag=0;st.lunge=0;
+  st.cur={p:POSE.idle.p.clone(),q:POSE.idle.q.clone(),v:new THREE.Vector3()};
+  view.visible=false;
+  toolsPanel.style.display='none';
+  $('bagPanel').style.display='none';
+  $('explore').style.display='none';
+  $('en').style.display='none';
+  $('potion').style.display='none';
   markers.clear();
-  $('explore').style.display = 'none';
-  $('en').style.display = 'block';
-  $('eh').style.width = '100%';
-  camera.position.set(0, CFG.eye, .9);
-  camera.rotation.set(-.42, 0, 0, 'YXZ');
-  $('enemyName').textContent = config.name;
-  document.body.classList.add('in-combat');
-  say(config.name);
-  model.position.set(0,.64,-.78);
-  ratStage('teachBlock');
-  say('Нажми ПКМ, чтобы блокировать удар',Infinity);
+  document.body.classList.add('rat-cinematic');
+  camera.position.copy(base);
+  say('',0);
+  $('msg').style.opacity='0';
 }
 
-function tickRat(dt) {
-  const battle = ratBattle;
-  const {config, model} = battle;
-  if(battle.stage==='teachBlock'||battle.stage==='teachAttack'){
-    battle.drift+=dt;
-    if(battle.stage==='teachBlock'){const t=1-Math.exp(-battle.drift*.65);model.position.set(0,.64+.12*t,-.78+.22*t);model.rotation.x=-.10*t;}
-    else {model.position.y=.2+.012*Math.sin(battle.drift*6);battle.tail.rotation.z=.12*Math.sin(battle.drift*8);}
-    return;
-  }
-  if(battle.stage==='teachImpact'){
-    battle.age+=dt;
-    const t=cl(battle.age/.24,0,1);
-    model.position.lerpVectors(battle.impactStart,new THREE.Vector3(0,.82,-.12),t);
-    if(t>=1){playBlock();blockShake=.19;burst(model.position.clone(),12,ratUp);ratStage('teachRecoil');}
-    return;
-  }
-  if(battle.stage==='teachRecoil'){
-    battle.age+=dt;
-    const t=E.outSine(cl(battle.age/.48,0,1));
-    model.position.set(0,.82-.62*t,-.12-.77*t);model.rotation.x=-.1*(1-t);
-    if(battle.age>=.48){guardHeld=guarding=false;guardMove(POSE.idle);ratStage('teachAttack');say('Нажми ЛКМ, чтобы атаковать',Infinity);}
-    return;
-  }
-  if(battle.stage==='teachStrike'){
-    const k=battle.teachTrack;
-    if(k.t>=k.segs[1].t1||st.trk!==k){
-      battle.deathStart=model.position.clone();battle.hp=0;$('eh').style.width='0%';dungeonSound('impact');burst(model.position.clone(),8,ratUp);ratStage('dead');
-    }
-    return;
-  }
-  battle.age += dt;
-  battle.flash = Math.max(0, battle.flash - dt * 5);
-  const u = battle.age;
-  const phase = battle.stage;
-
-  let z = -.89;
-  let y = .2 + Math.sin(u * 7) * .014;
-  let roll = 0;
-  let x = Math.sin(u * 3) * .082;
-  if (phase === 'windup') {
-    y -= .06 * cl(u / config.windup, 0, 1);
-    z -= .11 * cl(u / config.windup, 0, 1);
-    x = 0;
-  } else if (phase === 'leap') {
-    const t = cl(u / config.leap, 0, 1);
-    y += .72 * Math.sin(Math.PI * t);
-    z = -1 + 1.25 * t;
-    x = 0;
-  } else if (phase === 'recover') {
-    z += 1.14 * (1 - E.outSine(cl(u / .55, 0, 1)));
-  } else if (phase === 'stunned') {
-    z += .3;
-    roll = Math.sin(u * 24) * .21;
-  } else if (phase === 'dead') {
-    y = .2-.06*E.out3(cl(u/.48,0,1));
-    if(battle.deathStart)z=battle.deathStart.z;
-    roll = E.out3(cl(u / .48, 0, 1)) * 1.46;
-    x = 0;
-  }
-  model.position.set(x, y, z);
-  model.rotation.z = roll + battle.flash * .17;
-  model.scale.y = battle.worldScale.y * (1 + (phase === 'dead' ? 0 : .055 * Math.sin(u * 8)));
-  battle.tail.rotation.z = phase === 'dead' ? 0 : Math.sin(u * 13) * .32;
-
-  if (phase === 'idle' && u >= .75 || phase === 'recover' && u >= config.recovery ||
-      phase === 'stunned' && u >= .68) {
-    ratStage('windup');
-    dungeonSound('rat');
-  } else if (phase === 'windup' && u >= config.windup) {
-    ratStage('leap');
-  } else if (phase === 'leap' && u >= config.leap) {
-    if (guarding && st.stam >= 10) {
-      st.stam -= 10;
-      st.stamT = .55;
-      const parry = st.time - guardRaisedAt <= .24;
-      playBlock();
-      say(parry ? 'ПАРИРОВАНИЕ' : 'БЛОК', .75);
-      ratStage(parry ? 'stunned' : 'recover');
-    } else {
-      const [min, max] = config.damage;
-      damagePlayer(min + Math.floor(Math.random() * (max - min + 1)));
-      ratStage('recover');
-    }
-  } else if (phase === 'dead' && u >= .72) {
-    // Keep the fallen pose in an unscaled coordinate system inside the room.
-    const parent = rooms[room].group;
-    const corpse = new THREE.Group();
-    parent.add(corpse);
-    corpse.position.copy(battle.home);
-    corpse.position.y = .14;
-    const deathWorld=model.getWorldPosition(new THREE.Vector3());
-    corpse.position.copy(parent.worldToLocal(deathWorld));
-    const parentScale = parent.getWorldScale(new THREE.Vector3());
-    corpse.scale.set(1/parentScale.x,1/parentScale.y,1/parentScale.z);
-    corpse.add(model);
-    model.position.set(0,0,0);
-    model.scale.copy(battle.worldScale);
-    model.rotation.set(0,0,1.46);
-    heading = battle.entryHeading;
-    turnTarget = null; edgeVelocity = 0;
-    cleared.add(room);
-    runXP += config.xp;
-    ratBattle = null;
-    st.trk = null;
-    st.buffer = 0;
-    guarding = guardHeld = false;
-    lookPitch = -.42; pitchTarget = 0;
-    enterDungeon();
-    say('Крыса повержена. Опыт +' + config.xp, 2);
-  }
+function ratStage(stage){
+  ratBattle.stage=stage;
+  ratBattle.age=0;
+  document.body.classList.toggle('rat-block-prompt',stage==='teachBlock');
 }
 
-function ratStage(stage) {
-  ratBattle.stage = stage;
-  ratBattle.drift=0;
-  ratBattle.age = 0;
-}
+function ratTutorialSlow(){return ratBattle?.speed??1;}
 
-function tryHitRat() {
-  const strike = st.trk;
-  const battle = ratBattle;
-  if (!st.started || !strike || strike.rec || strike.hit ||
-      strike.t < strike.hA || strike.t > strike.hB || battle.stage === 'dead') return;
-  for (let q = .34; q <= 1.01; q += .11) {
-    ratBlade.set(0, 0, S.hilt + S.blade * q);
-    sword.localToWorld(ratBlade);
-    const p = battle.model.position;
-    if (Math.abs(ratBlade.x - p.x) > .49 || Math.abs(ratBlade.z - p.z) > .62 ||
-        ratBlade.y < p.y - .24 || ratBlade.y > p.y + .58) continue;
-    strike.hit = true;
-    battle.hp = Math.max(0, battle.hp - CFG.slash.damage);
-    battle.flash = 1;
-    st.freeze = .045;
-    $('eh').style.width = (100 * battle.hp / battle.config.hp) + '%';
-    burst(ratBlade, 8, ratUp);
-    dungeonSound('impact');
-    if (!battle.hp) ratStage('dead');
-    else if (battle.stage === 'leap' || battle.stage === 'windup') ratStage('stunned');
-    return;
-  }
-}
-
-const ratUp = new THREE.Vector3(0, 1, 0);
-
-function ratTutorialSlow(){return ratBattle&&['teachBlock','teachAttack'].includes(ratBattle.stage);}
 function ratTutorialGuard(){
- if(!ratBattle||!ratBattle.stage.startsWith('teach'))return false;
- if(ratBattle.stage==='teachBlock'){guarding=true;guardHeld=true;guardMove(guardPose);ratBattle.impactStart=ratBattle.model.position.clone();ratStage('teachImpact');say('БЛОК',.7);}
- return true;
+  if(!ratBattle)return false;
+  if(ratBattle.stage==='teachBlock'){
+    guarding=guardHeld=true;
+    guardMove(guardPose);
+    ratBattle.from=ratBattle.model.position.clone();
+    ratStage('teachImpact');
+    say('',0);
+  }else if(ratBattle.stage!=='teachImpact')guardHeld=false;
+  return true;
 }
+
 function ratTutorialAttack(){
- if(!ratBattle||!ratBattle.stage.startsWith('teach'))return false;
- if(ratBattle.stage==='teachAttack'){guarding=guardHeld=false;startAttack(false);if(st.trk){st.trk.hit=true;ratBattle.teachTrack=st.trk;ratStage('teachStrike');say('УДАР',.6);}}
- return true;
+  if(!ratBattle)return false;
+  if(ratBattle.stage==='teachAttack'){
+    guarding=guardHeld=false;
+    startAttack(false);
+    if(st.trk){
+      ratBattle.teachTrack=st.trk;
+      ratStage('teachStrike');
+      say('',0);
+    }
+  }
+  return true;
+}
+
+function ratNose(battle){
+  battle.model.updateWorldMatrix(true,false);
+  return battle.model.localToWorld(new THREE.Vector3(0,.018,.405));
+}
+function poseRat(battle,crouch,spread,mouth,tail,front=0){
+  const {legs,jaw,tailLinks,head}=battle.parts;
+  for(const leg of legs){
+    leg.pivot.rotation.x=leg.front?(-.64*spread+.35*crouch+front):(.82*spread-.74*crouch);
+    leg.pivot.rotation.z=leg.side*(.08+.22*spread);
+    leg.foot.rotation.x=leg.front?.42*spread:-.43*spread;
+  }
+  if(jaw)jaw.rotation.x=mouth*.58;
+  if(head)head.rotation.x=-.11*spread+.15*crouch;
+  for(let i=0;i<tailLinks.length;i++){
+    const link=tailLinks[i];
+    link.rotation.y=tail*Math.sin(i*.66+battle.motionClock*8)*(.12+i*.025);
+    link.rotation.x=-spread*(.07+i*.015)+front*.12;
+  }
+}
+function ratFloor(battle,minimum=0){
+  battle.model.updateWorldMatrix(true,true);
+  const bottom=ratBounds.setFromObject(battle.model).min.y;
+  if(bottom<battle.floor+minimum)battle.model.position.y+=battle.floor+minimum-bottom;
+}
+
+function tickRat(realDt){
+  const b=ratBattle,{model}=b;
+  const t=b.age+=realDt;
+  b.clock+=realDt;
+  b.motionClock+=realDt*b.speed;
+  switch(b.stage){
+    case 'dark': {
+      if(!b.rustle&&t>=ratTiming.rustle){b.rustle=true;dungeonSound('rustle',model);}
+      const hold=ratSmooth((t-.97)/.46);
+      poseRat(b,hold,0,0,.20);
+      model.position.copy(b.start).addScaledVector(b.towards,-.13*hold);
+      model.position.y-=.095*hold;
+      const flash=t-ratTiming.flash;
+      model.updateWorldMatrix(true,false);
+      if(flash>=0){
+        b.flare.position.copy(model.localToWorld(new THREE.Vector3(0,.06,.31)));
+        b.flare.material.opacity=Math.min(1,flash/.009)*Math.exp(-Math.max(0,flash-.024)/.058);
+      }
+      if(t>=ratTiming.leap){
+        model.visible=true;
+        b.flare.material.opacity=0;
+        b.launch=model.position.clone();
+        b.approach=b.base.clone().addScaledVector(b.towards,.97).setY(b.floor+.90);
+        ratStage('flight');
+        dungeonSound('rat',model);
+      }
+      break;
+    }
+    case 'flight': {
+      const slow=ratSmooth((t-ratTiming.slow)/.17);
+      b.speed=ratMix(1,.16,slow);
+      b.flight=Math.min(ratTiming.gate,b.flight+realDt*b.speed);
+      const u=b.flight/ratTiming.gate;
+      model.position.lerpVectors(b.launch,b.approach,u*u*(2.7-1.7*u));
+      model.position.y+=.68*Math.sin(Math.PI*u*.83);
+      model.rotation.x=-.26*Math.sin(Math.PI*u)+.13*u;
+      poseRat(b,1-ratSmooth(u/.35),Math.sin(Math.PI*.73*u),ratSmooth(u/.72),.8);
+      if(u>=1){
+        b.hold=model.position.clone();
+        ratStage('teachBlock');
+        say('ПКМ — Блокировать удар',Infinity);
+      }
+      break;
+    }
+    case 'teachBlock': {
+      b.speed+=(.16-b.speed)*(1-Math.exp(-realDt*16));
+      model.position.copy(b.hold);
+      poseRat(b,0,.72,.73,.25,Math.sin(t*2)*.06);
+      break;
+    }
+    case 'teachImpact': {
+      b.speed=ratMix(.16,1,ratSmooth(t/.16));
+      const end=ratGuardPoint();
+      const nose=ratNose(b).sub(model.position);
+      end.sub(nose);
+      const k=st.trk;
+      const u=cl(t/ratTiming.impact,0,1);
+      model.position.lerpVectors(b.from,end,u*u);
+      poseRat(b,0,.72,1,.6);
+      if(u>=1&&(!k||!k.guard||k.t>=.155))b.blockContact=true;
+      break;
+    }
+    case 'recoil': {
+      const u=cl((t-.042)/ratTiming.recoil,0,1);
+      model.position.lerpVectors(b.from,b.land,1-(1-u)**2);
+      model.position.addScaledVector(b.side,.16*Math.sin(Math.PI*u));
+      model.position.y+=.24*Math.sin(Math.PI*u);
+      model.rotation.x=.36*Math.sin(Math.PI*u);
+      model.rotation.z=.70*Math.sin(Math.PI*u);
+      poseRat(b,0,.5*(1-u),.5*(1-u),1);
+      ratFloor(b);
+      b.speed=ratMix(1,.18,ratSmooth((u-.62)/.38));
+      if(u>=1){
+        ratStage('teachAttack');
+        guarding=guardHeld=false;
+        guardMove(POSE.idle);
+        say('ЛКМ — Атаковать',Infinity);
+      }
+      break;
+    }
+    case 'teachAttack':
+      b.speed+=(.18-b.speed)*(1-Math.exp(-realDt*18));
+      model.rotation.set(.02,b.yaw,.025*Math.sin(t*4),'YXZ');
+      poseRat(b,.10,0,.12,.20);
+      break;
+    case 'teachStrike':
+      b.speed=ratMix(.18,1,ratSmooth(t/.10));
+      break;
+    case 'dead': {
+      const u=cl(t/ratTiming.settle,0,1),fall=1-(1-u)**2.3;
+      model.position.copy(b.from).addScaledVector(b.side,(b.deathSide??.12)*fall).addScaledVector(b.towards,.14*fall);
+      model.rotation.set(.20*fall,b.yaw-.35*fall,-1.42*fall,'YXZ');
+      poseRat(b,0,.13*(1-fall),.25*(1-fall),.5*(1-fall));
+      model.position.y=b.floor+.16;
+      ratFloor(b);
+      if(u>=1){guardMove(POSE.idle);ratStage('lower');}
+      break;
+    }
+    case 'lower':
+      if(t>=ratTiming.lower)b.complete=true;
+      break;
+  }
+}
+
+function ratGuardPoint(){
+  // Use the section of the guarded blade closest to the centre of the player's view.
+  let best=null,score=Infinity;
+  for(let fraction=.03;fraction<=.65;fraction+=.06){
+    const point=guardPose.p.clone().add(ratBladeOffset.set(0,0,S.hilt+S.blade*fraction).applyQuaternion(guardPose.q));
+    const world=view.localToWorld(point);
+    const projected=world.clone().project(camera);
+    const error=Math.hypot(projected.x+.12,projected.y-.10);
+    if(error<score){score=error;best=world;}
+  }
+  return best;
+}
+
+function drawRatCamera(realDt){
+  const b=ratBattle;
+  const launchAge=b.clock-ratTiming.leap;
+  const fright=launchAge>0?(1-Math.exp(-launchAge*22))*Math.exp(-launchAge*1.65):0;
+  const aimed=ratSmooth((b.clock-.55)/.85);
+  const lower=b.stage==='lower'?ratSmooth(b.age/ratTiming.lower):0;
+  const follow=['recoil','teachAttack','teachStrike','dead','lower'].includes(b.stage);
+  const targetPitch=follow?-.56:-.38;
+  const impulse=b.impactClock===undefined?0:Math.max(0,b.clock-b.impactClock);
+  const jolted=b.impactClock===undefined?0:Math.sin(Math.PI*cl(impulse/.25,0,1))*Math.exp(-impulse*5);
+  b.pitch+=(ratMix(b.entryPitch,targetPitch,aimed)-b.pitch)*(1-Math.exp(-realDt*9));
+  if(b.stage==='teachStrike')b.counterLean=.28*ratSmooth(b.age/.42);
+  else if(b.stage==='teachAttack')b.counterLean=0;
+  const lean=(b.counterLean||0)*(1-lower);
+  camera.position.copy(b.base).addScaledVector(b.towards,lean-(.29*fright+.105*jolted)*(1-lower));
+  camera.position.y-=.07*fright*(1-lower)+.023*jolted;
+  camera.rotation.set(ratMix(b.pitch+.085*fright+.03*jolted,b.entryPitch,lower),
+    ratMix(b.entryHeading,b.targetYaw,aimed),(-.062*fright+.020*jolted)*(1-lower),'YXZ');
+  const fov=b.homeFov+(3.2*fright+1.8*jolted)*(1-lower);
+  if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;camera.updateProjectionMatrix();}
+  const reveal=ratSmooth((launchAge+.014)/.29);
+  const draw=ratSmooth((launchAge-.045)/.39)*(1-lower);
+  view.visible=draw>.01;
+  view.position.set(.38*(1-draw),-1.19*(1-draw),-.06*(1-draw)+.08*jolted);
+  view.rotation.set(-.24*(1-draw),.18*(1-draw),-.62*(1-draw)+.09*jolted);
+  b.rim.position.copy(b.model.position).addScaledVector(b.towards,-.56);
+  b.rim.position.y+=.81;
+  b.rim.intensity=1.62*reveal*(1-lower);
+  b.vignette.style.opacity=String(ratMix(.76,.10,reveal)*(1-lower)*(1-.8*b.flare.material.opacity));
+  if(audioMix){
+    audioMix.ambient.gain.setTargetAtTime(preferences.ambient*ratMix(.32,1,b.speed),hitAudio.currentTime,.06);
+  }
+}
+
+function tryHitRat(){
+  const b=ratBattle;
+  if(!b)return;
+  if(b.blockContact){
+    b.blockContact=false;
+    b.speed=1;b.impactClock=b.clock;
+    b.from=b.model.position.clone();
+    playBlock();
+    burst(ratNose(b),12,ratUp);
+    st.freeze=.045;
+    ratStage('recoil');
+  }else if(b.stage==='teachStrike'){
+    const k=b.teachTrack;
+    if(k.t<k.hA)return;
+    if(k.t>k.hB&&st.trk!==k){ratStage('teachAttack');say('ЛКМ — Атаковать',Infinity);return;}
+    const a=sword.localToWorld(new THREE.Vector3(0,0,S.hilt+.10));
+    const z=sword.localToWorld(new THREE.Vector3(0,0,S.hilt+S.blade));
+    const center=b.model.position.clone().add(new THREE.Vector3(0,.15,0));
+    const contact=new THREE.Line3(a,z).closestPointToPoint(center,true,new THREE.Vector3());
+    if(contact.distanceTo(center)>.28||k.t>k.hB+.025)return;
+    b.from=b.model.position.clone();
+    b.deathSide=cl(-st.cur.v.x*.19,-.33,.33);
+    b.hp=0;
+    burst(contact,9,ratUp);
+    dungeonSound('impact',b.model);
+    st.freeze=.045;
+    ratStage('dead');
+  }
+}
+
+function endRat(){
+  const b=ratBattle;
+  const parent=b.cell.group;
+  const mount=new THREE.Group();
+  const parentScale=parent.getWorldScale(new THREE.Vector3());
+  mount.scale.set(1/parentScale.x,1/parentScale.y,1/parentScale.z);
+  parent.add(mount);
+  mount.attach(b.model);
+  ratFloor(b);
+  scene.remove(b.rim,b.flare);
+  b.flare.material.map.dispose();
+  b.flare.material.dispose();
+  b.vignette.remove();
+  camera.fov=b.homeFov;
+  camera.updateProjectionMatrix();
+  camera.position.copy(b.base);
+  heading=b.targetYaw;
+  turnTarget=null;edgeVelocity=0;
+  lookPitch=pitchTarget=b.entryPitch;
+  cleared.add(room);
+  runXP+=b.config.xp;
+  ratBattle=null;
+  st.trk=null;st.buffer=0;st.freeze=0;
+  guarding=guardHeld=false;
+  document.body.classList.remove('rat-cinematic','rat-block-prompt');
+  syncAudioMix();
+  enterDungeon();
+  say('Крыса повержена. Опыт +'+b.config.xp,2);
 }
