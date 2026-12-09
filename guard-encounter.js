@@ -357,7 +357,7 @@ const guardStaggerDuration=1.03;
 function startGuardLesson(){
   if(!rooms[room].foe)return;
   heavyEnemy=false;guardRaisedAt=-Infinity;
-  guardStagger=0;guardLesson={attempts:0,prompt:false};
+  guardStagger=0;guardLesson=null;
 }
 function resetGuardLesson(){
   guardLesson=null;guardStagger=0;
@@ -392,7 +392,7 @@ function resolveGuardStrike(){
       playGuardSound('parry');
       burst(impact,34,new THREE.Vector3(0,1,0));
       if(!guardHeld)releaseGuard(true);
-      say('ПАРИРОВАНИЕ · Контратакуй!',1.25);
+      say('ПАРИРОВАНИЕ',1.25);
       guardLesson=null;
     }else{
       playBlock();burst(impact,22,new THREE.Vector3(0,1,0));
