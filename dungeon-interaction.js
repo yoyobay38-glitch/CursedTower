@@ -60,7 +60,7 @@ function queryDungeon(x, y) {
     if (!gatePassable(door)) targetActions.set(door.gate, {action: () => openGate(door), label: 'Решётка'});
   }
   queryHits.length = 0;
-  ray.intersectObjects(queryObjects, true, queryHits);
+  queryHits.push(...ray.intersectObjects(queryObjects, true));
   let marker = null;
   let hit = null;
   for (const candidate of queryHits) {
