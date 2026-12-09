@@ -978,58 +978,115 @@ for(let k=0;k<22;k++){const x=64+Math.sin(k*2.4)*38,y=64+Math.cos(k*3.1)*35;cons
 const mistTexture=new T.CanvasTexture(mistCanvas);
 const mistMat=new T.MeshBasicMaterial({map:mistTexture,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
 for(const rr of rooms){if(!corridorSections.has(rr.id))continue;rr.mist=[];for(let k=0;k<2;k++){const m=new T.Mesh(new T.PlaneGeometry(7.7,7.5),mistMat);m.rotation.x=-Math.PI/2;m.position.y=.12+k*.17;rr.group.add(m);rr.mist.push(m);}}
-// A nailed wooden barricade seals the passage to the dead guard's room.
+// Gothic pointed stone passage with a nailed wooden door and fallen planks.
 let collapseOpen=false;
 const collapseRoom=rooms[6],collapsePlane=passageBetween(collapseRoom,rooms[15]).plane;
 const collapse=new T.Group();collapseRoom.group.add(collapse);
 collapse.position.set(0,0,(collapsePlane-collapseRoom.z)/(collapseRoom.depth/8));
 collapse.scale.set(8/collapseRoom.width,1,8/collapseRoom.depth);
 
-const doorWood=wood.clone();doorWood.color.setHex(0x59402b);doorWood.roughness=.96;
-const doorWoodDark=wood.clone();doorWoodDark.color.setHex(0x352519);doorWoodDark.roughness=.98;
-const doorWoodLight=wood.clone();doorWoodLight.color.setHex(0x795638);doorWoodLight.roughness=.94;
+const doorWood=wood.clone();doorWood.color.setHex(0x59402b);doorWood.roughness=.97;
+const doorWoodDark=wood.clone();doorWoodDark.color.setHex(0x352519);doorWoodDark.roughness=.99;
+const doorWoodLight=wood.clone();doorWoodLight.color.setHex(0x795638);doorWoodLight.roughness=.96;
 const doorIron=iron.clone();doorIron.color.setHex(0x4c4941);
 const doorFrame=new T.Group();collapse.add(doorFrame);
-block(doorFrame,-1.43,1.18,.02,.19,2.42,.24,edgeMat);
-block(doorFrame,1.43,1.18,.02,.19,2.42,.24,edgeMat);
-block(doorFrame,0,2.38,.02,3.05,.20,.25,edgeMat);
-for(const x of [-1.43,1.43]){
- block(doorFrame,x,1.18,.17,.23,2.38,.12,doorWoodDark);
- for(const y of [.22,.65,1.08,1.51,1.94])part(new T.SphereGeometry(.035,7,6),doorIron,x,y,.245,doorFrame);
+
+// A single masonry ring creates a real pointed Gothic arch silhouette around the opening.
+const archShape=new T.Shape();
+archShape.moveTo(-1.82,0);
+archShape.lineTo(-1.82,2.02);
+archShape.quadraticCurveTo(-1.82,2.88,0,3.48);
+archShape.quadraticCurveTo(1.82,2.88,1.82,2.02);
+archShape.lineTo(1.82,0);
+archShape.closePath();
+const archHole=new T.Path();
+archHole.moveTo(-1.43,0);
+archHole.lineTo(-1.43,2.02);
+archHole.quadraticCurveTo(-1.43,2.66,0,3.16);
+archHole.quadraticCurveTo(1.43,2.66,1.43,2.02);
+archHole.lineTo(1.43,0);
+archHole.closePath();
+archShape.holes.push(archHole);
+const archGeo=new T.ExtrudeGeometry(archShape,{depth:.30,bevelEnabled:false,curveSegments:12});
+part(archGeo,wallMat,0,0,-.17,doorFrame);
+
+// Heavy jamb stones and a slightly projecting impost at the spring of the arch.
+for(const x of [-1.62,1.62]){
+ block(doorFrame,x,1.00,.015,.34,2.02,.38,edgeMat);
+ for(let y=.22;y<1.95;y+=.42)block(doorFrame,x, y,.22,.37,.035,.045,wallMat);
+ block(doorFrame,x,2.04,.18,.52,.16,.48,edgeMat);
 }
-const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.18,.16);
+// Individual voussoirs give the pointed arch visible stone joints and depth.
+for(const side of [-1,1])for(let i=0;i<8;i++){
+ const t=(i+.5)/8,u=1-t;
+ const p0x=side*1.62,p0y=2.05,p1x=side*1.62,p1y=2.91,p2x=0,p2y=3.39;
+ const x=u*u*p0x+2*u*t*p1x+t*t*p2x;
+ const y=u*u*p0y+2*u*t*p1y+t*t*p2y;
+ const dx=2*u*(p1x-p0x)+2*t*(p2x-p1x);
+ const dy=2*u*(p1y-p0y)+2*t*(p2y-p1y);
+ const stone=block(doorFrame,x,y,.245,.39,.22,.22,i%3?wallMat:edgeMat);
+ stone.rotation.z=Math.atan2(dy,dx);
+}
+// A few chipped blocks and dark recesses break the clean outline of the masonry.
+for(let i=0;i<7;i++){
+ const x=(i%2?1:-1)*(1.78+(i%3)*.10);
+ const y=.32+Math.floor(i/2)*.48;
+ const chip=block(doorFrame,x,y,.19,.16,.13,.20,i%2?wallMat:edgeMat);
+ chip.rotation.z=(i%2?1:-1)*.12;
+}
+
+const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.16,.19);
 const doorBoards=[];
 const boardMats=[doorWood,doorWoodDark,doorWoodLight,doorWood,doorWoodDark,doorWoodLight,doorWood,doorWoodDark];
 for(let i=0;i<8;i++){
  const x=-1.26+i*.36;
- const board=block(barricadeDoor,x,0,0,.345,2.28,.13,boardMats[i]);
+ const board=block(barricadeDoor,x,0,0,.345,2.24,.13,boardMats[i]);
  board.rotation.z=(i%3-1)*.008;
  doorBoards.push(board);
- // Dark seams and worn nail heads make the separate boards readable at a distance.
- for(const y of [-.94,.94])part(new T.SphereGeometry(.027,7,6),doorIron,x,y,.079,barricadeDoor);
+ for(const y of [-.93,.93])part(new T.SphereGeometry(.027,7,6),doorIron,x,y,.079,barricadeDoor);
 }
-// Heavy cross-braces nailed across the planks, including the characteristic diagonal X.
-const braceLower=block(barricadeDoor,0,-.67,.105,2.78,.17,.12,doorWoodDark);
-braceLower.rotation.z=-.48;
-const braceUpper=block(barricadeDoor,0,.66,.105,2.78,.17,.12,doorWoodLight);
-braceUpper.rotation.z=.48;
-for(const y of [-.79,.79]){
- const strap=block(barricadeDoor,0,y,.19,2.72,.075,.045,doorIron);
- for(let i=0;i<9;i++)part(new T.SphereGeometry(.027,7,6),doorWoodLight,-1.18+i*.295,y,.218,barricadeDoor);
+// Rough, overlapping cross-braces like the hand-built barricade in the reference.
+const braceA=block(barricadeDoor,-.02,-.02,.13,2.98,.20,.16,doorWoodDark);
+braceA.rotation.z=.72;
+const braceB=block(barricadeDoor,.02,-.02,.15,2.88,.18,.17,doorWoodLight);
+braceB.rotation.z=-.66;
+const braceC=block(barricadeDoor,-.04,.66,.14,2.55,.14,.13,doorWoodDark);
+braceC.rotation.z=.20;
+for(const x of [-1.10,-.38,.38,1.10]){
+ for(const y of [-.68,.68])part(new T.SphereGeometry(.035,7,6),doorIron,x,y,.245,barricadeDoor);
 }
-for(const x of [-1.18,1.18]){
- const hinge=block(barricadeDoor,x,0,.20,.10,.46,.07,doorIron);
- for(const y of [-.15,.15])part(new T.SphereGeometry(.035,7,6),doorWoodLight,x,y,.245,barricadeDoor);
+// A few black iron nail straps, deliberately irregular and battered.
+for(const y of [-.82,.82]){
+ const strap=block(barricadeDoor,0,y,.205,2.70,.065,.045,doorIron);
+ strap.rotation.z=y>0?.015:-.025;
+ for(let i=0;i<9;i++)part(new T.SphereGeometry(.025,7,6),doorWoodLight,-1.18+i*.295,y,.238,barricadeDoor);
 }
-const doorDebris=[];
-for(let i=0;i<7;i++){
- const plank=block(collapse,-1.35+(i%4)*.83,.07,.45+Math.floor(i/4)*.25,.62+(i%3)*.12,.075,.13,i%2?doorWood:doorWoodDark);
- plank.rotation.set(.02*i,.12*i,(i%2?-.12:.12));
- doorDebris.push(plank);
+
+// Broken boards are already scattered around the threshold before the player touches the door.
+const floorPlanks=[];
+const loosePlank=(x,z,w,d,angle,mat,thickness=.085)=>{
+ const p=block(collapse,x,.055,z,w,thickness,d,mat);
+ p.rotation.set((Math.random()-.5)*.045,(Math.random()-.5)*.30,angle);
+ floorPlanks.push(p);return p;
+};
+loosePlank(-1.32,.56,1.34,.16,-.68,doorWoodDark);
+loosePlank(-.76,.86,.92,.13,.24,doorWoodLight);
+loosePlank(.25,.62,1.52,.17,-.28,doorWoodDark);
+loosePlank(1.20,.50,1.12,.15,.78,doorWood);
+loosePlank(-1.48,1.04,.72,.12,.98,doorWoodLight);
+loosePlank(.65,1.10,.88,.14,-.94,doorWoodDark);
+loosePlank(-.18,.36,.66,.12,.12,doorWood);
+loosePlank(1.50,.95,.58,.13,-.22,doorWoodLight);
+loosePlank(-1.05,1.28,.48,.11,.44,doorWoodDark);
+// Splintered ends and small chips around the fallen timber.
+for(let i=0;i<16;i++){
+ const x=-1.65+(i%6)*.62,z=.36+Math.floor(i/6)*.31;
+ const shard=block(collapse,x,.045,z,.12+(i%3)*.055,.055,.07,i%2?doorWoodLight:doorWoodDark);
+ shard.rotation.set(.08*i,.37*i,(i%2?-.4:.35));
 }
 const stoneDebris=new T.DodecahedronGeometry(1,0);
-for(let i=0;i<9;i++){
- const x=-1.52+(i%5)*.72,z=.48+Math.floor(i/5)*.34;
+for(let i=0;i<13;i++){
+ const x=-1.68+(i%6)*.66,z=.38+Math.floor(i/6)*.38;
  const o=part(stoneDebris,i%3?wallMat:edgeMat,x,.035,z,collapse);
  o.scale.set(.08+.045*(i%3),.045+.025*(i%2),.08+.035*((i+1)%3));
  o.rotation.set(i*.3,i*1.1,i*.23);
@@ -1040,7 +1097,7 @@ interactables.push(barricadeTarget={obj:barricadeDoor,room:6,label:'Вылома
  propBreakCooldown=.42;doorHits++;
  const impact=barricadeDoor.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.12,.22));
  dungeonSound('impact',barricadeDoor);
- burst(impact,doorHits>=3?30:14,new T.Vector3(0,.18,1));
+ burst(impact,doorHits>=3?34:16,new T.Vector3(0,.18,1));
  if(doorHits<3){
   const loosen=doorHits===1?.018:.052;
   doorBoards.forEach((board,i)=>{board.rotation.z+=(i%2?1:-1)*loosen*(1+(i%3)*.16);});
@@ -1055,7 +1112,7 @@ interactables.push(barricadeTarget={obj:barricadeDoor,room:6,label:'Вылома
   rubble.push({o,v:new T.Vector3((Math.random()-.5)*2.8,.9+Math.random()*1.8,1.0+Math.random()*2.2)});
  }
  barricadeDoor.visible=false;
- burst(impact,42,new T.Vector3(0,.35,1));
+ burst(impact,46,new T.Vector3(0,.35,1));
  dungeonSound('creak',doorFrame);
  say('Дверь выломана. Путь к мёртвому стражу открыт',2.6);
  refreshNav();
