@@ -1047,13 +1047,15 @@ for(let i=0;i<11;i++){
  o.scale.set(.08+.045*(i%3),.045+.025*(i%2),.08+.035*((i+1)%3));
  o.rotation.set(i*.3,i*1.1,i*.23);
 }
-interactables.push({obj:cabinet,room:6,label:'Пролезть под шкафом',action:()=>{
+interactables.push({obj:cabinet,room:6,label:'Отодвинуть шкаф',action:()=>{
  if(collapseOpen||propBreakCooldown>0)return;
  propBreakCooldown=.55;dungeonSound('impact',cabinet);
+ // Move the entire cabinet clear of the doorway; do not send the camera through its shelves.
  collapseOpen=true;
- cabinet.position.x+=.10;cabinet.rotation.z-=.035;
- leftDoor.rotation.y=-.92;rightDoor.rotation.y=1.08;
- say('Шкаф сдвинулся. Можно пролезть под ним',2.2);
+ cabinet.position.set(2.85,.98,.88);
+ cabinet.rotation.set(.02,.02,.22);
+ leftDoor.rotation.y=-1.12;rightDoor.rotation.y=1.18;
+ say('Шкаф отодвинут. Проход свободен',2.2);
  refreshNav();
 }});
 const dynamicRoots=new Set([chestGroup,...interactables.map(it=>it.obj)]);
@@ -1135,7 +1137,7 @@ function toggleBag(){const p=$('bagPanel');p.style.display=p.style.display==='no
   lastMouseX=null;
  }});
 function enterDungeon(){view.position.set(0,0,0);view.rotation.set(0,0,0);toolsPanel.style.display='flex';lastMouseX=null;exploring=true;document.body.classList.remove('in-combat');st.started=false;enemy.root.visible=false;view.visible=false;oldArena.forEach(o=>o.visible=false);dungeon.rotation.y=0;dungeon.position.set(0,0,0);dungeon.visible=true;$('en').style.display='none';$('explore').style.display='block';$('potion').style.display='block';visited.add(room);updatePotion();refreshNav();}
-function openGate(d){if(d.open)return;if(d.i===16&&room===15&&!cleared.has(15)){beginGuardAwakening('door');return;}if(rooms[d.i].locked){say('Замок заперт. Нужна отмычка',2);return;}if(d.i===1&&!corridorKey){say('Нужен ключ',2);return;}d.open=true;d.lock.visible=false;dungeonSound('creak',d.gate);}function goRoom(j){if(travel||!exploring)return;if(!rooms[room].links.includes(j)||ratBattle||guardAwakening||descending)return;if(room===6&&j===15&&!collapseOpen){say('Сначала освободи проход под шкафом',1.5);return;}if(room===15&&j===16&&!cleared.has(room)){beginGuardAwakening('door');return;}const door=gates.find(d=>!gatePassable(d)&&(d.i===room&&d.j===j||d.j===room&&d.i===j));if(door){say('Сначала открой дверь',1.5);return;}if(rooms[j].locked){say('Замок заперт. Нужна отмычка',2);return;}if(j===1&&room===0&&!corridorKey){say('Нужен ключ от коридора',2);return;}lastMouseX=null;turnTarget=null;pitchTarget=0;const a=rooms[room].rat&&cleared.has(room)?{...rooms[room],z:rooms[room].z-.9}:rooms[room],b=rooms[j];const destination=b.rat&&!cleared.has(j)?{...b,z:b.z-.9}:b;travel={j,t:0,crawl:(room===6&&j===15)||(room===15&&j===6),from:a,to:destination,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
+function openGate(d){if(d.open)return;if(d.i===16&&room===15&&!cleared.has(15)){beginGuardAwakening('door');return;}if(rooms[d.i].locked){say('Замок заперт. Нужна отмычка',2);return;}if(d.i===1&&!corridorKey){say('Нужен ключ',2);return;}d.open=true;d.lock.visible=false;dungeonSound('creak',d.gate);}function goRoom(j){if(travel||!exploring)return;if(!rooms[room].links.includes(j)||ratBattle||guardAwakening||descending)return;if(room===6&&j===15&&!collapseOpen){say('Сначала отодвинь шкаф',1.5);return;}if(room===15&&j===16&&!cleared.has(room)){beginGuardAwakening('door');return;}const door=gates.find(d=>!gatePassable(d)&&(d.i===room&&d.j===j||d.j===room&&d.i===j));if(door){say('Сначала открой дверь',1.5);return;}if(rooms[j].locked){say('Замок заперт. Нужна отмычка',2);return;}if(j===1&&room===0&&!corridorKey){say('Нужен ключ от коридора',2);return;}lastMouseX=null;turnTarget=null;pitchTarget=0;const a=rooms[room].rat&&cleared.has(room)?{...rooms[room],z:rooms[room].z-.9}:rooms[room],b=rooms[j];const destination=b.rat&&!cleared.has(j)?{...b,z:b.z-.9}:b;travel={j,t:0,crawl:false,from:a,to:destination,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
 function beginEncounter(){if(!exploring||travel||cleared.has(room))return;loadSwing();loadBlock();$('enemyName').textContent=enemyTypes.skeleton.name;toolsPanel.style.display='none';document.body.classList.add('in-combat');exploring=false;$('bagPanel').style.display='none';edgeVelocity=0;const preview=rooms[room].guardRig;if(preview)preview.model.visible=false;markers.clear();dungeon.visible=true;dungeon.position.set(-rooms[room].x,0,-rooms[room].z);camera.position.set(0,CFG.eye,0);camera.updateMatrixWorld(true);oldArena.forEach(o=>o.visible=false);heading=0;enemy.root.visible=true;view.visible=true;st.started=true;enemyClock=0;enemy.hp=enemyTypes.skeleton.hp;enemy.dead=0;finishUsed=false;st.trk=null;st.buffer=0;st.lunge=0;enemy.root.position.set(0,0,-CFG.enemyDist);$('eh').style.width='100%';$('en').style.display='block';$('explore').style.display='none';syncAudioMix();startGuardLesson();}
 function endEncounter(){
  resetGuardLesson();
