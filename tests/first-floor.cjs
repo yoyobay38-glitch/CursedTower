@@ -164,56 +164,61 @@ async function main() {
     await page.getByRole('button', {name: 'Продолжить', exact: true}).click();
     assert.equal(await page.evaluate(() => liftKey), true);
     await go(page, 2, Math.PI);
-    await open(page, 11);
-    await go(page, 11, Math.PI, {startsFight:true});
-    await until(page, () => !!ratBattle);
-    await until(page, () => hitAudio?.state === 'running' && !!swingBuffer && !!blockBuffer);
-    await screenshot(page, '055-rat');
-    if (process.env.TEST_DEATH === '1') {
-      await page.locator('#start').waitFor({state:'visible', timeout:180000});
-      await page.locator('#start').click();
-      await until(page, () => exploring && room === 0 && st.hp === 100 && !corridorKey);
-      assert.deepEqual(errors, []);
-      console.log('Death and restart passed.');
-      return;
-    }
+    if (process.env.TEST_FINISH_TIMEOUT !== '1') {
+      await open(page, 11);
+      await go(page, 11, Math.PI, {startsFight:true});
+      await until(page, () => !!ratBattle);
+      await until(page, () => hitAudio?.state === 'running' && !!swingBuffer && !!blockBuffer);
+      await screenshot(page, '055-rat');
+      if (process.env.TEST_DEATH === '1') {
+        await page.locator('#start').waitFor({state:'visible', timeout:180000});
+        await page.locator('#start').click();
+        await until(page, () => exploring && room === 0 && st.hp === 100 && !corridorKey);
+        assert.deepEqual(errors, []);
+        console.log('Death and restart passed.');
+        return;
+      }
 
-    await page.mouse.move(width/2, height*.535);
-    await page.mouse.down({button:'right'});
-    await until(page, () => $('msg').textContent === 'БЛОК' || $('msg').textContent === 'ПАРИРОВАНИЕ');
-    await page.mouse.up({button:'right'});
-    await until(page, () => st.hp < 100);
-    for (let hit = 0; hit < 75 && await page.evaluate(() => ratBattle?.hp > 0); hit++) {
-      await page.mouse.click(width/2, height*.535);
-      if (hit % 5 === 0) console.log('Rat state', await page.evaluate(() => [ratBattle?.hp, ratBattle?.stage, st.hp]));
-      await page.waitForTimeout(170);
+      await page.mouse.move(width/2, height*.535);
+      await page.mouse.down({button:'right'});
+      await until(page, () => $('msg').textContent === 'БЛОК' || $('msg').textContent === 'ПАРИРОВАНИЕ');
+      await page.mouse.up({button:'right'});
+      await until(page, () => st.hp < 100);
+      for (let hit = 0; hit < 75 && await page.evaluate(() => ratBattle?.hp > 0); hit++) {
+        await page.mouse.click(width/2, height*.535);
+        if (hit % 5 === 0) console.log('Rat state', await page.evaluate(() => [ratBattle?.hp, ratBattle?.stage, st.hp]));
+        await page.waitForTimeout(170);
+      }
+      await until(page, () => cleared.has(11) && exploring && !travel);
+      assert.equal(await page.evaluate(() => room), 11);
+      assert.equal(await page.evaluate(() => runXP), 15);
+      await aim(page, Math.PI / 2);
+      await clickModel(page, 'chest');
+      await until(page, () => looted && potions === 1);
+      await page.mouse.click(width * .59, height * .8, {clickCount: 2});
+      assert.equal(await page.evaluate(() => potions), 1);
+      await aim(page, -Math.PI / 2);
+      for (let i = 0; i < 3; i++) {
+        for (let attempt = 0; attempt < 3 && await page.evaluate(() => secretHits) === i; attempt++) {
+          await clickModel(page, 'item', 'Пнуть повреждённую стену');
+          await page.waitForTimeout(150);
+        }
+        await until(page, n => secretHits === n && kickWall === 0, i + 1);
+      }
+      await screenshot(page, '055-secret');
+      await clickModel(page, 'item', 'Старинное кольцо');
+      await until(page, () => ringFound);
+      await page.keyboard.press('KeyI');
+      await page.getByRole('button', {name: 'Экипировка', exact: true}).click();
+      await page.locator('#item-ring').click();
+      await until(page, () => ringEquipped && st.stam > 100);
+      await page.keyboard.press('KeyI');
+      const injured = await page.evaluate(() => st.hp);
+      assert.ok(injured < 100);
+      await page.keyboard.press('KeyQ');
+      await until(page, health => potions === 0 && st.hp > health, injured);
+      await go(page, 2, 0);
     }
-    await until(page, () => cleared.has(11) && exploring && !travel);
-    assert.equal(await page.evaluate(() => room), 11);
-    assert.equal(await page.evaluate(() => runXP), 15);
-    await aim(page, Math.PI / 2);
-    await clickModel(page, 'chest');
-    await until(page, () => looted && potions === 1);
-    await page.mouse.click(width * .59, height * .8, {clickCount: 2});
-    assert.equal(await page.evaluate(() => potions), 1);
-    await aim(page, -Math.PI / 2);
-    for (let i = 0; i < 3; i++) {
-      await clickModel(page, 'item', 'Пнуть повреждённую стену');
-      await until(page, () => kickWall === 0);
-    }
-    await screenshot(page, '055-secret');
-    await clickModel(page, 'item', 'Старинное кольцо');
-    await until(page, () => ringFound);
-    await page.keyboard.press('KeyI');
-    await page.getByRole('button', {name: 'Экипировка', exact: true}).click();
-    await page.locator('#item-ring').click();
-    await until(page, () => ringEquipped && st.stam > 100);
-    await page.keyboard.press('KeyI');
-    const injured = await page.evaluate(() => st.hp);
-    assert.ok(injured < 100);
-    await page.keyboard.press('KeyQ');
-    await until(page, health => potions === 0 && st.hp > health, injured);
-    await go(page, 2, 0);
     for (let id = 3; id <= 5; id++) {
       await go(page, id, Math.PI / 2);
       for (const direction of [0, Math.PI]) {
