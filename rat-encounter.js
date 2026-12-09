@@ -18,7 +18,7 @@ function beginRat() {
   model.scale.copy(worldScale);
   model.rotation.y = 0;
   ratBattle = {model, home, homeScale, worldScale, tail: r.ratTail, config, hp: config.hp,
-    age: 0, stage: 'idle', flash: 0, entryHeading: heading};
+    age: 0, stage: 'idle', flash: 0, entryHeading: heading, scare: .30, drift: 0};
 
   exploring = false;
   toolsPanel.style.display = 'none';
@@ -40,7 +40,7 @@ function beginRat() {
   $('enemyName').textContent = config.name;
   document.body.classList.add('in-combat');
   say(config.name);
-  model.position.set(0,.78,-.38);
+  model.position.set(0,.64,-.78);
   ratStage('teachBlock');
   say('Нажми ПКМ, чтобы блокировать удар',Infinity);
 }
@@ -48,25 +48,30 @@ function beginRat() {
 function tickRat(dt) {
   const battle = ratBattle;
   const {config, model} = battle;
-  if(battle.stage==='teachBlock'||battle.stage==='teachAttack')return;
+  if(battle.stage==='teachBlock'||battle.stage==='teachAttack'){
+    battle.drift+=dt;
+    if(battle.stage==='teachBlock'){const t=1-Math.exp(-battle.drift*.65);model.position.set(0,.64+.12*t,-.78+.22*t);model.rotation.x=-.10*t;}
+    else {model.position.y=.2+.012*Math.sin(battle.drift*6);battle.tail.rotation.z=.12*Math.sin(battle.drift*8);}
+    return;
+  }
   if(battle.stage==='teachImpact'){
     battle.age+=dt;
     const t=cl(battle.age/.24,0,1);
-    model.position.set(0,.78+.12*t,-.38+.48*t);
-    if(t>=1){playBlock();blockShake=.19;ratStage('teachRecoil');}
+    model.position.lerpVectors(battle.impactStart,new THREE.Vector3(0,.82,-.12),t);
+    if(t>=1){playBlock();blockShake=.19;burst(model.position.clone(),12,ratUp);ratStage('teachRecoil');}
     return;
   }
   if(battle.stage==='teachRecoil'){
     battle.age+=dt;
     const t=E.outSine(cl(battle.age/.48,0,1));
-    model.position.set(0,.9-.7*t,.10- .99*t);
+    model.position.set(0,.82-.62*t,-.12-.77*t);model.rotation.x=-.1*(1-t);
     if(battle.age>=.48){guardHeld=guarding=false;guardMove(POSE.idle);ratStage('teachAttack');say('Нажми ЛКМ, чтобы атаковать',Infinity);}
     return;
   }
   if(battle.stage==='teachStrike'){
     const k=battle.teachTrack;
     if(k.t>=k.segs[1].t1||st.trk!==k){
-      battle.hp=0;$('eh').style.width='0%';dungeonSound('impact');burst(model.position.clone(),8,ratUp);ratStage('dead');
+      battle.deathStart=model.position.clone();battle.hp=0;$('eh').style.width='0%';dungeonSound('impact');burst(model.position.clone(),8,ratUp);ratStage('dead');
     }
     return;
   }
@@ -94,7 +99,8 @@ function tickRat(dt) {
     z += .3;
     roll = Math.sin(u * 24) * .21;
   } else if (phase === 'dead') {
-    y = .14;
+    y = .2-.06*E.out3(cl(u/.48,0,1));
+    if(battle.deathStart)z=battle.deathStart.z;
     roll = E.out3(cl(u / .48, 0, 1)) * 1.46;
     x = 0;
   }
@@ -129,12 +135,14 @@ function tickRat(dt) {
     parent.add(corpse);
     corpse.position.copy(battle.home);
     corpse.position.y = .14;
+    const deathWorld=model.getWorldPosition(new THREE.Vector3());
+    corpse.position.copy(parent.worldToLocal(deathWorld));
     const parentScale = parent.getWorldScale(new THREE.Vector3());
     corpse.scale.set(1/parentScale.x,1/parentScale.y,1/parentScale.z);
     corpse.add(model);
     model.position.set(0,0,0);
     model.scale.copy(battle.worldScale);
-    model.rotation.set(0,Math.PI,1.46);
+    model.rotation.set(0,0,1.46);
     heading = battle.entryHeading;
     turnTarget = null; edgeVelocity = 0;
     cleared.add(room);
@@ -151,6 +159,7 @@ function tickRat(dt) {
 
 function ratStage(stage) {
   ratBattle.stage = stage;
+  ratBattle.drift=0;
   ratBattle.age = 0;
 }
 
@@ -183,7 +192,7 @@ const ratUp = new THREE.Vector3(0, 1, 0);
 function ratTutorialSlow(){return ratBattle&&['teachBlock','teachAttack'].includes(ratBattle.stage);}
 function ratTutorialGuard(){
  if(!ratBattle||!ratBattle.stage.startsWith('teach'))return false;
- if(ratBattle.stage==='teachBlock'){guarding=true;guardHeld=true;guardMove(guardPose);ratStage('teachImpact');say('БЛОК',.7);}
+ if(ratBattle.stage==='teachBlock'){guarding=true;guardHeld=true;guardMove(guardPose);ratBattle.impactStart=ratBattle.model.position.clone();ratStage('teachImpact');say('БЛОК',.7);}
  return true;
 }
 function ratTutorialAttack(){
