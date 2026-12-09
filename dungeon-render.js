@@ -87,7 +87,7 @@ function syncRoomVisibility() {
     r.group.visible = visibleRooms.has(r.id);
     if (r.aftermath) r.aftermath.visible = r.group.visible;
     // Distant corridor sections retain their silhouette without each adding a shader light.
-    r.lamp.visible = r.id === room || r.id === travel?.j || rooms[room].links.includes(r.id);
+    r.lamp.visible = !cellIds.has(r.id) && (r.id === room || r.id === travel?.j || rooms[room].links.includes(r.id));
   }
   for (const door of gates) door.gate.visible = visibleRooms.has(door.i) || visibleRooms.has(door.j);
   for (const [r, preview] of previews) preview.visible = visibleRooms.has(r.id) &&
