@@ -1065,7 +1065,7 @@ function updateDungeon(dt){
   const distance=exploring?Math.hypot(camera.position.x-rr.x,camera.position.z-rr.z):Math.hypot(rooms[room].x-rr.x,rooms[room].z-rr.z);
   const prisonerLit=rr.npc&&cleared.has(11);
   const original=rr.foe?1.26:rr.id===0?2.45:corridorSections.has(rr.id)?1.5:1.85;
-  const reach=rr.locked?1-E.sine(cl((distance-4.0)/1.8,0,1)):1-E.sine(cl((distance-4.5)/4.3,0,1));
+  const reach=rr.locked?1-E.sine(cl((distance-4.8)/1.85,0,1)):1-E.sine(cl((distance-4.5)/4.3,0,1));
   const style=rr.lightStrength??original;
   const target=prisonerLit?.85:rr.rat||rr.npc?0:rr.foe?original:
     inScene?(rr.locked?0:original*reach):style*reach;

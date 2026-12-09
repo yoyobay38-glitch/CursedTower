@@ -263,9 +263,9 @@ function dressLockedCell(roomData){
   const i=[8,9,10,12,13,14].indexOf(roomData.id);
   if(i===0){
     // Torn bedding draped across the remaining intact corner.
-    cellCloth(root,.97,.105,.17,.76,.49,.48);
+    cellCloth(root,.42,.040,.43,.72,.56,.48);
     for(let k=0;k<6;k++){
-      const board=block(root,-.94+(k%4)*.11,.046,-.06+(k%3)*.10,.046,.09,.31-k*.034,wood);
+      const board=block(root,-.37+(k%4)*.14,.046,.16+(k%3)*.10,.046,.09,.31-k*.034,wood);
       board.rotation.set(.10,.53*k,.21);
     }
   }else if(i===1){
@@ -279,7 +279,7 @@ function dressLockedCell(roomData){
     }
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(glyphs,3));
-    root.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0x9b947b,transparent:true,opacity:.73})));
+    root.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xa7a291,transparent:true,opacity:.85})));
     for(let k=0;k<7;k++){
       const cut=block(root,-.66+k*.137,1.42+Math.sin(k*2)*.07,-.755,.019,.14,.012,envInk);
       cut.rotation.z=.14+k*.023;
@@ -289,7 +289,7 @@ function dressLockedCell(roomData){
     for(let k=0;k<12;k++){
       const a=k*Math.PI/6;
       if(k>7&&k<11)continue;
-      const stave=block(root,-.48+Math.sin(a)*.16,.124,Math.cos(a)*.16,.081,.235-jitter(k)*.073,.04,wood);
+      const stave=block(root,-.24+Math.sin(a)*.16,.124,.25+Math.cos(a)*.16,.081,.235-jitter(k)*.073,.04,wood);
       stave.rotation.y=a;
     }
     const strap=block(root,-.65,.050,.30,.16,.017,.26,iron);
@@ -309,12 +309,12 @@ function dressLockedCell(roomData){
   }else if(i===4){
     const bone=new THREE.CylinderGeometry(.026,.034,.29,5);
     for(let k=0;k<7;k++){
-      const fragment=part(bone,envBone,-.45+Math.sin(k*3)*.42,.041,Math.cos(k*2)*.36,root);
+      const fragment=part(bone,envBone,-.25+Math.sin(k*3)*.28,.041,.44+Math.cos(k*2)*.26,root);
       fragment.rotation.set(Math.PI/2,k*.29,k*.74);
     }
-    const cranium=part(new THREE.IcosahedronGeometry(.11,1),envBone,-.18,.088,-.12,root);
+    const cranium=part(new THREE.IcosahedronGeometry(.11,1),envBone,-.18,.088,.44,root);
     cranium.scale.set(.83,1,.91);
-    block(root,-.19,.079,-.04,.166,.031,.034,envInk);
+    block(root,-.19,.079,.52,.166,.031,.034,envInk);
   }else{
     block(root,-.39,.175,-.065,.53,.33,.32,wood);
     block(root,-.39,.37,-.065,.47,.050,.33,edgeMat);
@@ -353,7 +353,7 @@ function dressCorridor(roomData){
   }
 }
 
-const cellTint=new THREE.Color(0x9fa992);
+const cellTint=new THREE.Color(0x97a8b8);
 const lanternTones=[0xe8a96a,0xe9aa6b,0xf0af6b,0xe5ae79,0xd18d59,0xae835c,0xcc9867];
 function dressDungeonLighting(roomData){
   if(roomData.foe||roomData.rat||roomData.npc)return;
@@ -362,7 +362,7 @@ function dressDungeonLighting(roomData){
     lamp.color.copy(cellTint);
     lamp.distance=4.8;
     lamp.position.set(-1.06,1.22,roomData.id<11?-2.65:2.55);
-    roomData.lightStrength=roomData.id===9?1.14:.94;
+    roomData.lightStrength=roomData.id===9?1.60:1.35;
     return;
   }
   lamp.color.setHex(lanternTones[roomData.id]??0xe5a46d);
