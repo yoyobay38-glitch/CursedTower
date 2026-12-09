@@ -14,3 +14,7 @@
 | `drip-1` | [Dripping Cave](https://freesound.org/s/337617/) · borralbi. |
 
 Записи огня, ветра и капель получены из [Roomtone](https://github.com/drilonjaha/roomtone/blob/HEAD/Sources/RoomtoneKit/Resources/sounds.json), где указаны исходные записи и их лицензии. Пространственная обработка и реверберация применяются в реальном времени к этим записям.
+
+## Первый этаж браузерной 3D-версии
+
+`assets/audio/dungeon-sword-swing.mp3` и `assets/audio/dungeon-sword-block.mp3` — перекодированные копии унаследованных `sword_swing.wav` и `sword_block.wav`. Применяются исходные сведения об авторстве этих записей. Звуки капель, огня, цепей, взаимодействий и крысы в `cursedtower.html` синтезируются Web Audio.

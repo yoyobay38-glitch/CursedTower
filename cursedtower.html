@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><title>CursedTower</title>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CursedTower</title>
 <meta name="claude:search" content="Браузерный прототип first-person action RPG на Three.js: вид от первого лица, одноручный меч, процедурные руки с IK и противник-страж. Нажмите ЛКМ, чтобы нанести удар справа налево. Похоже на Infinity Blade и Sekiro."><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--ink:#0d0b0a;--ash:#c9bfae;--ember:#e0762f;--blood:#a3261f;--steel:#8fa3ad;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -16,13 +16,35 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #start{position:fixed;inset:0;background:rgba(10,8,7,.88);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;cursor:pointer}
 #start h1{font-size:64px;letter-spacing:.25em;margin:0 0 14px;font-weight:600}#start p{font-size:20px;margin:4px 0;opacity:.8}
 #err{position:fixed;left:8px;bottom:8px;color:#f66;font:12px monospace;max-width:90vw}
-#explore{position:fixed;inset:0;pointer-events:none;z-index:12;font:16px Georgia}#explore button{pointer-events:auto;background:#201b16e8;color:#e5d4b5;border:1px solid #827052;padding:12px 18px;cursor:pointer;font:inherit;border-radius:4px}#nav{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:90%}#roomTitle{position:absolute;top:24px;left:24px}#potion{position:fixed;bottom:24px;right:24px;z-index:20;background:#201b16;color:#e5d4b5;border:1px solid #827052;padding:10px;cursor:pointer}#map{position:absolute;right:20px;top:20px;white-space:pre;font:13px monospace;color:#c9bfae}</style></head><body>
-<div id="en">Рома<div class="bar"><i id="eh" style="width:100%"></i></div></div>
+#explore{position:fixed;inset:0;pointer-events:none;z-index:12;font:16px Georgia}#explore button{pointer-events:auto;background:#201b16e8;color:#e5d4b5;border:1px solid #827052;padding:12px 18px;cursor:pointer;font:inherit;border-radius:4px}#nav{position:absolute;bottom:15%;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:90%}#roomTitle{position:absolute;top:24px;left:24px}#potion{position:fixed;bottom:24px;right:24px;z-index:20;background:#201b16;color:#e5d4b5;border:1px solid #827052;padding:10px;cursor:pointer}#map{position:absolute;right:20px;top:20px;white-space:pre;font:13px monospace;color:#c9bfae}
+.settings-controls{display:grid;grid-template-columns:1fr;gap:8px;margin:12px 0}
+.settings-controls label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.settings-controls input,.settings-controls select{max-width:48%}
+#dungeonDiagnostics{position:fixed;z-index:60;top:50px;left:20px;margin:0;padding:12px;color:#e8d3ad;background:#141210e8;pointer-events:none}
+canvas{touch-action:none}
+#start h1{font-size:clamp(28px,8vw,64px)}
+#touchGuard{display:none;position:fixed;right:20px;bottom:62px;z-index:24;touch-action:none}
+@media (pointer:coarse){body.in-combat #touchGuard{display:block}}
+@media(max-width:600px){#msg{font-size:24px}#map{transform:scale(.8);transform-origin:top right}#potion{margin-left:40px}}
+
+.inventory-slot{min-height:53px;padding:5px;background:#30271e;border:1px solid #766044;color:#f4d5a5;cursor:pointer}
+.inventory-empty{grid-column:1/-1;margin:8px 0;color:#c9bfae}
+#bagPanel{box-sizing:border-box;max-height:70vh;overflow:auto}
+#bagSlots{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+</style></head><body>
+<div id="en" aria-live="polite"><span id="enemyName">Страж лифта</span><div class="bar"><i id="eh" style="width:100%"></i></div></div>
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
-<div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 054 · 09.12.2026</div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Стрелки и края экрана — осмотр · I — инвентарь<br>Нажмите, чтобы войти в башню</p></div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 055 · 09.12.2026</div>
+<script src="vendor/three-r128.min.js"></script>
+<script src="floor-one.js?v=055"></script>
+<script src="dungeon-render.js?v=055"></script>
+<script src="dungeon-materials.js?v=055"></script>
+<script src="dungeon-interaction.js?v=055"></script>
+<script src="rat-encounter.js?v=055"></script>
+<script src="dungeon-settings.js?v=055"></script>
+<script src="dungeon-items.js?v=055"></script>
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
 /* ================= CONFIG ================= */
@@ -59,13 +81,13 @@ function mkPose(d){const z=V(d.b).normalize(),x=V(d.e);x.addScaledVector(z,-x.do
 const POSE={};for(const k in CFG.poses)POSE[k]=mkPose(CFG.poses[k]);
 const $=id=>document.getElementById(id);
 /* ================= RENDERER / SCENE ================= */
-const renderer=new T.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+const renderer=new T.WebGLRenderer({antialias:true});renderer.shadowMap.type=T.PCFSoftShadowMap;
 document.body.prepend(renderer.domElement);
-const scene=new T.Scene();scene.background=new T.Color(0x0b0908);scene.fog=new T.FogExp2(0x0b0908,0.07);
+const scene=new T.Scene();scene.background=new T.Color(0x0a0c0f);scene.fog=new T.FogExp2(0x0a0c0f,0.075);
 const camera=new T.PerspectiveCamera(70,1,0.02,60);camera.position.set(0,CFG.eye,0);scene.add(camera);
 function resize(){renderer.setSize(innerWidth,innerHeight,false);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-scene.add(new T.HemisphereLight(0x8a7a6a,0x1a1210,0.32));
+scene.add(new T.HemisphereLight(0x9caec8,0x1b1715,0.33));
 const sun=new T.DirectionalLight(0xffe0c0,0.22);sun.position.set(-2,4,3);scene.add(sun);
 const handLight=new T.PointLight(0xffd9b0,0.5,3);handLight.position.set(0.2,0.2,0.2);camera.add(handLight);
 const stone=new T.MeshStandardMaterial({color:0x2c2723,roughness:0.95});
@@ -186,7 +208,7 @@ function drawKnight(angle,hx,hy,warning){
 const NP=90,pPos=new Float32Array(NP*3),pVel=[],pLife=new Float32Array(NP);for(let i=0;i<NP;i++){pVel.push(new T.Vector3());pPos[i*3+1]=-99}
 const pGeo=new T.BufferGeometry();pGeo.setAttribute('position',new T.BufferAttribute(pPos,3));
 const pts=new T.Points(pGeo,new T.PointsMaterial({color:0xff9a4a,size:0.05,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));pts.frustumCulled=false;scene.add(pts);
-let pi=0;function burst(pos,n,dir){for(let k=0;k<n;k++){const i=pi++%NP;pPos.set([pos.x,pos.y,pos.z],i*3);pVel[i].set(Math.random()-.5,Math.random()*.8,Math.random()-.5).multiplyScalar(2.5).addScaledVector(dir,2);pLife[i]=0.4+Math.random()*0.3}}
+let pi=0;function burst(pos,n,dir){for(let k=0;k<n;k++){const i=pi++%presets[preferences.quality].particles;pPos.set([pos.x,pos.y,pos.z],i*3);pVel[i].set(Math.random()-.5,Math.random()*.8,Math.random()-.5).multiplyScalar(2.5).addScaledVector(dir,2);pLife[i]=0.4+Math.random()*0.3}}
 const NT=18,tPos=new Float32Array(NT*6),tCol=new Float32Array(NT*6),tIdx=[];
 for(let i=0;i<NT-1;i++){const a=i*2;tIdx.push(a,a+1,a+2,a+1,a+3,a+2)}
 const tGeo=new T.BufferGeometry();tGeo.setAttribute('position',new T.BufferAttribute(tPos,3));tGeo.setAttribute('color',new T.BufferAttribute(tCol,3));tGeo.setIndex(tIdx);
@@ -243,22 +265,27 @@ function stepTrack(dt){const k=st.trk;if(!k)return;k.t+=dt*(st.drag>0?0.3:1);st.
  const s=k.segs.find(s=>k.t<=s.t1)||k.segs[k.segs.length-1];st.cur=evalSeg(s,k.t);
  if(!k.rec&&st.buffer&&!guardHeld&&k.t>=k.chainT)startAttack(true);
  else if(k.t>=k.end){if(k.rec){st.trk=null;const p=k.guard?guardPose:POSE.idle;st.cur={p:p.p.clone(),q:p.q.clone(),v:new T.Vector3()}}else{st.trk=buildRecovery();if(guardHeld)requestGuard()}}}
+const guardButton=document.createElement('button');
+guardButton.id='touchGuard';guardButton.textContent='Блок';document.body.appendChild(guardButton);
+guardButton.onpointerdown=e=>{e.preventDefault();guardButton.setPointerCapture(e.pointerId);guardHeld=true;requestGuard();};
+for(const event of ['pointerup','pointercancel','lostpointercapture'])guardButton.addEventListener(event,()=>releaseGuard());
 const guardPose=mkPose({p:[0.18,-0.23,-0.38],b:[-0.91,0.36,-0.2],e:[0,0,-1]});
 let guarding=false,guardHeld=false,enemyClock=0;
 const cancelWindow=.24;
-function requestGuard(){if(!st.started||finisher||enemy.dead||guarding||st.stam<=0)return;const k=st.trk;if(k&&!k.rec&&k.t>Math.min(cancelWindow,k.segs[0].t1))return;guarding=true;guardMove(guardPose)}
+function requestGuard(){if(!st.started||finisher||enemy.dead||guarding||st.stam<=0)return;const k=st.trk;if(k&&!k.rec&&k.t>Math.min(cancelWindow,k.segs[0].t1))return;guarding=true;guardRaisedAt=st.time;guardMove(guardPose)}
 function guardMove(target){const c=st.cur;st.buffer=0;st.trk={rec:true,guard:guarding,t:0,end:.16,segs:[seg(0,.16,{p:c.p.clone(),q:c.q.clone()},target,c.v.clone(),new T.Vector3(),EZ.smooth)]};}
 function click(){if(guarding||guardHeld||finisher||enemy.dead)return;const k=st.trk;if(!k||k.rec)startAttack(false);else st.buffer=1}   // буфер: удар не обрывается, следующий стартует из его инерции
 /*ENDPURE*/
 function say(t,d=1.8){const m=$('msg');m.textContent=t;m.style.opacity=1;st.msgT=d}
-addEventListener('mousedown',e=>{if(st.started&&e.button===0)click();if(st.started&&!finisher&&e.button===2){guardHeld=true;st.buffer=0;requestGuard()}});
+addEventListener('mousedown',e=>{if(e.target!==renderer.domElement||$('bagPanel').style.display!=='none'||inspectPanel.style.display!=='none')return;if(st.started&&e.button===0)click();if(st.started&&!finisher&&e.button===2){guardHeld=true;st.buffer=0;requestGuard()}});
 function releaseGuard(){guardHeld=false;if(guarding){guarding=false;guardMove(POSE.idle)}}
 addEventListener('mouseup',e=>{if(e.button===2)releaseGuard()});addEventListener('blur',releaseGuard);
 addEventListener('contextmenu',e=>e.preventDefault());
 $('start').onclick=()=>{$('start').style.display='none';enterDungeon()};
+let audioMix=null;
 let hitAudio=null,swingBuffer=null,swingLoading=false,lastSwing=-1;
 const swingRanges=[[0,.78],[2.35,3.18],[4.72,5.48],[7.10,7.92],[9.52,10.36]];
-function loadSwing(){if(!hitAudio||swingLoading||swingBuffer)return;swingLoading=true;fetch('sword_swing.wav').then(r=>{if(!r.ok)throw Error('audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{swingBuffer=b}).catch(e=>{swingLoading=false;console.warn('Sword audio:',e)});}
+function loadSwing(){if(!hitAudio||swingLoading||swingBuffer)return;swingLoading=true;fetch('assets/audio/dungeon-sword-swing.mp3').then(r=>{if(!r.ok)throw Error('audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{swingBuffer=b}).catch(e=>{swingLoading=false;console.warn('Sword audio:',e)});}
 let blockBuffer=null,blockLoading=false,blockRanges=[],lastBlock=-1;
 function splitBlockAudio(b){
  const rate=b.sampleRate,hop=Math.max(1,Math.round(rate*.01)),levels=[];
@@ -269,19 +296,19 @@ function splitBlockAudio(b){
  for(let i=0;i<levels.length;i++){if(levels[i]>=threshold){if(first<0)first=i;last=i;}else if(first>=0&&i-last>=30)close();}close();
  return ranges.length?ranges:[[0,b.duration]];
 }
-function loadBlock(){if(!hitAudio||blockBuffer||blockLoading)return;blockLoading=true;fetch('sword_block.wav').then(r=>{if(!r.ok)throw Error('block audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{blockBuffer=b;blockRanges=splitBlockAudio(b);console.info('Block samples:',blockRanges)}).catch(e=>{blockLoading=false;console.warn(e)});}
-function playBlock(){if(!blockBuffer||!hitAudio||hitAudio.state!=='running')return;const src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=blockBuffer;trackSound(src,.96+Math.random()*.08);g.gain.value=.85;src.connect(g).connect(hitAudio.destination);let i=0;if(blockRanges.length>1){do{i=Math.floor(Math.random()*blockRanges.length)}while(i===lastBlock);}lastBlock=i;const [a,b]=blockRanges[i]||[0,blockBuffer.duration];src.start(0,a,b-a);}
+function loadBlock(){if(!hitAudio||blockBuffer||blockLoading)return;blockLoading=true;fetch('assets/audio/dungeon-sword-block.mp3').then(r=>{if(!r.ok)throw Error('block audio '+r.status);return r.arrayBuffer()}).then(b=>hitAudio.decodeAudioData(b)).then(b=>{blockBuffer=b;blockRanges=splitBlockAudio(b);console.info('Block samples:',blockRanges)}).catch(e=>{blockLoading=false;console.warn(e)});}
+function playBlock(){if(!blockBuffer||!hitAudio||hitAudio.state!=='running')return;const src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=blockBuffer;trackSound(src,.96+Math.random()*.08);g.gain.value=.85;src.connect(g).connect(audioMix.combat);let i=0;if(blockRanges.length>1){do{i=Math.floor(Math.random()*blockRanges.length)}while(i===lastBlock);}lastBlock=i;const [a,b]=blockRanges[i]||[0,blockBuffer.duration];src.start(0,a,b-a);}
 const activeSounds=new Set();
 function audioSpeed(){return finalSlow>0?.19:finisher&&!finisher.strike?.16:1;}
 function trackSound(src,base=1){const a={src,base};activeSounds.add(a);src.playbackRate.value=base*audioSpeed();src.onended=()=>activeSounds.delete(a);}
-function updateSoundSpeed(){if(!hitAudio)return;const t=hitAudio.currentTime,v=audioSpeed();for(const a of activeSounds)a.src.playbackRate.setTargetAtTime(a.base*v,t,.035);}
-function playSwing(){if(!swingBuffer||!hitAudio||hitAudio.state!=='running')return;let i;do{i=Math.floor(Math.random()*swingRanges.length)}while(i===lastSwing);lastSwing=i;const [a,b]=swingRanges[i],src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=swingBuffer;trackSound(src,.95+Math.random()*.1);g.gain.value=.72+Math.random()*.12;src.connect(g).connect(hitAudio.destination);src.start(0,a,b-a);}
+function updateSoundSpeed(){if(!hitAudio||!activeSounds.size)return;const t=hitAudio.currentTime,v=audioSpeed();for(const a of activeSounds)a.src.playbackRate.setTargetAtTime(a.base*v,t,.035);}
+function playSwing(){if(!swingBuffer||!hitAudio||hitAudio.state!=='running')return;let i;do{i=Math.floor(Math.random()*swingRanges.length)}while(i===lastSwing);lastSwing=i;const [a,b]=swingRanges[i],src=hitAudio.createBufferSource(),g=hitAudio.createGain();src.buffer=swingBuffer;trackSound(src,.95+Math.random()*.1);g.gain.value=.72+Math.random()*.12;src.connect(g).connect(audioMix.combat);src.start(0,a,b-a);}
 
-function unlockHitAudio(){try{if(!hitAudio)hitAudio=new (window.AudioContext||window.webkitAudioContext)();if(hitAudio.state==='suspended')hitAudio.resume().catch(()=>{});}catch(e){}}
-function skeletonHitSound(heavy=false){try{if(!hitAudio||hitAudio.state!=='running')return;const c=hitAudio,rate=c.sampleRate,d=.23,buf=c.createBuffer(1,Math.ceil(rate*d),rate),a=buf.getChannelData(0);let last=0;const tones=[210,780,1570,2460].map(hz=>({hz:hz*(.92+Math.random()*.16),low:hz<300}));for(let i=0;i<a.length;i++){const x=i/rate,n=Math.random()*2-1;last=.65*last+.35*n;let v=(n*.6+last*.4)*Math.exp(-x*35)*.38;for(const f of tones)v+=Math.sin(2*Math.PI*f.hz*x)*(f.low?.14:.045)*Math.exp(-x*(f.low?85:35));a[i]=v;}const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=heavy?1.25:1;trackSound(src);src.connect(g).connect(c.destination);src.start();}catch(e){}}
-addEventListener('pointerdown',()=>{unlockHitAudio();loadSwing();loadBlock()});
+function unlockHitAudio(){try{if(!hitAudio){hitAudio=new (window.AudioContext||window.webkitAudioContext)();initAudioMix();}if(hitAudio.state==='suspended')hitAudio.resume().catch(()=>{});}catch(e){}}
+function skeletonHitSound(heavy=false){try{if(!hitAudio||hitAudio.state!=='running')return;const c=hitAudio,rate=c.sampleRate,d=.23,buf=c.createBuffer(1,Math.ceil(rate*d),rate),a=buf.getChannelData(0);let last=0;const tones=[210,780,1570,2460].map(hz=>({hz:hz*(.92+Math.random()*.16),low:hz<300}));for(let i=0;i<a.length;i++){const x=i/rate,n=Math.random()*2-1;last=.65*last+.35*n;let v=(n*.6+last*.4)*Math.exp(-x*35)*.38;for(const f of tones)v+=Math.sin(2*Math.PI*f.hz*x)*(f.low?.14:.045)*Math.exp(-x*(f.low?85:35));a[i]=v;}const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;g.gain.value=heavy?1.25:1;trackSound(src);src.connect(g).connect(audioMix.combat);src.start();}catch(e){}}
+addEventListener('pointerdown',unlockHitAudio);
 const tmp=new T.Vector3();
-function tryHit(){if(!st.started)return;const k=st.trk;if(!k||k.rec||k.hit||k.t<k.hA||k.t>k.hB||enemy.dead)return;
+function tryHit(){if(!st.started)return;if(ratBattle){tryHitRat();return;}const k=st.trk;if(!k||k.rec||k.hit||k.t<k.hA||k.t>k.hB||enemy.dead)return;
  for(let q=0.5;q<=1.001;q+=0.125){tmp.set(0,0,S.hilt+S.blade*q);sword.localToWorld(tmp);
   const dx=tmp.x-enemy.root.position.x,dz=tmp.z-enemy.root.position.z;
   if(tmp.y>0.1&&tmp.y<1.9&&Math.hypot(dx,dz)<CFG.enemy.radius){k.hit=true;skeletonHitSound();const v=st.cur.v;knockArmor(tmp.clone(),v);
@@ -323,20 +350,55 @@ finishUI.onpointerup=e=>{if(!gesture||!finisher)return;const pts=gesture.pts.con
 };
 const originalParts=[right.shoulder,left.shoulder,head].map(obj=>({obj,parent:obj.parent,p:obj.position.clone(),q:obj.quaternion.clone(),s:obj.scale.clone()}));
 function restoreParts(){for(const a of armorParts){a.parent.add(a.obj);a.obj.position.copy(a.p);a.obj.quaternion.copy(a.q);a.obj.scale.copy(a.s);a.off=false;}fallAngle=0;fallVelocity=0;torso.rotation.x=0;torso.rotation.z=0;hips.position.y=.94;for(const {leg,knee} of knightLegs){leg.rotation.x=0;knee.rotation.x=0;}neckFall=0;enemy.root.position.y=0;enemy.root.rotation.x=0;for(const a of originalParts){a.parent.add(a.obj);a.obj.position.copy(a.p);a.obj.quaternion.copy(a.q);a.obj.scale.copy(a.s)}fallen=[]}
-function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)/1000);last=now;
+function damagePlayer(damage){
+ st.hp=Math.max(0,st.hp-damage);
+ st.kick.vy+=1.2;
+ say(st.hp?'УРОН':'ПОРАЖЕНИЕ',1);
+ if(!st.hp){
+  st.started=false;
+  setTimeout(()=>location.reload(),1500);
+ }
+}
+function updateParticles(dt){
+ for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pVel[i].y-=6*dt;pPos[i*3]+=pVel[i].x*dt;pPos[i*3+1]+=pVel[i].y*dt;pPos[i*3+2]+=pVel[i].z*dt}if(pLife[i]<=0)pPos[i*3+1]=-99}
+ pGeo.attributes.position.needsUpdate=true;
+}
+function updatePlayerHud(dt){
+ $('st').style.width=(st.stam/(ringEquipped?110:100)*100)+'%';$('hp').style.width=st.hp+'%';
+ if(st.msgT>0&&(st.msgT-=dt)<=0)$('msg').style.opacity=0;
+}
+function frame(now){
+ requestAnimationFrame(frame);
+ const elapsed=cl((now-last)/1000,0,.15);
+ last=now;
+ if(document.hidden)return;
+ if(exploring||!st.started&&!ratBattle&&$('start').style.display!=='none'){
+  st.time+=elapsed;
+  updateParticles(elapsed);
+  if(st.stamT>0)st.stamT-=elapsed;
+  else st.stam=Math.min(ringEquipped?110:100,st.stam+CFG.stamina.regen*elapsed);
+  updatePlayerHud(elapsed);
+  updateDungeon(elapsed);
+ }else{
+  tickCombat(Math.min(.05,elapsed));
+ }
+ drawDungeonFrame(now);
+}
+function tickCombat(dt){
  const realDt=dt;finalSlow=Math.max(0,finalSlow-realDt);if(st.freeze>0){st.freeze-=dt;dt*=0.04}if(finalSlow>0)dt*=.18;else if(finisher&&!finisher.strike)dt*=.12;st.time+=dt;
  // меч
  stepTrack(dt);
 
  if(finisher&&!finisher.strike){finisher.left-=realDt;$('finishTime').style.width=(100*Math.max(0,finisher.left)/finisher.max)+'%';if(finisher.left<=0){finisher=null;gesture=null;finishUI.style.display='none';enemyClock=0;enemy.hp=Math.max(1,enemy.hp);say('Добивание сорвано',1.5)}else drawKnight(-1.9,105,35,false);}
- for(const f of fallen){f.v.y-=5*dt;f.obj.position.addScaledVector(f.v,dt);f.obj.rotation.z+=f.spin*dt;if(f.armor){f.obj.updateMatrixWorld(true);const floor=new T.Box3().setFromObject(f.obj).min.y;if(floor<.025){f.obj.position.y+=.025-floor;if(f.v.y<-.65){f.v.y*=-.24;f.v.x*=.55;f.v.z*=.55;f.spin*=.55;}else{f.v.set(0,0,0);f.spin=0;}}}else if(f.obj.position.y<.12){f.obj.position.y=.12;f.v.set(0,0,0);f.spin=0}}
- if(st.started&&!enemy.dead&&!finisher){
+ for(const f of fallen){if(!f.v.lengthSq()&&!f.spin)continue;f.v.y-=5*dt;f.obj.position.addScaledVector(f.v,dt);f.obj.rotation.z+=f.spin*dt;if(f.armor){f.obj.updateMatrixWorld(true);const floor=new T.Box3().setFromObject(f.obj).min.y;if(floor<.025){f.obj.position.y+=.025-floor;if(f.v.y<-.65){f.v.y*=-.24;f.v.x*=.55;f.v.z*=.55;f.spin*=.55;}else{f.v.set(0,0,0);f.spin=0;}}}else if(f.obj.position.y<.12){f.obj.position.y=.12;f.v.set(0,0,0);f.spin=0}}
+ if(ratBattle){if(st.started)tickRat(dt);}
+ else if(st.started&&!enemy.dead&&!finisher){
  const before=enemyClock;enemyClock+=dt;
  const u=cl((enemyClock-1.6)/.65,0,1), swing=cl((enemyClock-2.25)/.28,0,1);
  drawKnight(-1.9-u*1.2+swing*3.5,105+u*45-swing*190,35-u*125+swing*150,enemyClock>=1.965&&enemyClock<2.39);
  if(before<2.39&&enemyClock>=2.39&&right.shoulder.parent===torso){
  if(guarding&&st.stam>=(heavyEnemy?24:12)){st.stam-=heavyEnemy?24:12;blockShake=.19;st.stamT=.6;st.freeze=.065;playBlock();burst(new T.Vector3(0,1.45,-1.05),22,new T.Vector3(0,1,0));say('БЛОК',.7)}
- else{st.hp=Math.max(0,st.hp-(heavyEnemy?22:12));st.kick.vy+=1.2;say(st.hp?'УРОН':'ПОРАЖЕНИЕ',1);if(!st.hp){st.started=false;setTimeout(()=>location.reload(),1500)}}
+ else damagePlayer(heavyEnemy?22:12);
  if(st.stam<12)releaseGuard();
  }
  if(enemyClock>3.1){enemyClock=0;heavyEnemy=Math.random()<.30;}
@@ -347,6 +409,7 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)
  const k=st.kick;k.vx+=(-90*k.x-12*k.vx)*dt;k.vy+=(-90*k.y-12*k.vy)*dt;k.x+=k.vx*dt;k.y+=k.vy*dt;
  const tr=st.trk,tl=tr&&!tr.rec?(tr.t>tr.segs[0].t1?CFG.slash.lunge:tr.chained?CFG.slash.lunge*0.5:0):0;st.lunge+=(tl-st.lunge)*Math.min(1,dt*12);
  camera.position.set(0,CFG.eye+br*1.5,-st.lunge);const cv=st.cur.v;camera.rotation.set(-P.y*0.06-0.02-cl(cv.y*0.004,-0.05,0.05)+k.y*CFG.fx.kick*8,-P.x*0.10-cl(cv.x*0.004,-0.05,0.05)+k.x*CFG.fx.kick*8,-P.x*0.08,'YXZ');
+ if(ratBattle){camera.position.set(0,1.53,.9);camera.rotation.set(-.42,0,0,'YXZ');}
  if((finisher&&finisher.i===2)||enemy.dead){camera.rotation.set(-.02,0,0,'YXZ');camera.position.x=0;}
  if((finisher&&finisher.i===2)||enemy.dead){camera.rotation.set(-.02,0,0,'YXZ');}const pushTarget=finisher&&finisher.i===2&&finisher.strike ? .16 : 0;finishPush+=(pushTarget-finishPush)*Math.min(1,realDt*6);camera.position.z-=finishPush;if(blockShake>0){blockShake=Math.max(0,blockShake-realDt);const a=blockShake/.19;camera.rotation.z+=Math.sin(blockShake*100)*.012*a;camera.rotation.x+=Math.sin(blockShake*75)*.018*a;camera.position.y+=Math.sin(blockShake*90)*.012*a;}camera.updateMatrixWorld(true);
  if(!finisher&&!enemy.dead&&neckFall>0){neckFall=Math.max(0,neckFall-dt*1.6);const u=easeKnight(neckFall);hips.position.y=.94-.43*u;for(const {leg,knee} of knightLegs){leg.rotation.x=-.95*u;knee.rotation.x=1.85*u;}}
@@ -367,63 +430,317 @@ function frame(now){requestAnimationFrame(frame);let dt=Math.min(0.05,(now-last)
  if(enemy.dead){enemy.dead+=dt;const u=Math.max(neckFall,easeKnight(enemy.dead/.85)),v=easeKnight((enemy.dead-.65)/.9);enemy.root.rotation.x=0;hips.position.y=.94-.43*u-.19*v;for(const {leg,knee} of knightLegs){leg.rotation.x=-.95*u-.18*v;knee.rotation.x=1.85*u-.35*v;}if(enemy.dead>.18){fallVelocity+=(5.8*Math.sin(fallAngle+.18)-1.5*fallVelocity)*dt;fallAngle+=fallVelocity*dt;if(fallAngle>1.36){fallAngle=1.36;fallVelocity=-Math.abs(fallVelocity)*.12;}}torso.rotation.x=-fallAngle;torso.rotation.z=.12*Math.sin(fallAngle);
   if(enemy.dead>4){endEncounter()}}
  // частицы
- for(let i=0;i<NP;i++){if(pLife[i]>0){pLife[i]-=dt;pVel[i].y-=6*dt;pPos[i*3]+=pVel[i].x*dt;pPos[i*3+1]+=pVel[i].y*dt;pPos[i*3+2]+=pVel[i].z*dt}else pPos[i*3+1]=-99}
- pGeo.attributes.position.needsUpdate=true;
+ updateParticles(dt);
  torches.forEach((l,i)=>l.intensity=1.1+Math.sin(st.time*9+i*2)*0.15+Math.random()*0.1);
  // выносливость и интерфейс
  st.stamT-=dt;if(st.stamT<=0)st.stam=Math.min(ringEquipped?110:100,st.stam+CFG.stamina.regen*dt);
- $('st').style.width=(st.stam/(ringEquipped?110:100)*100)+'%';$('hp').style.width=st.hp+'%';
- if(st.msgT>0&&(st.msgT-=dt)<=0)$('msg').style.opacity=0;
- updateDungeon(realDt);renderer.render(scene,camera)}
-const rooms=[{name:'Приёмная',x:0,z:0,links:[1]},{name:'Тамбур',x:0,z:-8,links:[0,2]},{name:'Коридор темниц',x:-8,z:-8,links:[1,3,7,11]},{name:'Коридор темниц',x:-16,z:-8,links:[2,4,8,12]},{name:'Коридор темниц',x:-24,z:-8,links:[3,5,9,13]},{name:'Коридор темниц',x:-32,z:-8,links:[4,6,10,14]},{name:'Пост охраны',x:-40,z:-8,links:[5,15]},{name:'Камера 1',x:-8,z:-16,links:[2],npc:true},{name:'Камера 2',x:-16,z:-16,links:[3],locked:true},{name:'Камера 3',x:-24,z:-16,links:[4],locked:true},{name:'Камера 4',x:-32,z:-16,links:[5],locked:true},{name:'Камера 5',x:-8,z:0,links:[2],chest:true,rat:true},{name:'Камера 6',x:-16,z:0,links:[3],locked:true},{name:'Камера 7',x:-24,z:0,links:[4],locked:true},{name:'Камера 8',x:-32,z:0,links:[5],locked:true},{name:'Страж лифта',x:-40,z:-16,links:[6,16],foe:true},{name:'Лифт',x:-40,z:-24,links:[15]}];
-let corridorKey=false,liftKey=false,secretHits=0,ringFound=false,ringEquipped=false,resources=0,descending=0,lookSpeed=3.2,ambientVolume=.7,kickWall=0;const rubble=[];const interactables=[],gates=[];
+ updatePlayerHud(dt);
+ updateDungeon(realDt);
+}
+
+let corridorKey=false,liftKey=false,secretHits=0,ringFound=false,ringEquipped=false,resources=0,descending=0,lookSpeed=preferences.sensitivity,kickWall=0;const rubble=[];const interactables=[],gates=[];
 const dungeon=new T.Group();scene.add(dungeon);dungeon.visible=false;
 const wallMat=M(0x555653,0,.96),floorMat=M(0x484743,0,.95),edgeMat=M(0x292620,0,.9),wood=M(0x624a35,0,.85),iron=M(0x77716a,.65,.6);
-function block(parent,x,y,z,w,h,d,mat){const o=part(new T.BoxGeometry(w,h,d),mat,x,y,z,parent);o.receiveShadow=true;o.castShadow=w<2&&h<2.8&&d>.08;return o}
-let reach=null;const reachHand=new T.Group();camera.add(reachHand);reachHand.visible=false;const handSkin=M(0xb58a65,0,.85);block(reachHand,0,0,.19,.13,.14,.38,M(0x514638,0,.9));block(reachHand,0,0,-.045,.14,.075,.16,handSkin);for(let i=0;i<4;i++)block(reachHand,-.052+i*.034,0,-.15,.027,.055,.12,handSkin);block(reachHand,.085,-.015,-.045,.055,.065,.11,handSkin);function reachFor(obj,fn){if(reach)return;reach={t:0,obj,fn,done:false};}const kickLeg=new T.Group();camera.add(kickLeg);scene.add(camera);kickLeg.visible=false;const bootMat=M(0x392c22,0,.9),pantsMat=M(0x514638,0,.95);block(kickLeg,0,-.16,.06,.19,.46,.19,pantsMat);block(kickLeg,0,-.35,-.10,.23,.22,.38,bootMat);const chestGroup=new T.Group(),lid=new T.Group();let room=0,heading=0,travel=null,exploring=false,potions=0,looted=false;const visited=new Set(),cleared=new Set();const markers=new T.Group();scene.add(markers);const ray=new T.Raycaster();let lookTarget=0,lookDrag=null;const previews=new Map();let waypoint=null,encounterTurn=null;
-for(const r of rooms){const g=new T.Group();g.position.set(r.x,0,r.z);dungeon.add(g);block(g,0,-.12,0,8,.24,8,floorMat);block(g,0,3.15,0,8,.25,8,edgeMat);
-const corridor=r.name==='Коридор темниц',cell=r.name.startsWith('Камера');if(corridor){for(const z of [-3.1,3.1]){for(const x of [-3.65,3.65])block(g,x,1.5,z,.55,3,1.8,wallMat);block(g,0,2.65,z,8,.7,1.8,wallMat);}}if(cell){const back=r.links.map(j=>rooms[j]).some(n=>n.z>r.z)?-1:1;for(let row=0;row<5;row++)for(let k=0;k<6;k++)block(g,-3.3+k*1.32,.3+row*.6,back*3.35,1.28,.56,.45,wallMat);for(const x of [-3.55,3.55])block(g,x,1.5,0,.55,3,6.6,wallMat);}for(let i=0;i<4;i++){const a=i*Math.PI/2,dx=Math.round(Math.sin(a)),dz=-Math.round(Math.cos(a));const neighbor=r.links.map(j=>rooms[j]).find(n=>n.x===r.x+dx*8&&n.z===r.z+dz*8);const w=new T.Group();w.position.set(dx*4,0,dz*4);w.rotation.y=-a;g.add(w);if(neighbor&&corridor&&neighbor.name==='Коридор темниц')continue;const barred=neighbor&&(cell||neighbor.name.startsWith('Камера'));const wide=barred?1.35:2.4;function masonry(x0,x1){for(let row=0;row<5;row++){let x=x0;while(x<x1-.02){const len=Math.min(x1-x,1.15+((row*7+Math.round(x*13)+50)%3)*.17);const m=block(w,x+len/2,.3+row*.6,0,len-.035,.565,.31,wallMat);m.rotation.z=.006*Math.sin(x*8+row);x+=len;}}block(w,(x0+x1)/2,.12,.17,x1-x0,.24,.14,edgeMat);}
-if(neighbor){masonry(-4,-wide/2);masonry(wide/2,4);block(w,0,2.77,0,wide,.46,.32,wallMat);if(!barred){for(const x of [-1.32,1.32])block(w,x,1.2,.12,.25,2.4,.4,edgeMat);}}else masonry(-4,4);}
+for(const [material,kind] of [[wallMat,'stone'],[edgeMat,'stone'],[floorMat,'floor'],[wood,'wood']]){
+ material.map=makeDungeonMap(kind);
+ if(kind!=='floor'){material.bumpMap=material.map;material.bumpScale=kind==='wood'?.015:.043;}
+}
+function block(parent,x,y,z,w,h,d,mat){const o=part(sharedBox,mat,x,y,z,parent);o.scale.set(w,h,d);o.receiveShadow=true;o.castShadow=w<2&&h<2.8&&d>.08;return o}
+const kickLeg=new T.Group();camera.add(kickLeg);scene.add(camera);kickLeg.visible=false;const bootMat=M(0x392c22,0,.9),pantsMat=M(0x514638,0,.95);block(kickLeg,0,-.16,.06,.19,.46,.19,pantsMat);block(kickLeg,0,-.35,-.10,.23,.22,.38,bootMat);const chestGroup=new T.Group(),lid=new T.Group();let room=0,heading=0,travel=null,exploring=false,potions=0,looted=false;const visited=new Set(),cleared=new Set();const markers=new T.Group();scene.add(markers);const ray=new T.Raycaster();const previews=new Map();let encounterTurn=null;
+for(const r of rooms){const g=new T.Group();g.position.set(r.x,0,r.z);dungeon.add(g);block(g,0,-.12,0,8,.24,8,floorMat);block(g,0,r.height+.125,0,8,.25,8,edgeMat);
+const corridor=corridorSections.has(r.id),cell=cellIds.has(r.id);
+g.scale.set(r.width/8,1,r.depth/8);
+r.group=g;
+if(!cell)r.dust=roomDust(g);
+for(let i=0;i<4;i++){
+ const a=i*Math.PI/2,dx=Math.round(Math.sin(a)),dz=-Math.round(Math.cos(a));
+ const neighbor=r.links.map(j=>rooms[j]).find(n=>Math.sign(n.x-r.x)===dx&&Math.sign(n.z-r.z)===dz);
+ const w=new T.Group();w.position.set(dx*4,0,dz*4);w.rotation.y=-a;g.add(w);
+ if(neighbor&&corridor&&corridorSections.has(neighbor.id))continue;
+ const localScale=dx?r.depth/8:r.width/8;
+ const wide=neighbor?passageBetween(r,neighbor).span/localScale:0;
+ function masonry(x0,x1){block(w,(x0+x1)/2,1.5,0,x1-x0,3,.23,edgeMat);for(let row=0;row<5;row++){let x=x0;while(x<x1-.02){const len=Math.min(x1-x,1.15+((row*7+Math.round(x*13)+50)%3)*.17);const m=block(w,x+len/2,.3+row*.6,.035,len-.035,.565,.26+.085*Math.abs(Math.sin(row*12.69+x*8.15)),wallMat);m.rotation.z=.006*Math.sin(x*8+row);x+=len;}}block(w,(x0+x1)/2,.12,.17,x1-x0,.24,.14,edgeMat);}
+if(neighbor){masonry(-4,-wide/2);masonry(wide/2,4);block(w,0,2.77,0,wide,.46,.32,wallMat);}else masonry(-4,4);
+ if(r.height>3.25)block(w,0,(3+r.height)/2,0,8,r.height-3,.23,wallMat);
+}
+if(corridor||r.foe) buildVault(g,r);
+
 if(corridor){for(const z of [-3.6,3.6])block(g,0,.09,z,8,.18,.28,edgeMat);}
-if(r.chest||r.name==='Приёмная'||r.name==='Пост охраны'){for(let i=0;i<2;i++){const barrel=new T.Group();g.add(barrel);barrel.position.set(2.7,0,2.5-i*.8);for(let k=0;k<10;k++){const a=k*Math.PI/5;const plank=block(barrel,Math.sin(a)*.28,.4,Math.cos(a)*.28,.17,.8,.075,wood);plank.rotation.y=a;}for(const y of [.18,.62])part(new T.CylinderGeometry(.33,.33,.06,10),iron,0,y,0,barrel);interactables.push({obj:barrel,room:rooms.indexOf(r),label:'Разбить бочку',action:()=>breakProp(barrel)});}const crate=new T.Group();g.add(crate);crate.position.set(-2.6,0,2.5);for(let k=0;k<4;k++)block(crate,0,.12+k*.19,0,.8,.17,.8,wood);interactables.push({obj:crate,room:rooms.indexOf(r),label:'Разбить ящик',action:()=>breakProp(crate)});}
-if(r.name==='Лифт'){block(g,0,.06,0,3.6,.18,3.6,wood);for(const x of [-1.65,1.65])for(const z of [-1.65,1.65]){block(g,x,1.4,z,.15,2.8,.15,wood);for(let k=0;k<12;k++){const c=part(new T.TorusGeometry(.075,.018,5,8),iron,x,.4+k*.22,z,g);c.rotation.y=k%2*Math.PI/2;}}const lever=new T.Group();g.add(lever);lever.position.set(1.3,.7,-1.3);block(lever,0,0,0,.22,.8,.25,wood);const handle=block(lever,0,.5,0,.08,.55,.08,iron);handle.rotation.z=-.5;interactables.push({obj:lever,room:16,label:'Рычаг лифта',action:()=>{if(!descending){descending=.001;handle.rotation.z=.65;say('Спуск на второй этаж',3);}}});}if(r.foe){for(let i=0;i<7;i++)block(g,-1.5+i*.5,1.3,-3.65,.055,2.6,.055,iron);block(g,0,2.4,-3.65,3.2,.08,.08,iron);}
-const lamp=new T.PointLight(0xffbd72,1.85,9);lamp.shadow.mapSize.set(512,512);lamp.shadow.camera.near=.15;lamp.shadow.camera.far=9;lamp.shadow.bias=-.002;lamp.position.set(-2.8,2.3,-2.8);g.add(lamp);r.lamp=lamp;const puddle=part(new T.CircleGeometry(.65,13),M(0x343b37,.35,.28),-2.1,.008,1.4,g);puddle.rotation.x=-Math.PI/2;puddle.scale.set(1,.55,1);if(r.locked||r.rat){for(let k=0;k<5;k++){const stain=part(new T.CircleGeometry(.13+k*.035,7),M(0x4c211a,0,.94),1.6+Math.sin(k*4)*.3,.012+k*.001,-1.7+Math.cos(k*3)*.35,g);stain.rotation.x=-Math.PI/2;}}const webPoints=[];for(let k=0;k<6;k++){const x=-3.85+k*.18,y=2.95-k*.13;webPoints.push(-3.85,2.95,-3.82,x,y,-3.82);if(k>0)webPoints.push(x,y,-3.82,x-.18,y+.13,-3.82);}const web=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(webPoints,3)),new T.LineBasicMaterial({color:0xb1a58b,transparent:true,opacity:.32}));g.add(web);block(g,-2.8,2.03,-2.8,.09,.43,.09,wood);r.flame=part(new T.ConeGeometry(.12,.36,7),new T.MeshBasicMaterial({color:0xffa033}),-2.8,2.32,-2.8,g);part(new T.ConeGeometry(.065,.22,6),new T.MeshBasicMaterial({color:0xffe6a1}),-2.8,2.29,-2.8,g);
+if(r.chest||r.name==='Приёмная'||r.name==='Пост охраны'){for(let i=0;i<2;i++){const barrel=new T.Group();g.add(barrel);barrel.position.set(r.id===0?-3.15:3.1,0,2.55-i*.95);for(let k=0;k<10;k++){const a=k*Math.PI/5;const plank=block(barrel,Math.sin(a)*.28,.4,Math.cos(a)*.28,.17,.8,.075,wood);plank.rotation.y=a;}for(const y of [.18,.62])part(new T.CylinderGeometry(.33,.33,.06,10),iron,0,y,0,barrel);interactables.push({obj:barrel,room:rooms.indexOf(r),label:'Разбить бочку',action:()=>breakProp(barrel)});}const crate=new T.Group();g.add(crate);crate.position.set(-2.6,0,2.5);for(let k=0;k<4;k++)block(crate,0,.12+k*.19,0,.8,.17,.8,wood);interactables.push({obj:crate,room:rooms.indexOf(r),label:'Разбить ящик',action:()=>breakProp(crate)});}
+if(r.name==='Лифт'){block(g,0,.06,0,3.6,.18,3.6,wood);for(const x of [-1.65,1.65])for(const z of [-1.65,1.65]){block(g,x,1.4,z,.15,2.8,.15,wood);for(let k=0;k<12;k++){const c=part(new T.TorusGeometry(.075,.018,5,8),iron,x,.4+k*.22,z,g);c.rotation.y=k%2*Math.PI/2;}}const lever=new T.Group();g.add(lever);lever.position.set(1.3,.7,-1.3);block(lever,0,0,0,.22,.8,.25,wood);const handle=block(lever,0,.5,0,.08,.55,.08,iron);handle.rotation.z=-.5;r.liftHandle=handle;interactables.push({obj:lever,room:16,label:'Рычаг лифта',action:()=>{if(!descending){descending=.001;handle.rotation.z=.65;say('Спуск на второй этаж',3);}}});}
+const lamp=new T.PointLight(0xffbd72,1.85,9);lamp.shadow.mapSize.set(512,512);lamp.shadow.camera.near=.15;lamp.shadow.camera.far=9;lamp.shadow.bias=-.002;lamp.position.set(-2.8,2.3,-2.8);g.add(lamp);r.lamp=lamp;const puddle=part(new T.CircleGeometry(.65,13),M(0x343b37,.35,.28),-2.1,.008,1.4,g);puddle.rotation.x=-Math.PI/2;puddle.scale.set(1,.55,1);if(r.locked||r.rat){for(let k=0;k<5;k++){const stain=part(new T.CircleGeometry(.13+k*.035,7),M(0x4c211a,0,.94),1.6+Math.sin(k*4)*.3,.012+k*.001,-1.7+Math.cos(k*3)*.35,g);stain.rotation.x=-Math.PI/2;}}const webPoints=[];for(let k=0;k<6;k++){const x=-3.85+k*.18,y=2.95-k*.13;webPoints.push(-3.85,2.95,-3.82,x,y,-3.82);if(k>0)webPoints.push(x,y,-3.82,x-.18,y+.13,-3.82);}const web=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(webPoints,3)),new T.LineBasicMaterial({color:0xb1a58b,transparent:true,opacity:.32}));g.add(web);r.flame=dungeonLamp(g,r);r.lamp.position.copy(r.flame.position).add(new T.Vector3(.13,.22,.07));
 if(r.name==='Коридор темниц'){for(const x of [-3.8,3.8])for(const z of [-3.65,3.65])block(g,x,1.5,z,.35,3,.35,edgeMat);}
 if(r.name==='Приёмная'){block(g,2.65,.85,1.9,1.5,.12,.8,wood);for(const x of [2.05,3.25])for(const z of [1.62,2.18])block(g,x,.4,z,.1,.8,.1,wood);block(g,2.65,.42,.9,.55,.12,.55,wood);for(const x of [2.45,2.85])block(g,x,.2,.9,.08,.4,.45,wood);}
-if(cell){const bed=new T.Group();g.add(bed);bed.position.set(2.15,0,1.35);block(bed,0,.32,0,.85,.16,1.9,wood);for(const x of [-.34,.34])for(const z of [-.82,.82])block(bed,x,.18,z,.09,.36,.09,wood);block(bed,0,.45,0,.78,.13,1.75,M(0x81765b,0,1));block(bed,0,.55,-.65,.65,.14,.35,M(0xa1977d,0,1));block(bed,0,.54,.35,.8,.08,.95,M(0x514b3c,0,1));}if(r.locked||r.npc){for(let i=0;i<9;i++){const chain=part(new T.TorusGeometry(.09,.018,5,9),iron,2.9,2.5-i*.14,-3.45,g);chain.rotation.y=i%2*Math.PI/2;}for(let i=0;i<22;i++){const straw=block(g,2.5+Math.sin(i*9)*.8,.025,-2.4+Math.cos(i*7)*.5,.035,.035,.38,wood);straw.rotation.y=i*2.4;}for(let i=0;i<4;i++){const bone=part(new T.CylinderGeometry(.035,.045,.36,6),M(0xb9ad91,0,.9),-2.6+i*.22,.06,-2.2,g);bone.rotation.z=Math.PI/2;bone.rotation.y=i*.8;}}
-if(r.name==='Приёмная'){for(const x of [-2.9,-1.7]){block(g,x,1.15,3.55,1.05,2.3,.5,wood);for(const y of [.5,1.1,1.7]){block(g,x,y,3.2,.95,.08,.65,edgeMat);for(let k=0;k<3;k++)block(g,x-.32+k*.29,y+.15,3.2,.19,.25,.25,wood);}}const banner=new T.Shape();banner.moveTo(-.45,0);banner.lineTo(.45,0);banner.lineTo(.45,-1.3);banner.lineTo(0,-1.05);banner.lineTo(-.45,-1.3);banner.closePath();part(new T.ShapeGeometry(banner),new T.MeshStandardMaterial({color:0xa52b1c,side:T.DoubleSide}),0,2.75,3.79,g);const key=new T.Group();g.add(key);key.position.set(3.68,1.65,-.65);key.rotation.set(0,Math.PI/2,Math.PI/2);block(g,3.79,1.65,-.65,.12,.48,.65,wood);const gold=M(0xc9a14b,.6,.4);const ring=part(new T.TorusGeometry(.09,.025,7,12),gold,0,0,0,key);ring.rotation.x=Math.PI/2;block(key,.16,0,0,.24,.035,.035,gold);block(key,.25,0,.05,.04,.035,.12,gold);interactables.push({obj:key,room:0,label:'Ключ от коридора',action:()=>reachFor(key,()=>{corridorKey=true;key.visible=false;updatePotion();say('Получен ключ от коридора',2);})});const papers=new T.Group();g.add(papers);papers.position.set(2.35,.94,1.85);block(papers,0,0,0,.35,.025,.27,M(0xd0b88b,0,.9));interactables.push({obj:papers,room:0,label:'Журнал стражи',action:()=>showDialogue('Журнал стражи','Последняя запись: из нижних этажей слышны странные звуки. Отправленный дозор не вернулся.','Закрыть')});}
-if(r.npc){const man=new T.Group();g.add(man);man.position.set(0,0,-2.5);r.man=man;const cloth=M(0x776b50,0,.9),skin=M(0xa58a6b,0,.9);block(man,0,.62,0,.43,.55,.25,cloth);part(new T.SphereGeometry(.15,9,7),skin,0,1.04,0,man);for(const x of [-.16,.16]){block(man,x,.18,.38,.16,.19,.65,cloth);block(man,x*1.65,.52,.12,.13,.42,.15,cloth);}interactables.push({obj:man,room:7,label:'Поговорить',action:()=>showDialogue('Заключённый',liftKey?'Берегись стражника у лифта.':'Ты не из стражи? Возьми ключ от лифта. Только берегись того, кто его охраняет.','Продолжить',()=>{liftKey=true;updatePotion();say('Получен ключ от лифта',2);})});}
-if(r.rat){const rat=new T.Group();g.add(rat);rat.position.set(.65,.24,.1);r.ratModel=rat;const fur=M(0x60534a,0,.95);part(new T.SphereGeometry(.23,9,6),fur,0,0,0,rat).scale.set(1, .7,1.5);part(new T.SphereGeometry(.13,8,6),fur,0,.03,.29,rat);for(const x of [-.11,.11]){part(new T.SphereGeometry(.075,8,6),fur,x,.13,.23,rat);part(new T.SphereGeometry(.025,7,5),M(0x9b2118,0,.4),x,.055,.38,rat);}const tail=part(new T.CylinderGeometry(.025,.045,.48,7),M(0x8c6251,0,.9),0,-.02,-.48,rat);tail.rotation.x=Math.PI/2;rat.scale.setScalar(1.45);interactables.push({obj:rat,room:11,label:'Крыса',action:()=>say('Крыса — боевой прототип ещё не готов',2)});}
-if(r.chest){const secret=new T.Group();g.add(secret);secret.position.set(3.76,0,-1.7);const niche=block(g,3.73,.8,-1.7,.12,1.5,1.5,edgeMat);for(let y=0;y<3;y++)for(let k=0;k<3;k++){const brick=block(secret,0,.28+y*.48,-.48+k*.48,.24,.44,.44,wallMat);brick.rotation.x=.06*Math.sin(k+y*3);brick.rotation.y=.08*Math.cos(k*3+y);}const ring=new T.Group();g.add(ring);ring.position.set(3.43,.45,-1.7);part(new T.TorusGeometry(.12,.035,8,14),M(0xd7ad48,.7,.35),0,0,0,ring);ring.visible=false;interactables.push({obj:secret,room:11,label:'Пнуть повреждённую стену',action:()=>{if(kickWall>0)return;secretHits++;kickWall=.32;dungeonSound('step');scene.updateMatrixWorld(true);burst(secret.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.8,0)),18,new T.Vector3(-1,.4,0));const count=secretHits>=3?secret.children.length:2;for(let i=0;i<count&&secret.children.length;i++){const o=secret.children[secret.children.length-1];dungeon.attach(o);rubble.push({o,v:new T.Vector3(-.8,1+Math.random(),(Math.random()-.5)*.8)});}if(secretHits>=3){secret.visible=false;ring.visible=true;say('Обнаружен тайник',2);}else say('Кладка осыпается',1);}});interactables.push({obj:ring,room:11,label:'Старинное кольцо',action:()=>reachFor(ring,()=>{ringFound=true;ring.visible=false;updatePotion();say('Найдено старинное кольцо',2);})});g.add(chestGroup);chestGroup.position.set(-2.95,0,-.8);chestGroup.rotation.y=Math.PI/2;block(chestGroup,0,.3,0,1,.6,.65,wood);for(const x of [-.35,.35])block(chestGroup,x,.3,.34,.09,.6,.04,iron);lid.position.set(0,.6,-.32);chestGroup.add(lid);block(lid,0,.08,.32,1,.16,.65,wood);block(chestGroup,0,.47,.35,.15,.17,.05,iron);}
+if(cell){const bed=new T.Group();g.add(bed);bed.position.set(2.48,0,.2);bed.scale.set(1.38,1,2.1);block(bed,0,.32,0,.85,.16,1.9,wood);for(const x of [-.34,.34])for(const z of [-.82,.82])block(bed,x,.18,z,.09,.36,.09,wood);block(bed,0,.45,0,.78,.13,1.75,M(0x81765b,0,1));block(bed,0,.55,-.65,.65,.14,.35,M(0xa1977d,0,1));block(bed,0,.54,.35,.8,.08,.95,M(0x514b3c,0,1));}if(cell){
+ const bucket=part(new T.CylinderGeometry(.23,.18,.32,9,1,true),wood,-2.8,.16,2.75,g);
+ bucket.material.side=T.DoubleSide;
+ const rim=part(new T.TorusGeometry(.23,.027,5,12),iron,-2.8,.32,2.75,g);
+ rim.rotation.x=Math.PI/2;
 }
-function breakProp(obj){if(kickWall>0||!obj.visible)return;kickWall=.32;dungeonSound('step');const pos=obj.getWorldPosition(new T.Vector3());burst(pos.clone().add(new T.Vector3(0,.4,0)),15,new T.Vector3(0,1,0));for(const o of [...obj.children]){dungeon.attach(o);rubble.push({o,v:new T.Vector3((Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2)});}obj.visible=false;resources++;updatePotion();say('Получено: древесина ×1',1.5);}
+if(cell){for(let i=0;i<9;i++){const chain=part(new T.TorusGeometry(.09,.018,5,9),iron,2.9,2.5-i*.14,-3.45,g);chain.rotation.y=i%2*Math.PI/2;}for(let i=0;i<22;i++){const straw=block(g,2.5+Math.sin(i*9)*.8,.025,-2.4+Math.cos(i*7)*.5,.035,.035,.38,wood);straw.rotation.y=i*2.4;}for(let i=0;i<4;i++){const bone=part(new T.CylinderGeometry(.035,.045,.36,6),M(0xb9ad91,0,.9),-2.6+i*.22,.06,-2.2,g);bone.rotation.z=Math.PI/2;bone.rotation.y=i*.8;}}
+if(r.name==='Приёмная'){for(const x of [-2.9,-1.7]){block(g,x,1.15,3.55,1.05,2.3,.5,wood);for(const y of [.5,1.1,1.7]){block(g,x,y,3.2,.95,.08,.65,edgeMat);for(let k=0;k<3;k++)block(g,x-.32+k*.29,y+.15,3.2,.19,.25,.25,wood);}}const banner=new T.Shape();banner.moveTo(-.45,0);banner.lineTo(.45,0);banner.lineTo(.45,-1.3);banner.lineTo(0,-1.05);banner.lineTo(-.45,-1.3);banner.closePath();part(new T.ShapeGeometry(banner),new T.MeshStandardMaterial({color:0xa52b1c,side:T.DoubleSide}),0,2.75,3.79,g);const key=new T.Group();g.add(key);key.position.set(3.68,1.65,-.65);key.rotation.set(0,Math.PI/2,Math.PI/2);block(g,3.79,1.65,-.65,.12,.48,.65,wood);const gold=M(0xc9a14b,.6,.4);const ring=part(new T.TorusGeometry(.09,.025,7,12),gold,0,0,0,key);ring.rotation.x=Math.PI/2;block(key,.16,0,0,.24,.035,.035,gold);block(key,.25,0,.05,.04,.035,.12,gold);
+ const keyTarget=part(new T.BoxGeometry(.4,.1,.24),new T.MeshBasicMaterial({visible:false}),.12,0,.02,key);
+ keyTarget.castShadow=false;interactables.push({obj:key,room:0,label:'Ключ от коридора',action:()=>{corridorKey=true;key.visible=false;dungeonSound('pickup');updatePotion();say('Получен ключ от коридора',2);}});const papers=new T.Group();g.add(papers);papers.position.set(2.35,.94,1.85);block(papers,0,0,0,.35,.025,.27,M(0xd0b88b,0,.9));interactables.push({obj:papers,room:0,label:'Журнал стражи',action:()=>showDialogue('Журнал стражи','Последняя запись: из нижних этажей слышны странные звуки. Отправленный дозор не вернулся.','Закрыть')});}
+if(r.npc){
+ const man=new T.Group();g.add(man);
+ man.position.set(-.65,0,-3.22);man.scale.set(8/r.width,1,8/r.depth);r.man=man;
+ const cloth=M(0x5d5846,0,.96),skin=M(0x97795c,0,.97),hair=M(0x3e3228,0,.98);
+ part(new T.SphereGeometry(.24,10,8),cloth,0,.62,.03,man).scale.set(.91,1.22,.58);
+ part(new T.SphereGeometry(.147,12,8),skin,0,1.01,.066,man).scale.set(.92,1.22,.83);
+ part(new T.SphereGeometry(.151,10,6,0,Math.PI*2,0,Math.PI*.56),hair,0,1.057,.05,man);
+ part(new T.SphereGeometry(.04,8,6),skin,0,1.015,.181,man).scale.set(.65,1,.78);
+ for(const side of [-1,1]){
+  part(new T.SphereGeometry(.115,9,6),cloth,side*.14,.25,.25,man).scale.set(1,1.08,2.1);
+  part(new T.SphereGeometry(.092,8,6),cloth,side*.145,.135,.42,man).scale.set(.86,1.45,.9);
+  part(new T.SphereGeometry(.10,8,5),hair,side*.15,.06,.47,man).scale.set(.87,.64,1.35);
+  const arm=part(new T.SphereGeometry(.083,9,6),cloth,side*.22,.59,.13,man);
+  arm.scale.set(1,2.3,.96);arm.rotation.x=-.44;
+  part(new T.SphereGeometry(.055,8,6),skin,side*.215,.43,.255,man).scale.z=1.36;
+ }
+ interactables.push({obj:man,room:r.id,label:'Поговорить',action:()=>showDialogue('Заключённый',
+  liftKey?'Берегись стражника у лифта.':'Ты не из стражи? Возьми ключ от лифта. Только берегись того, кто его охраняет.',
+  'Продолжить',()=>{if(!liftKey){liftKey=true;dungeonSound('pickup');updatePotion();say('Получен ключ от лифта',2);}})});
+}
+
+if(r.rat){
+ const rat=new T.Group();g.add(rat);
+ rat.position.set(.65,.24,.1);r.ratModel=rat;
+ const fur=M(0x51443b,0,.98),muzzle=M(0x312a29,0,.91);
+ const eyes=M(0x300d0a,.1,.28),skin=M(0x77524d,0,.95);
+ part(new T.SphereGeometry(.23,12,8),fur,0,.015,-.09,rat).scale.set(.95,.83,1.58);
+ part(new T.SphereGeometry(.133,10,7),fur,0,.018,.20,rat).scale.set(.94,.8,1.2);
+ part(new T.SphereGeometry(.10,9,6),muzzle,0,-.015,.335,rat).scale.set(.8,.62,1.1);
+ part(new T.SphereGeometry(.041,8,6),skin,0,-.012,.415,rat).scale.set(1,.75,.66);
+ const whiskers=[];
+ for(const side of [-1,1]){
+  const ear=part(new T.SphereGeometry(.071,9,7),fur,side*.116,.11,.155,rat);
+  ear.scale.set(.87,1.04,.38);ear.rotation.z=side*-.3;
+  part(new T.SphereGeometry(.048,8,6),skin,side*.117,.113,.178,rat).scale.z=.3;
+  part(new T.SphereGeometry(.022,7,5),eyes,side*.099,.057,.301,rat);
+  for(const z of [-.24,.13]){
+   part(new T.SphereGeometry(.073,8,5),fur,side*.143,-.095,z,rat).scale.set(.85,1.15,1);
+   part(new T.SphereGeometry(.045,8,5),skin,side*.168,-.147,z+.064,rat).scale.set(.86,.43,1.45);
+  }
+  for(const y of [-.03,0,.03])whiskers.push(side*.038,y,.38,side*.18,y+.012,.44);
+ }
+ rat.add(new T.LineSegments(new T.BufferGeometry().setAttribute('position',
+  new T.Float32BufferAttribute(whiskers,3)),new T.LineBasicMaterial({color:0xaca294,opacity:.63,transparent:true})));
+ const tail=new T.Group();tail.position.set(0,-.035,-.37);rat.add(tail);
+ for(let i=0;i<6;i++){
+  const radius=.034-i*.004;
+  const section=part(new T.SphereGeometry(radius,7,5),skin,Math.sin(i*.62)*.075,-.015*i,-.063*i,tail);
+  section.scale.set(1,1,1.8);
+ }
+ r.ratTail=tail;
+ rat.scale.setScalar(1.55);
+}
+if(r.chest){const secret=new T.Group();g.add(secret);secret.position.set(3.76,0,-2.62);block(g,3.95,.8,-2.62,.12,1.5,1.5,edgeMat);for(let y=0;y<3;y++)for(let k=0;k<3;k++){const brick=block(secret,0,.28+y*.48,-.48+k*.48,.24,.44,.44,wallMat);brick.rotation.x=.06*Math.sin(k+y*3);brick.rotation.y=.08*Math.cos(k*3+y);}const ring=new T.Group();g.add(ring);ring.position.set(3.43,.79,-2.62);ring.rotation.y=Math.PI/2;part(new T.TorusGeometry(.12,.035,8,14),M(0xd7ad48,.7,.35),0,0,0,ring);
+ part(new T.BoxGeometry(.37,.37,.075),new T.MeshBasicMaterial({visible:false}),0,0,0,ring);
+ block(g,3.61,.62,-2.62,.45,.13,.8,edgeMat);ring.visible=false;interactables.push({obj:secret,room:11,label:'Пнуть повреждённую стену',action:()=>{if(kickWall>0)return;secretHits++;kickWall=.32;dungeonSound('impact',secret);scene.updateMatrixWorld(true);burst(secret.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.8,0)),18,new T.Vector3(-1,.4,0));const count=secretHits>=3?secret.children.length:2;for(let i=0;i<count&&secret.children.length;i++){const o=secret.children[secret.children.length-1];rooms[room].group.attach(o);rubble.push({o,v:new T.Vector3(-.8,1+Math.random(),(Math.random()-.5)*.8)});}if(secretHits>=3){secret.visible=false;ring.visible=true;say('Обнаружен тайник',2);}else say('Кладка осыпается',1);}});interactables.push({obj:ring,room:11,label:'Старинное кольцо',action:()=>{ringFound=true;ring.visible=false;dungeonSound('pickup');updatePotion();say('Найдено старинное кольцо',2);}});g.add(chestGroup);chestGroup.position.set(-2.95,0,-.8);chestGroup.rotation.y=Math.PI/2;chestGroup.scale.set(1.58,1,1.35);block(chestGroup,0,.3,0,1,.6,.65,wood);for(const x of [-.35,.35])block(chestGroup,x,.3,.34,.09,.6,.04,iron);lid.position.set(0,.6,-.32);chestGroup.add(lid);block(lid,0,.08,.32,1,.16,.65,wood);block(chestGroup,0,.47,.35,.15,.17,.05,iron);}
+}
+function breakProp(obj){if(kickWall>0||!obj.visible)return;kickWall=.32;dungeonSound('impact',obj);const pos=obj.getWorldPosition(new T.Vector3());burst(pos.clone().add(new T.Vector3(0,.4,0)),15,new T.Vector3(0,1,0));for(const o of [...obj.children]){rooms[room].group.attach(o);rubble.push({o,v:new T.Vector3((Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2)});}obj.visible=false;resources++;updatePotion();say('Получено: древесина ×1',1.5);}
 function corresponding(root,obj){const path=[];while(obj!==enemy.root){path.unshift(obj.parent.children.indexOf(obj));obj=obj.parent;}return path.reduce((p,i)=>p.children[i],root);}
 function previewPose(model,u){const h=corresponding(model,hips),t=corresponding(model,torso),rs=corresponding(model,right.shoulder),re=corresponding(model,right.elbow),ls=corresponding(model,left.shoulder),le=corresponding(model,left.elbow),sw=corresponding(model,esw);const v=1-u;h.position.y=.94-.48*v;t.rotation.x=.22*v;for(const {leg,knee} of knightLegs){corresponding(model,leg).rotation.x=-1.42*v;corresponding(model,knee).rotation.x=1.65*v;}rs.rotation.set(-.85+.30*v,-.15,-.30+.15*v);re.rotation.x=-.85-.40*v;ls.rotation.set(-.3-.45*v,0,.25-.15*v);le.rotation.x=-.8*v;model.updateMatrixWorld(true);if(v>0){const q=sw.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,0,1),new T.Vector3(0,-1,0)));sw.quaternion.copy(q).slerp(new T.Quaternion().setFromEuler(new T.Euler(-.25,0,0)),u);}else sw.rotation.set(-.25,0,0);}
 for(const r of rooms){if(r.foe){const model=enemy.root.clone(true);model.position.set(r.x,0,r.z-CFG.enemyDist);model.visible=true;dungeon.add(model);previews.set(r,model);previewPose(model,0);}}
-const chestMaterials=[];chestGroup.traverse(o=>{if(o.isMesh){o.material=o.material.clone();chestMaterials.push(o.material);}});const chestGlow={visible:false,update(){}};function paintChest(){for(const m of chestMaterials){if(m.emissive){m.emissive.setHex(chestGlow.visible?0xc99a42:0);m.emissiveIntensity=chestGlow.visible?.65:0;}}}
-function dungeonSound(kind){if(!hitAudio||hitAudio.state!=='running')return;const c=hitAudio,t=c.currentTime,d=kind==='step'?.12:kind==='drip'?.28:.65,buf=c.createBuffer(1,Math.ceil(c.sampleRate*d),c.sampleRate),a=buf.getChannelData(0);let n=0;for(let i=0;i<a.length;i++){const x=i/c.sampleRate;n=.87*n+.13*(Math.random()*2-1);a[i]=kind==='step'?n*Math.exp(-x*32)*.32:kind==='drip'?Math.sin(2*Math.PI*(740*x-440*x*x))*Math.exp(-x*19)*.045:n*Math.sin(Math.PI*x/d)*.09;}const src=c.createBufferSource();src.buffer=buf;const gain=c.createGain();gain.gain.value=ambientVolume;src.connect(gain);if(kind!=='step'&&c.createStereoPanner){const pan=c.createPanner();pan.panningModel='HRTF';pan.distanceModel='inverse';pan.refDistance=2;pan.maxDistance=30;pan.rolloffFactor=1;const r=rooms[room],x=r.x+(kind==='drip'?-2.8:2.8),z=r.z-2.8;pan.positionX.value=x;pan.positionY.value=kind==='drip'?2.4:1;pan.positionZ.value=z;gain.connect(pan).connect(c.destination);}else gain.connect(c.destination);src.start(t);}
-const dialog=document.createElement('div');dialog.style.cssText='display:none;position:fixed;left:50%;bottom:18%;transform:translateX(-50%);width:min(520px,85vw);background:#211b16f5;border:1px solid #a68b55;padding:22px;z-index:40;color:#eee0c5';document.body.appendChild(dialog);dialog.onmousedown=e=>e.stopPropagation();function showDialogue(name,body,label,fn){lastMouseX=null;edgeVelocity=0;dialog.replaceChildren();const h=document.createElement('h3');h.textContent=name;const p=document.createElement('p');p.textContent=body;const b=document.createElement('button');b.textContent=label;b.onclick=()=>{dialog.style.display='none';if(fn)fn();};dialog.append(h,p,b);dialog.style.display='block';}
-for(const it of interactables){it.obj.traverse(o=>{if(o.isMesh){o.material=o.material.clone();}});}
-for(let i=0;i<rooms.length;i++){const r=rooms[i];if(!r.name.startsWith('Камера')&&i!==1&&i!==16)continue;const j=r.links[0],d=rooms[j],gate=new T.Group();gate.position.set((r.x+d.x)/2,0,(r.z+d.z)/2);if(r.x!==d.x)gate.rotation.y=Math.PI/2;dungeon.add(gate);const span=r.name.startsWith('Камера')?1.35:2.4;for(let k=0;k<=Math.ceil(span/.15);k++)block(gate,-span/2+.035+k*(span-.07)/Math.ceil(span/.15),1.27,0,.065,2.54,.065,iron);for(const y of [.06,.65,1.85,2.48])block(gate,0,y,0,span,.08,.08,iron);const lock=new T.Group();gate.add(lock);lock.position.set(.42,1.1,.12);part(new T.TorusGeometry(.09,.022,6,12),iron,0,.1,0,lock);block(lock,0,0,0,.19,.17,.12,M(0x806039,.65,.65));lock.visible=!!r.locked||i===1||i===16;const hinge=new T.Group();gate.add(hinge);hinge.position.x=-span/2;for(const child of [...gate.children]){if(child===hinge)continue;gate.updateMatrixWorld(true);hinge.attach(child);}for(const y of [.35,2.1])part(new T.CylinderGeometry(.065,.065,.22,10),iron,0,y,0,hinge);const swing=r.z>d.z?-1:1;gates.push({i,j,gate,hinge,lock,swing,open:false});}
-const toolsPanel=document.createElement('div');toolsPanel.style.cssText='position:fixed;left:20px;bottom:24px;z-index:25;display:flex;gap:8px';toolsPanel.innerHTML='<button id="journalBtn" title="Журнал">Журнал [J]</button><button id="settingsBtn" title="Настройки">⚙</button>';document.body.appendChild(toolsPanel);toolsPanel.onmousedown=e=>e.stopPropagation();toolsPanel.style.display='none';for(const b of toolsPanel.children)b.style.cssText='background:#211b16;color:#e5d4b5;border:1px solid #827052;padding:10px;cursor:pointer';function journal(){showDialogue('Журнал заданий',(corridorKey?'✓':'○')+' Найти ключ от коридора. '+(liftKey?'✓':'○')+' Поговорить с заключённым. '+(cleared.has(15)?'✓':'○')+' Победить стража лифта. ○ Спуститься ниже.','Закрыть');}function settings(){showDialogue('Настройки','Скорость поворота камеры и громкость окружения.','Закрыть');const controls=document.createElement('div');controls.innerHTML='<p>Камера <input id="lookSlider" type="range" min="1" max="6" step=".1" value="'+lookSpeed+'"></p><p>Окружение <input id="ambientSlider" type="range" min="0" max="1" step=".05" value="'+ambientVolume+'"></p>';dialog.insertBefore(controls,dialog.lastChild);$('lookSlider').oninput=e=>lookSpeed=+e.target.value;$('ambientSlider').oninput=e=>ambientVolume=+e.target.value;}$('journalBtn').onclick=journal;$('settingsBtn').onclick=settings;addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&exploring)journal();});
-function navButton(label,fn){const b=document.createElement('button');b.textContent=label;b.onmousedown=e=>e.stopPropagation();b.onclick=fn;$('nav').appendChild(b);}
-function openChest(){if(looted||!exploring||travel||!rooms[room].chest)return;looted=true;potions++;updatePotion();say('Получено зелье лечения',2);$('lootPopup').style.display='block';setTimeout(()=>$('lootPopup').style.display='none',2600);refreshNav();}
-const hoverLabel=document.createElement('div');hoverLabel.style.cssText='position:fixed;pointer-events:none;z-index:24;display:none;background:#211b16e8;color:#f1d7a4;padding:6px 10px;border:1px solid #827052';document.body.appendChild(hoverLabel);function drawMap(){const known=i=>visited.has(i)||rooms[i].links.some(j=>visited.has(j));$('map').innerHTML='<svg width="190" height="132" viewBox="-46 -30 52 36">'+rooms.map((a,i)=>known(i)?'<rect x="'+(a.x-3.85)+'" y="'+(a.z-3.85)+'" width="7.7" height="7.7" fill="'+(i===room?'#8f7747':visited.has(i)?'#51483c':'#24221e')+'" stroke="#8e8067" stroke-width=".25"/>'+(a.locked?'<text x="'+a.x+'" y="'+(a.z+.8)+'" text-anchor="middle" fill="#b98a65" font-size="2.4">×</text>':''):'').join('')+'<path transform="translate('+rooms[room].x+' '+rooms[room].z+') rotate('+(-heading*180/Math.PI)+')" d="M0 -2 L1.3 1.4 L0 .8 L-1.3 1.4Z" fill="#fff1ba"/></svg>';}
-function refreshNav(){const r=rooms[room];$('roomTitle').textContent='Этаж −1 · '+r.name;drawMap();$('nav').replaceChildren();markers.clear();if(travel||!exploring)return;for(const j of r.links){const d=rooms[j],x=r.x+(d.x-r.x)*.39,z=r.z+(d.z-r.z)*.39;const g=new T.Group();g.position.set(x,.035,z);g.userData.dest=j;markers.add(g);const mat=new T.MeshBasicMaterial({color:0xe4c17a,transparent:true,opacity:.55,side:T.DoubleSide});const ring=part(new T.RingGeometry(.19,.24,32),mat,0,0,0,g);ring.rotation.x=-Math.PI/2;const arrow=part(new T.ConeGeometry(.19,.42,3),mat,0,.03,0,g);arrow.rotation.x=-Math.PI/2;arrow.rotation.z=Math.atan2(d.x-r.x,r.z-d.z);const hit=part(new T.CircleGeometry(.65,20),new T.MeshBasicMaterial({visible:false,side:T.DoubleSide}),0,0,0,g);hit.rotation.x=-Math.PI/2;}}
-let lastMouseX=null,edgeVelocity=0,edgeY=0,stepClock=0,ambientClock=0;Object.assign($('potion').style,{position:'fixed',left:'50%',right:'auto',bottom:'24px',transform:'translateX(-50%)',zIndex:'35',width:'64px',height:'58px',background:'#211b16ed',border:'1px solid #a68b55',borderRadius:'8px',cursor:'pointer'});Object.assign($('bagPanel').style,{left:'50%',right:'auto',bottom:'94px',transform:'translateX(-50%)',width:'min(340px,85vw)'});document.addEventListener('pointermove',e=>{if(e.target!==renderer.domElement){lastMouseX=null;edgeVelocity=0;}},true);renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});const dungeonLamps=[];
+function initAudioMix(){
+ audioMix={master:hitAudio.createGain(),combat:hitAudio.createGain(),
+  ambient:hitAudio.createGain(),interface:hitAudio.createGain()};
+ for(const key of ['combat','ambient','interface'])audioMix[key].connect(audioMix.master);
+ audioMix.master.connect(hitAudio.destination);
+ syncAudioMix();
+}
+function syncAudioMix(){
+ if(!audioMix)return;
+ for(const [key,node] of Object.entries(audioMix)){
+  node.gain.setTargetAtTime(preferences[key],hitAudio.currentTime,.04);
+ }
+}
+const dungeonSamples=new Map();
+function dungeonSound(kind,object){
+ if(!hitAudio||hitAudio.state!=='running')return;
+ const c=hitAudio;
+ if(!dungeonSamples.has(kind)){
+  const duration={impact:.15,drip:.35,creak:.65,rat:.27,pickup:.14,fire:.4,chain:.42}[kind];
+  const buffer=c.createBuffer(1,Math.ceil(c.sampleRate*duration),c.sampleRate);
+  const samples=buffer.getChannelData(0);
+  let noise=0;
+  for(let i=0;i<samples.length;i++){
+   const x=i/c.sampleRate;
+   noise=.87*noise+.13*(Math.random()*2-1);
+   const env=Math.sin(Math.PI*x/duration);
+   const chirp=Math.sin(2*Math.PI*(740*x-440*x*x));
+   samples[i]=kind==='impact'?noise*Math.exp(-x*31)*.4:
+    kind==='drip'?chirp*Math.exp(-x*19)*.07:
+    kind==='pickup'?Math.sin(2*Math.PI*880*x)*env*.045:
+    kind==='rat'?(chirp+noise)*env*.075:
+    kind==='chain'?Math.sin(2*Math.PI*1380*x)*Math.exp(-x*13)*.045:
+    noise*env*(kind==='fire'?.04:.15);
+  }
+  dungeonSamples.set(kind,buffer);
+ }
+ const source=c.createBufferSource();
+ source.buffer=dungeonSamples.get(kind);
+ if(kind==='pickup'){
+  source.connect(audioMix.interface);
+ }else{
+  const panner=c.createPanner();
+  panner.panningModel='HRTF';
+  panner.refDistance=1.5;
+  const emitter=object||ratBattle?.model||rooms[room].lamp;
+  const point=emitter.getWorldPosition(new T.Vector3());
+  panner.positionX.value=point.x;panner.positionY.value=point.y;panner.positionZ.value=point.z;
+  source.connect(panner).connect(ratBattle?audioMix.combat:audioMix.ambient);
+ }
+ source.start();
+}
+const dialog=document.createElement('div');dialog.style.cssText='display:none;position:fixed;left:50%;bottom:12%;max-height:76vh;overflow:auto;box-sizing:border-box;transform:translateX(-50%);width:min(520px,85vw);background:#211b16f5;border:1px solid #a68b55;padding:22px;z-index:40;color:#eee0c5';document.body.appendChild(dialog);dialog.onmousedown=e=>e.stopPropagation();function showDialogue(name,body,label,fn){lastMouseX=null;edgeVelocity=0;dialog.replaceChildren();const h=document.createElement('h3');h.textContent=name;const p=document.createElement('p');p.textContent=body;const b=document.createElement('button');b.textContent=label;b.onclick=()=>{dialog.style.display='none';if(fn)fn();};dialog.append(h,p,b);dialog.style.display='block';}
+
+for(let i=0;i<rooms.length;i++){const r=rooms[i];if(!r.name.startsWith('Камера')&&i!==1&&i!==16)continue;const j=r.links[0],d=rooms[j],gate=new T.Group(),passage=passageBetween(r,d);gate.position.set(r.x,0,r.z);gate.position[passage.axis]=passage.plane;if(passage.axis==='x')gate.rotation.y=Math.PI/2;dungeon.add(gate);const span=passage.span-.018;for(let k=0;k<=Math.ceil(span/.15);k++)block(gate,-span/2+.035+k*(span-.07)/Math.ceil(span/.15),1.27,0,.065,2.54,.065,iron);for(const y of [.06,.65,1.85,2.48])block(gate,0,y,0,span,.08,.08,iron);const lock=new T.Group();gate.add(lock);lock.position.set(.42,1.1,.12);part(new T.TorusGeometry(.09,.022,6,12),iron,0,.1,0,lock);block(lock,0,0,0,.19,.17,.12,M(0x806039,.65,.65));lock.visible=!!r.locked||i===1||i===16;const hinge=new T.Group();gate.add(hinge);hinge.position.x=-span/2;for(const child of [...gate.children]){if(child===hinge)continue;gate.updateMatrixWorld(true);hinge.attach(child);}for(const y of [.35,2.1])part(new T.CylinderGeometry(.065,.065,.22,10),iron,0,y,0,hinge);const swing=r.z>d.z?-1:1;gates.push({i,j,gate,hinge,lock,swing,open:false});}
+const dynamicRoots=new Set([chestGroup,...interactables.map(it=>it.obj)]);
+for(const r of rooms){
+ for(const obj of [r.man,r.ratModel,r.lamp,r.flame])if(obj)dynamicRoots.add(obj);
+ batchRoomBoxes(r,dynamicRoots);
+}
+const toolsPanel=document.createElement('div');toolsPanel.style.cssText='position:fixed;left:24px;bottom:62px;z-index:25;display:flex;gap:8px';toolsPanel.innerHTML='<button id="journalBtn" title="Журнал">Журнал [J]</button><button id="settingsBtn" title="Настройки">⚙</button>';document.body.appendChild(toolsPanel);toolsPanel.onmousedown=e=>e.stopPropagation();toolsPanel.style.display='none';for(const b of toolsPanel.children)b.style.cssText='background:#211b16;color:#e5d4b5;border:1px solid #827052;padding:10px;cursor:pointer';function journal(){showDialogue('Журнал заданий',(corridorKey?'✓':'○')+' Найти ключ от коридора. '+(liftKey?'✓':'○')+' Поговорить с заключённым. '+(cleared.has(15)?'✓':'○')+' Победить стража лифта. ○ Спуститься ниже. Опыт в этом спуске: '+runXP+'.','Закрыть');}$('journalBtn').onclick=journal;$('settingsBtn').onclick=settings;addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&!dungeonInputBlocked())journal();});
+
+function openChest(){if(looted||!exploring||travel||!rooms[room].chest||!cleared.has(room))return;looted=true;potions++;updatePotion();say('Получено зелье лечения',2);$('lootPopup').style.display='block';setTimeout(()=>$('lootPopup').style.display='none',2600);refreshNav();}
+const hoverLabel=document.createElement('div');hoverLabel.style.cssText='position:fixed;pointer-events:none;z-index:24;display:none;background:#211b16e8;color:#f1d7a4;padding:6px 10px;border:1px solid #827052';document.body.appendChild(hoverLabel);function mapHeading(){const r=rooms[room];return 'translate('+r.x+' '+r.z+') rotate('+(-heading*180/Math.PI)+')';}
+function drawMap(){const known=i=>visited.has(i)||rooms[i].links.some(j=>visited.has(j));$('map').innerHTML='<svg width="190" height="132" viewBox="-27 -16 31 20">'+rooms.map((a,i)=>known(i)?'<rect x="'+(a.x-a.width/2+.06)+'" y="'+(a.z-a.depth/2+.06)+'" width="'+(a.width-.12)+'" height="'+(a.depth-.12)+'"  fill="'+(i===room?'#8f7747':visited.has(i)?'#51483c':'#24221e')+'" stroke="#8e8067" stroke-width=".25"/>'+(a.locked?'<text x="'+a.x+'" y="'+(a.z+.8)+'" text-anchor="middle" fill="#b98a65" font-size="2.4">×</text>':''):'').join('')+'<path id="mapHeading" transform="'+mapHeading()+'" d="M0 -.85 L.55 .6 L0 .3 L-.55 .6Z" fill="#fff1ba"/></svg>';}
+const markerRing=new T.RingGeometry(.15,.19,20);
+const markerArrow=new T.ConeGeometry(.15,.34,3);
+const markerClick=new T.CircleGeometry(.50,14);
+const markerInk=new T.MeshBasicMaterial({color:0xe4c17a,transparent:true,opacity:.48,side:T.DoubleSide});
+const markerMask=new T.MeshBasicMaterial({visible:false,side:T.DoubleSide});
+function refreshNav(){
+ const r=rooms[room];
+ $('roomTitle').textContent='Этаж −1 · '+r.name;
+ drawMap();
+ markers.clear();
+ if(travel||!exploring)return;
+ for(const j of r.links){
+  const next=rooms[j],p=passageBetween(r,next);
+  const x=p.axis==='x'?r.x+(p.plane-r.x)*.71:r.x;
+  const z=p.axis==='z'?r.z+(p.plane-r.z)*.71:r.z;
+  const g=new T.Group();
+  g.position.set(x,.03,z);g.userData.dest=j;markers.add(g);
+  part(markerRing,markerInk,0,0,0,g).rotation.x=-Math.PI/2;
+  const arrow=part(markerArrow,markerInk,0,.025,0,g);
+  arrow.rotation.x=-Math.PI/2;arrow.rotation.z=Math.atan2(next.x-r.x,r.z-next.z);
+  part(markerClick,markerMask,0,0,0,g).rotation.x=-Math.PI/2;
+ }
+}
+let turnTarget=null,touchLook=null,suppressTouchClick=false,lookPitch=0,pitchTarget=0,explorationPress=false;
+let lastMouseX=null,edgeVelocity=0,edgeY=0,ambientClock=0,hoverClock=0;Object.assign($('potion').style,{position:'fixed',left:'50%',right:'auto',bottom:'14px',transform:'translateX(-50%)',zIndex:'35',width:'57px',height:'48px',background:'#211b16ed',border:'1px solid #a68b55',borderRadius:'8px',cursor:'pointer'});Object.assign($('bagPanel').style,{left:'50%',right:'auto',bottom:'75px',transform:'translateX(-50%)',width:'min(340px,85vw)'});document.addEventListener('pointermove',e=>{if(e.target!==renderer.domElement){lastMouseX=null;edgeVelocity=0;}},true);addEventListener('blur',()=>{lastMouseX=null;edgeVelocity=0;turnTarget=null;});addEventListener('visibilitychange',()=>{if(document.hidden){lastMouseX=null;edgeVelocity=0;turnTarget=null;releaseGuard();}last=performance.now();});renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
 renderer.domElement.addEventListener('pointermove',e=>{if(!exploring||travel||dialog.style.display!=='none'||$('bagPanel').style.display!=='none'||e.pointerType==='touch'){lastMouseX=null;return;}lastMouseX=e.clientX;edgeY=e.clientY;});
 renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
-renderer.domElement.addEventListener('click',e=>{if(!exploring||travel||encounterTurn||descending||dialog.style.display!=='none')return;ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);const targets=interactables.filter(it=>it.room===room&&it.obj.visible).map(it=>({obj:it.obj,action:it.action}));if(rooms[room].chest&&!looted)targets.push({obj:chestGroup,action:openChest});for(const d of gates)if(!d.open&&(d.i===room||d.j===room))targets.push({obj:d.gate,action:()=>openGate(d)});const found=targets.map(t=>({t,h:ray.intersectObject(t.obj,true)[0]})).filter(v=>v.h).sort((a,b)=>a.h.distance-b.h.distance)[0];if(found){found.t.action();return;}const hits=ray.intersectObjects(markers.children,true);if(hits.length){let o=hits[0].object;while(o.parent!==markers&&o.parent)o=o.parent;if(o.userData.dest!==undefined){goRoom(o.userData.dest);return;}}const a=rooms[room];let best=null;for(const j of a.links){const b=rooms[j],dx=b.x-a.x,dz=b.z-a.z,axis=dx?'x':'z',plane=(a[axis]+b[axis])/2,dir=ray.ray.direction[axis];if(Math.abs(dir)<.001)continue;const t=(plane-ray.ray.origin[axis])/dir;if(t<=0)continue;const p=ray.ray.at(t,new T.Vector3());const wide=a.name.startsWith('Камера')||b.name.startsWith('Камера')?.675:1.2;if(p.y>=0&&p.y<2.5&&Math.abs(dx?p.z-a.z:p.x-a.x)<wide&&(!best||t<best.t))best={j,t};}if(best)goRoom(best.j);});
+renderer.domElement.addEventListener('pointerdown',e=>{
+ explorationPress=e.button===0&&!dungeonInputBlocked();
+ if(e.pointerType!=='touch')return;
+ suppressTouchClick=false;
+ if(!dungeonInputBlocked())touchLook={id:e.pointerId,x:e.clientX,y:e.clientY,heading,pitch:lookPitch};
+});
+renderer.domElement.addEventListener('pointermove',e=>{
+ if(touchLook?.id!==e.pointerId||dungeonInputBlocked())return;
+ const offset=e.clientX-touchLook.x, vertical=e.clientY-touchLook.y;
+ if(Math.hypot(offset,vertical)<8&&!suppressTouchClick)return;
+ suppressTouchClick=true;
+ turnTarget=touchLook.heading+offset/innerWidth*lookSpeed;
+ pitchTarget=cl(touchLook.pitch+vertical/innerHeight*lookSpeed,-.53,.39);
+});
+for(const event of ['pointerup','pointercancel'])renderer.domElement.addEventListener(event,()=>{touchLook=null;});
+renderer.domElement.addEventListener('click',e=>{
+ const startedInExploration=explorationPress;
+ explorationPress=false;
+ if(suppressTouchClick){suppressTouchClick=false;return;}
+ if(startedInExploration&&!dungeonInputBlocked())queryDungeon(e.clientX,e.clientY)?.action();
+});
 let bagCategory='all';const tabs=document.createElement('div');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px';for(const [id,label] of [['all','Все'],['gear','Экипировка'],['use','Зелья'],['quest','Ключи'],['mat','Ресурсы']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{bagCategory=id;updatePotion();};tabs.appendChild(b);}$('bagPanel').insertBefore(tabs,$('bagSlots'));
 const inspectPanel=document.createElement('div');inspectPanel.style.cssText='display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#211b16;border:1px solid #a68b55;padding:16px;z-index:45;color:#e5d4b5;text-align:center';document.body.appendChild(inspectPanel);inspectPanel.onmousedown=e=>e.stopPropagation();let inspectRenderer=null,inspectScene=null,inspectCamera=null,inspectModel=null,inspectDrag=null;
-function inspectItem(kind){inspectPanel.replaceChildren();const title=document.createElement('div');title.textContent=({ring:'Старинное кольцо · +10 выносливости',key:'Ключ',potion:'Зелье лечения · +45 HP',wood:'Древесина'})[kind];inspectPanel.appendChild(title);if(!inspectRenderer){inspectRenderer=new T.WebGLRenderer({antialias:true,alpha:true});inspectRenderer.setSize(240,200);inspectRenderer.domElement.onpointerdown=e=>{inspectDrag={x:e.clientX,y:e.clientY};inspectRenderer.domElement.setPointerCapture(e.pointerId);};inspectRenderer.domElement.onpointermove=e=>{if(inspectDrag&&inspectModel){inspectModel.rotation.y+=(e.clientX-inspectDrag.x)*.012;inspectModel.rotation.x+=(e.clientY-inspectDrag.y)*.012;inspectDrag={x:e.clientX,y:e.clientY};}};inspectRenderer.domElement.onpointerup=()=>inspectDrag=null;}inspectPanel.appendChild(inspectRenderer.domElement);inspectScene=new T.Scene();inspectCamera=new T.PerspectiveCamera(38,1.2,.1,20);inspectCamera.position.set(0,.3,3);inspectCamera.lookAt(0,0,0);inspectScene.add(new T.HemisphereLight(0xffe6bd,0x514333,1.6));const light=new T.DirectionalLight(0xffdb9c,2);light.position.set(2,3,4);inspectScene.add(light);inspectModel=new T.Group();inspectScene.add(inspectModel);const gold=M(0xc9a14b,.65,.35);if(kind==='ring')part(new T.TorusGeometry(.38,.09,10,24),gold,0,0,0,inspectModel);else if(kind==='key'){part(new T.TorusGeometry(.18,.05,8,16),gold,-.35,0,0,inspectModel);block(inspectModel,.12,0,0,.65,.09,.09,gold);block(inspectModel,.4,-.12,0,.1,.25,.09,gold);}else if(kind==='potion'){part(new T.SphereGeometry(.32,12,10),M(0xa32a25,.1,.3),0,-.12,0,inspectModel);part(new T.CylinderGeometry(.11,.14,.3,10),M(0xa32a25,.1,.3),0,.22,0,inspectModel);part(new T.CylinderGeometry(.13,.13,.12,10),wood,0,.42,0,inspectModel);}else block(inspectModel,0,0,0,.7,.25,.3,wood);const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>inspectPanel.style.display='none';inspectPanel.appendChild(close);inspectPanel.style.display='block';}
-function updatePotion(){$('bagCount').textContent=potions;$('bagSlots').innerHTML=Array.from({length:8},(_,i)=>'<button style="height:53px;background:#30271e;border:1px solid #766044;color:#f4d5a5;cursor:pointer" '+(i===0&&potions?'id="usePotion" title="Зелье лечения +45 HP">🧪 ×'+potions:'disabled>')+'</button>').join('');if($('usePotion'))$('usePotion').onclick=drink;if(corridorKey||liftKey||ringFound||resources){const slots=$('bagSlots').children;if(resources)slots[4].textContent='Древесина ×'+resources;if(corridorKey)slots[1].textContent='Ключ коридора';if(liftKey)slots[2].textContent='Ключ лифта';if(ringFound){slots[3].disabled=false;slots[3].textContent=ringEquipped?'Кольцо ✓':'Кольцо';slots[3].title='+10 к максимальной выносливости';slots[3].onclick=()=>{ringEquipped=!ringEquipped;st.stam=Math.min(st.stam,ringEquipped?110:100);updatePotion();};}}const slots2=$('bagSlots').children;const cats=['use','quest','quest','gear','mat'];const kinds=['potion','key','key','ring','wood'];const present=[potions>0,corridorKey,liftKey,ringFound,resources>0];for(let i=0;i<8;i++){const slot=slots2[i];slot.style.display=bagCategory==='all'||(present[i]&&cats[i]===bagCategory)?'':'none';if(present[i]){slot.disabled=false;slot.oncontextmenu=e=>{e.preventDefault();inspectItem(kinds[i]);};if(i===1||i===2||i===4)slot.onclick=()=>inspectItem(kinds[i]);}}}
-function drink(){if(!potions||st.hp>=100||finisher||travel)return;potions--;st.hp=Math.min(100,st.hp+45);updatePotion();say('Здоровье восстановлено',1.5);}
-function toggleBag(){const p=$('bagPanel');p.style.display=p.style.display==='none'?'block':'none';lastMouseX=null;edgeVelocity=0;updatePotion();}$('potion').onmousedown=e=>e.stopPropagation();$('potion').onclick=toggleBag;$('bagPanel').onmousedown=e=>e.stopPropagation();$('bagClose').onclick=toggleBag;addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat&&$('potion').style.display!=='none')toggleBag();});addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)drink();if(exploring&&!travel&&(e.code==='ArrowLeft'||e.code==='ArrowRight')){heading+=(e.code==='ArrowLeft'?1:-1)*Math.PI/2;lookTarget=heading;}});
-function enterDungeon(){toolsPanel.style.display='flex';lookTarget=heading;lastMouseX=null;exploring=true;st.started=false;enemy.root.visible=false;view.visible=false;oldArena.forEach(o=>o.visible=false);dungeon.position.set(0,0,0);dungeon.visible=true;$('en').style.display='none';$('explore').style.display='block';$('potion').style.display='block';visited.add(room);refreshNav();}
-function openGate(d){if(rooms[d.i].locked){say('Замок заперт. Нужна отмычка',2);return;}if(d.i===1&&!corridorKey||d.i===16&&!liftKey){say('Нужен ключ',2);return;}reachFor(d.gate,()=>{d.open=true;d.lock.visible=false;dungeonSound('creak');});}function goRoom(j){if(travel||!exploring)return;const door=gates.find(d=>!d.open&&(d.i===room&&d.j===j||d.j===room&&d.i===j));if(door){say('Сначала открой дверь',1.5);return;}if(rooms[j].locked){say('Замок заперт. Нужна отмычка',2);return;}if(j===1&&room===0&&!corridorKey){say('Нужен ключ от коридора',2);return;}if(j===16&&!liftKey){say('Нужен ключ от лифта',2);return;}lastMouseX=null;const a=waypoint||rooms[room],b=rooms[j];waypoint=null;travel={j,t:0,from:a,to:b,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
-function beginEncounter(){if(!exploring||travel||cleared.has(room))return;toolsPanel.style.display='none';exploring=false;$('bagPanel').style.display='none';edgeVelocity=0;chestGlow.visible=false;paintChest();const preview=previews.get(rooms[room]);if(preview)preview.visible=false;markers.clear();dungeon.visible=true;dungeon.position.set(-rooms[room].x,0,-rooms[room].z);oldArena.forEach(o=>o.visible=false);heading=0;enemy.root.visible=true;view.visible=true;st.started=true;enemyClock=0;enemy.hp=100;enemy.dead=0;finishUsed=false;st.trk=null;st.buffer=0;st.lunge=0;enemy.root.position.set(0,0,-CFG.enemyDist);$('eh').style.width='100%';$('en').style.display='block';$('explore').style.display='none';}
-function endEncounter(){cleared.add(room);const corpse=enemy.root.clone(true);corpse.position.add(new T.Vector3(rooms[room].x,0,rooms[room].z));dungeon.add(corpse);for(const f of fallen){const obj=f.obj.clone(true);obj.position.add(new T.Vector3(rooms[room].x,0,rooms[room].z));dungeon.add(obj);}restoreParts();finishUsed=false;enemy.dead=0;enemy.hp=100;st.trk=null;st.buffer=0;guarding=false;guardHeld=false;st.lunge=0;enterDungeon();}
-function updateDungeon(dt){reachHand.visible=!!reach&&exploring;if(reach){reach.t+=dt;const u=Math.sin(Math.PI*Math.min(1,reach.t/.65));reachHand.position.set(.32-.12*u,-.58+.35*u,-.25-.42*u);reachHand.rotation.set(-.25*u,0,-.2*u);if(reach.t>=.32&&!reach.done){reach.done=true;reach.fn();}if(reach.t>=.65){reach=null;reachHand.visible=false;}}if(hitAudio&&hitAudio.listener&&exploring){const l=hitAudio.listener,p=camera.position,f=new T.Vector3();camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}kickWall=Math.max(0,kickWall-dt);kickLeg.visible=exploring&&kickWall>0;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}hoverLabel.style.display='none';for(let i=0;i<rooms.length;i++){const active=i===room;if(rooms[i].lamp.castShadow!==active)rooms[i].lamp.castShadow=active;}for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){descending+=dt;dungeon.position.y=Math.min(3,descending*.7);if(descending>4&&descending<5){descending=5;showDialogue('Этаж −2','Продолжение подземелья пока строится.','Вернуться',()=>{descending=0;dungeon.position.y=0;});}}for(const d of gates){d.hinge.rotation.y+=((d.open?d.swing*Math.PI*.49:0)-d.hinge.rotation.y)*Math.min(1,dt*5);}for(const it of interactables){let hover=false;if(exploring&&!travel&&it.room===room&&it.obj.visible&&lastMouseX!==null){ray.setFromCamera(new T.Vector2(lastMouseX/innerWidth*2-1,1-edgeY/innerHeight*2),camera);hover=ray.intersectObject(it.obj,true).length>0;if(hover&&it.label){hoverLabel.textContent=it.label;hoverLabel.style.display='block';hoverLabel.style.left=Math.min(lastMouseX+14,innerWidth-190)+'px';hoverLabel.style.top=Math.min(edgeY+16,innerHeight-45)+'px';}}it.obj.traverse(o=>{if(o.isMesh&&o.material.emissive){o.material.emissive.setHex(hover?0xc99a42:0);o.material.emissiveIntensity=hover?.65:0;}});}for(let i=0;i<rooms.length;i++){const l=rooms[i].lamp;l.intensity=1.7+.22*Math.sin(st.time*7+i*2)+.12*Math.sin(st.time*19+i);rooms[i].flame.scale.set(1+.12*Math.sin(st.time*17+i),1+.22*Math.sin(st.time*13+i),1);rooms[i].flame.rotation.z=.12*Math.sin(st.time*11+i);}ambientClock-=dt;if(ambientClock<=0){ambientClock=2+Math.random()*5;dungeonSound(Math.random()<.8?'drip':'creak');}stepClock=0;chestGlow.visible=false;for(const g of markers.children){g.scale.setScalar(1);if(g.children[0])g.children[0].material.color.setHex(0xe4c17a);}if(exploring&&!travel&&lastMouseX!==null){ray.setFromCamera(new T.Vector2(lastMouseX/innerWidth*2-1,1-edgeY/innerHeight*2),camera);const hit=ray.intersectObjects(markers.children,true)[0];if(hit){let g=hit.object;while(g.parent&&g.parent!==markers)g=g.parent;g.scale.setScalar(1.18);g.children[0].material.color.setHex(0xfff0a0);}}if(exploring&&!travel&&rooms[room].chest&&!looted&&lastMouseX!==null){ray.setFromCamera(new T.Vector2(lastMouseX/innerWidth*2-1,1-edgeY/innerHeight*2),camera);chestGlow.visible=ray.intersectObject(chestGroup,true).length>0;if(chestGlow.visible)chestGlow.update();}paintChest();lid.rotation.x+=((looted?-1.1:0)-lid.rotation.x)*Math.min(1,dt*8);if(!exploring)return;let r=rooms[room],x=waypoint?waypoint.x:r.x,z=waypoint?waypoint.z:r.z,bob=0,roll=0,pitch=0;if(travel){const m=travel;m.t+=dt;const turn=cl(m.t/.65,0,1),walk=cl((m.t-.65)/2.0,0,1),u=E.sine(walk);heading=m.start+(m.end-m.start)*E.sine(turn);x=m.from.x+(m.to.x-m.from.x)*u;z=m.from.z+(m.to.z-m.from.z)*u;const phase=(m.t-.65)/.34*Math.PI*2,amp=Math.sin(Math.PI*walk);bob=-Math.cos(phase)*.009*amp;roll=0;pitch=0;if(walk>=1){room=m.j;travel=null;waypoint=null;lookTarget=heading;lastMouseX=null;visited.add(room);refreshNav();if(rooms[room].foe&&!cleared.has(room)){encounterTurn={t:0,start:heading,end:heading+Math.atan2(Math.sin(-heading),Math.cos(-heading))};markers.clear();}}}if(exploring){if(encounterTurn){encounterTurn.t+=dt;const model=previews.get(rooms[room]);if(model)previewPose(model,E.sine(cl((encounterTurn.t-.15)/1.25,0,1)));heading=encounterTurn.start+(encounterTurn.end-encounterTurn.start)*E.sine(cl(encounterTurn.t/.55,0,1));if(encounterTurn.t>=1.45){encounterTurn=null;beginEncounter();return;}}else if(!travel){const edge=innerWidth*.30;let target=0;if(lastMouseX!==null){if(lastMouseX<edge)target=Math.pow(cl(1-lastMouseX/edge,0,1),.65)*lookSpeed;else if(lastMouseX>innerWidth-edge)target=-Math.pow(cl((lastMouseX-innerWidth+edge)/edge,0,1),.65)*lookSpeed;}edgeVelocity=target===0?0:edgeVelocity+(target-edgeVelocity)*(1-Math.exp(-dt*30));heading+=edgeVelocity*dt;lookTarget=heading;}camera.position.set(x,CFG.eye+bob,z);camera.rotation.set(pitch+Math.sin(kickWall/.32*Math.PI)*.035,heading,roll,'YXZ');drawMap();camera.updateMatrixWorld(true);}}
+function inspectItem(item){inspectPanel.replaceChildren();const kind=item.model;const title=document.createElement('div');title.textContent=item.title+' · '+item.description;
+ if(inspectModel)inspectModel.traverse(o=>{if(o.isMesh&&o.geometry!==sharedBox)o.geometry.dispose();});inspectPanel.appendChild(title);if(!inspectRenderer){inspectRenderer=new T.WebGLRenderer({antialias:true,alpha:true});inspectRenderer.setSize(240,200);Object.assign(inspectRenderer.domElement.style,{position:'relative',inset:'auto',maxWidth:'100%',margin:'8px auto'});inspectRenderer.domElement.onpointerdown=e=>{inspectDrag={x:e.clientX,y:e.clientY};inspectRenderer.domElement.setPointerCapture(e.pointerId);};inspectRenderer.domElement.onpointermove=e=>{if(inspectDrag&&inspectModel){inspectModel.rotation.y+=(e.clientX-inspectDrag.x)*.012;inspectModel.rotation.x+=(e.clientY-inspectDrag.y)*.012;inspectDrag={x:e.clientX,y:e.clientY};}};for(const event of ['pointerup','pointercancel','lostpointercapture'])inspectRenderer.domElement.addEventListener(event,()=>inspectDrag=null);}inspectPanel.appendChild(inspectRenderer.domElement);inspectScene=new T.Scene();inspectCamera=new T.PerspectiveCamera(38,1.2,.1,20);inspectCamera.position.set(0,.3,3);inspectCamera.lookAt(0,0,0);inspectScene.add(new T.HemisphereLight(0xffe6bd,0x514333,1.6));const light=new T.DirectionalLight(0xffdb9c,2);light.position.set(2,3,4);inspectScene.add(light);inspectModel=new T.Group();inspectScene.add(inspectModel);const gold=M(0xc9a14b,.65,.35);if(kind==='ring')part(new T.TorusGeometry(.38,.09,10,24),gold,0,0,0,inspectModel);else if(kind==='key'){part(new T.TorusGeometry(.18,.05,8,16),gold,-.35,0,0,inspectModel);block(inspectModel,.12,0,0,.65,.09,.09,gold);block(inspectModel,.4,-.12,0,.1,.25,.09,gold);}else if(kind==='potion'){part(new T.SphereGeometry(.32,12,10),M(0xa32a25,.1,.3),0,-.12,0,inspectModel);part(new T.CylinderGeometry(.11,.14,.3,10),M(0xa32a25,.1,.3),0,.22,0,inspectModel);part(new T.CylinderGeometry(.13,.13,.12,10),wood,0,.42,0,inspectModel);}else block(inspectModel,0,0,0,.7,.25,.3,wood);const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>inspectPanel.style.display='none';inspectPanel.appendChild(close);inspectPanel.style.display='block';}
+function drink(){if(!potions||!exploring&&!st.started||st.hp>=100||finisher||travel)return;potions--;st.hp=Math.min(100,st.hp+45);updatePotion();say('Здоровье восстановлено',1.5);}
+function toggleBag(){const p=$('bagPanel');p.style.display=p.style.display==='none'?'block':'none';if(p.style.display==='block')releaseGuard();else inspectPanel.style.display='none';lastMouseX=null;edgeVelocity=0;updatePotion();}$('potion').onmousedown=e=>e.stopPropagation();$('potion').onclick=toggleBag;$('bagPanel').onmousedown=e=>e.stopPropagation();$('bagClose').onclick=toggleBag;addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat&&$('potion').style.display!=='none')toggleBag();});addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)drink();
+ if(dungeonInputBlocked())return;
+ if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
+  const quarter=Math.PI/2;
+  turnTarget=(Math.round((turnTarget??heading)/quarter)+(e.code==='ArrowLeft'?1:-1))*quarter;
+  lastMouseX=null;
+ }else if(e.code==='ArrowUp'||e.code==='ArrowDown'){
+  pitchTarget=cl(Math.round(pitchTarget/.26)*.26+(e.code==='ArrowUp'?1:-1)*.26,-.52,.39);
+  lastMouseX=null;
+ }});
+function enterDungeon(){toolsPanel.style.display='flex';lastMouseX=null;exploring=true;document.body.classList.remove('in-combat');st.started=false;enemy.root.visible=false;view.visible=false;oldArena.forEach(o=>o.visible=false);dungeon.position.set(0,0,0);dungeon.visible=true;$('en').style.display='none';$('explore').style.display='block';$('potion').style.display='block';visited.add(room);updatePotion();refreshNav();}
+function openGate(d){if(d.open)return;if(rooms[d.i].locked){say('Замок заперт. Нужна отмычка',2);return;}if(d.i===1&&!corridorKey||d.i===16&&!liftKey){say('Нужен ключ',2);return;}d.open=true;d.lock.visible=false;dungeonSound('creak',d.gate);}function goRoom(j){if(travel||!exploring)return;if(!rooms[room].links.includes(j)||ratBattle||encounterTurn||descending)return;const door=gates.find(d=>!gatePassable(d)&&(d.i===room&&d.j===j||d.j===room&&d.i===j));if(door){say('Сначала открой дверь',1.5);return;}if(rooms[j].locked){say('Замок заперт. Нужна отмычка',2);return;}if(j===1&&room===0&&!corridorKey){say('Нужен ключ от коридора',2);return;}if(j===16&&!liftKey){say('Нужен ключ от лифта',2);return;}lastMouseX=null;turnTarget=null;pitchTarget=0;const a=rooms[room],b=rooms[j];travel={j,t:0,from:a,to:b,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
+function beginEncounter(){if(!exploring||travel||cleared.has(room))return;loadSwing();loadBlock();$('enemyName').textContent=enemyTypes.skeleton.name;toolsPanel.style.display='none';document.body.classList.add('in-combat');exploring=false;$('bagPanel').style.display='none';edgeVelocity=0;const preview=previews.get(rooms[room]);if(preview)preview.visible=false;markers.clear();dungeon.visible=true;dungeon.position.set(-rooms[room].x,0,-rooms[room].z);oldArena.forEach(o=>o.visible=false);heading=0;enemy.root.visible=true;view.visible=true;st.started=true;enemyClock=0;enemy.hp=enemyTypes.skeleton.hp;enemy.dead=0;finishUsed=false;st.trk=null;st.buffer=0;st.lunge=0;enemy.root.position.set(0,0,-CFG.enemyDist);$('eh').style.width='100%';$('en').style.display='block';$('explore').style.display='none';}
+function endEncounter(){
+ const r=rooms[room];
+ cleared.add(room);
+ const aftermath=new T.Group();
+ aftermath.position.set(r.x,0,r.z);
+ dungeon.add(aftermath);
+ r.aftermath=aftermath;
+ aftermath.add(enemy.root.clone(true));
+ for(const f of fallen)aftermath.add(f.obj.clone(true));
+ restoreParts();
+ finishUsed=false;
+ enemy.dead=0;
+ enemy.hp=enemyTypes.skeleton.hp;
+ st.trk=null;st.buffer=0;
+ guarding=guardHeld=false;
+ st.lunge=0;
+ enterDungeon();
+}
+
+const listenerForward=new T.Vector3();
+function updateDungeon(dt){if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listener,p=camera.position,f=listenerForward;camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}kickWall=Math.max(0,kickWall-dt);kickLeg.visible=exploring&&kickWall>0;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}syncRoomVisibility();if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
+ descending+=dt;
+ const cabin=rooms[room];
+ dungeon.position.y=Math.min(3,descending*.7);
+ cabin.group.position.y=-dungeon.position.y;
+ if(descending>4&&descending<5){
+  descending=5;
+  showDialogue('Этаж −2','Продолжение подземелья пока строится.','Вернуться',()=>{
+   descending=0;
+   dungeon.position.y=0;
+   cabin.group.position.y=0;
+   cabin.liftHandle.rotation.z=-.5;
+  });
+ }
+}for(const d of gates){d.hinge.rotation.y+=((d.open?d.swing*Math.PI*.49:0)-d.hinge.rotation.y)*Math.min(1,dt*5);}hoverClock-=dt;
+if(hoverClock<=0){
+ hoverClock=.075;
+ const target=lastMouseX!==null&&!dungeonInputBlocked()?queryDungeon(lastMouseX,edgeY):null;
+ hoverLabel.style.display=target?'block':'none';
+ if(target){
+  hoverLabel.textContent=target.label;
+  hoverLabel.style.left=Math.max(0,Math.min(lastMouseX+14,innerWidth-190))+'px';
+  hoverLabel.style.top=Math.max(0,Math.min(edgeY+16,innerHeight-45))+'px';
+ }
+}
+for(const i of visibleRooms){
+ const r=rooms[i];
+ if(r.dust){
+  r.dust.visible=preferences.quality!=='low';
+  r.dust.rotation.y=st.time*.021;
+  r.dust.position.y=Math.sin(st.time*.3+i)*.15;
+ }
+ r.lamp.intensity=(r.id===0?2.45:r.rat?2.55:corridorSections.has(i)?1.5:1.85)+.16*Math.sin(st.time*7+i*2)+.08*Math.sin(st.time*19+i);
+ r.flame.scale.set(.72+.055*Math.sin(st.time*17+i),.87+.09*Math.sin(st.time*13+i),1);
+ r.flame.material.rotation=.06*Math.sin(st.time*11+i);
+}
+ambientClock-=dt;
+if(exploring&&ambientClock<=0){
+ ambientClock=2+Math.random()*5;
+ dungeonSound(['drip','fire','chain','creak'][Math.floor(Math.random()*4)]);
+}
+lid.rotation.x+=((looted?-1.1:0)-lid.rotation.x)*Math.min(1,dt*8);if(!exploring)return;let r=rooms[room],x=r.x,z=r.z;if(travel){const m=travel;m.t+=dt;const turn=cl(m.t/.48,0,1),walk=cl((m.t-.48)/Math.max(.7,Math.hypot(m.to.x-m.from.x,m.to.z-m.from.z)/4),0,1),u=E.sine(walk);heading=m.start+(m.end-m.start)*E.sine(turn);x=m.from.x+(m.to.x-m.from.x)*u;z=m.from.z+(m.to.z-m.from.z)*u;roll=0;pitch=0;if(walk>=1){room=m.j;travel=null;lastMouseX=null;visited.add(room);refreshNav();if(rooms[room].rat&&!cleared.has(room)){beginRat();return;}if(rooms[room].foe&&!cleared.has(room)){encounterTurn={t:0,start:heading,end:heading+Math.atan2(Math.sin(-heading),Math.cos(-heading))};markers.clear();}}}if(exploring){if(encounterTurn){encounterTurn.t+=dt;const model=previews.get(rooms[room]);if(model)previewPose(model,E.sine(cl((encounterTurn.t-.15)/1.25,0,1)));heading=encounterTurn.start+(encounterTurn.end-encounterTurn.start)*E.sine(cl(encounterTurn.t/.55,0,1));if(encounterTurn.t>=1.45){encounterTurn=null;beginEncounter();return;}}else if(!travel){if(dungeonInputBlocked()){lastMouseX=null;turnTarget=null;pitchTarget=lookPitch;}if(turnTarget!==null){heading+=(turnTarget-heading)*(1-Math.exp(-dt*15));if(Math.abs(turnTarget-heading)<.004){heading=turnTarget;turnTarget=null;}}const edge=innerWidth*.30;let target=0;if(lastMouseX!==null){if(lastMouseX<edge)target=Math.pow(cl(1-lastMouseX/edge,0,1),.65)*lookSpeed;else if(lastMouseX>innerWidth-edge)target=-Math.pow(cl((lastMouseX-innerWidth+edge)/edge,0,1),.65)*lookSpeed;}edgeVelocity=target===0?0:edgeVelocity+(target-edgeVelocity)*(1-Math.exp(-dt*30));heading+=edgeVelocity*dt;}if(lastMouseX!==null&&!travel&&!dungeonInputBlocked()){
+ const band=innerHeight*.15;
+ if(edgeY<band)pitchTarget=cl(pitchTarget+dt*.65*(1-edgeY/band),-.53,.39);
+ if(edgeY>innerHeight-band)pitchTarget=cl(pitchTarget-dt*.65*(edgeY-innerHeight+band)/band,-.53,.39);
+}
+lookPitch+=(pitchTarget-lookPitch)*(1-Math.exp(-dt*12));
+camera.position.set(x,CFG.eye,z);camera.rotation.set(lookPitch+Math.sin(kickWall/.32*Math.PI)*.035,heading,0,'YXZ');
+$('mapHeading')?.setAttribute('transform',mapHeading());camera.updateMatrixWorld(true);}}
+applyGraphics();
 requestAnimationFrame(frame);
 </script></body></html>
