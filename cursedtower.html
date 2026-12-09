@@ -1057,7 +1057,9 @@ function updateDungeon(dt){
  const pr=rooms[7];if(pr.pointArm){const {arm,hand}=pr.pointArm;const active=performance.now()<pointUntil;const u=1-Math.exp(-dt*7);arm.rotation.z+=((active?1.25:0)-arm.rotation.z)*u;hand.position.x+=((active?.46:.215)-hand.position.x)*u;hand.position.y+=((active?.68:.43)-hand.position.y)*u;}
  const inScene=Boolean(ratBattle||guardAwakening||room===15);
  const roomFog=room<=2?.13:room<=6?.167+(room-3)*.012:.158;
- const fogTarget=room===15?.096:exploring?(inScene?.23:roomFog):.075;
+ const towardCells=corridorSections.has(room)?E.sine(cl((Math.abs(Math.cos(heading))-.68)/.32,0,1)):0;
+ const corridorFog=roomFog+( .116-roomFog)*towardCells;
+ const fogTarget=room===15?.096:exploring?(inScene?.23:corridorFog):.075;
  scene.fog.color.setHex(0x0a0c0f);
  scene.fog.density+=(fogTarget-scene.fog.density)*(1-Math.exp(-dt*4));
  for(const rr of rooms){

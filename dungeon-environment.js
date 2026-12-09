@@ -275,13 +275,13 @@ function dressLockedCell(roomData){
     ];
     const glyphs=[];
     for(const points of lines)for(let k=1;k<points.length;k++){
-      glyphs.push(...points[k-1],-.775,...points[k],-.775);
+      glyphs.push(...points[k-1],-.62,...points[k],-.62);
     }
     const geo=new THREE.BufferGeometry();
     geo.setAttribute('position',new THREE.Float32BufferAttribute(glyphs,3));
     root.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({color:0xa7a291,transparent:true,opacity:.85})));
     for(let k=0;k<7;k++){
-      const cut=block(root,-.66+k*.137,1.42+Math.sin(k*2)*.07,-.755,.019,.14,.012,envInk);
+      const cut=block(root,-.66+k*.137,1.42+Math.sin(k*2)*.07,-.63,.019,.14,.012,envInk);
       cut.rotation.z=.14+k*.023;
     }
   }else if(i===2){
