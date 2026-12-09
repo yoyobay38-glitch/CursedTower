@@ -6,7 +6,7 @@ let guardRaisedAt = -Infinity;
 const ratBounds = new THREE.Box3();
 const ratBladeOffset = new THREE.Vector3();
 const ratUp = new THREE.Vector3(0,1,0);
-const ratTiming = {rustle:1.65, flash:2.65, leap:2.80, slow:.21, gate:.34, impact:.23, recoil:.54, settle:.48, lower:.60};
+const ratTiming = {rustle:1.65, flash:2.65, leap:2.98, slow:.21, gate:.34, impact:.23, recoil:.54, settle:.48, lower:.60};
 const ratSmooth = u => {u=cl(u,0,1);return u*u*(3-2*u);};
 const ratMix = (a,b,u) => a+(b-a)*u;
 
@@ -107,7 +107,7 @@ function poseRat(battle,crouch,spread,mouth,tail,front=0){
     leg.foot.rotation.x=leg.front?.42*spread:-.43*spread;
   }
   if(jaw)jaw.rotation.x=mouth*.58;
-  if(head)head.rotation.x=-.11*spread+.15*crouch;
+  if(head){head.rotation.x=-.11*spread+.15*crouch+.035*Math.sin(battle.motionClock*15)*spread;head.rotation.y=.035*Math.sin(battle.motionClock*12)*spread;}
   for(let i=0;i<tailLinks.length;i++){
     const link=tailLinks[i];
     link.rotation.y=tail*Math.sin(i*.66+battle.motionClock*8)*(.12+i*.025);
@@ -167,7 +167,7 @@ function tickRat(realDt){
     case 'teachBlock': {
       b.speed+=(.16-b.speed)*(1-Math.exp(-realDt*16));
       model.position.copy(b.hold);
-      poseRat(b,0,.72,.73,.25,Math.sin(t*2)*.06);
+      poseRat(b,0,.72+.06*Math.sin(t*3),.73+.09*Math.sin(t*4),.55,Math.sin(t*3)*.09);
       break;
     }
     case 'teachImpact': {
@@ -187,6 +187,7 @@ function tickRat(realDt){
       model.position.lerpVectors(b.from,b.land,1-(1-u)**2);
       model.position.addScaledVector(b.side,.16*Math.sin(Math.PI*u));
       model.position.y+=.24*Math.sin(Math.PI*u);
+      model.rotation.y=Math.atan2(b.base.x-model.position.x,b.base.z-model.position.z);
       model.rotation.x=.36*Math.sin(Math.PI*u);
       model.rotation.z=.70*Math.sin(Math.PI*u);
       poseRat(b,0,.5*(1-u),.5*(1-u),1);
@@ -202,8 +203,11 @@ function tickRat(realDt){
     }
     case 'teachAttack':
       b.speed+=(.18-b.speed)*(1-Math.exp(-realDt*18));
-      model.rotation.set(.02,b.yaw,.025*Math.sin(t*4),'YXZ');
-      poseRat(b,.10,0,.12,.20);
+      const facing=Math.atan2(camera.position.x-model.position.x,camera.position.z-model.position.z);
+      model.rotation.set(.02+.025*Math.sin(t*5),facing,.018*Math.sin(t*4),'YXZ');
+      poseRat(b,.13+.055*Math.sin(t*6),0,.12+.08*Math.sin(t*4),.65,.035*Math.sin(t*7));
+      b.parts.head.rotation.y=.045*Math.sin(t*3);
+      model.position.y=b.floor+.13+.009*Math.sin(t*6);ratFloor(b);
       break;
     case 'teachStrike':
       b.speed=ratMix(.18,1,ratSmooth(t/.10));
@@ -241,8 +245,8 @@ function drawRatCamera(realDt){
   const b=ratBattle;
   const launchAge=b.clock-ratTiming.leap;
   const fright=launchAge>0?(1-Math.exp(-launchAge*22))*Math.exp(-launchAge*1.65):0;
-  const aimed=ratSmooth((b.clock-2.05)/.65);
-  const scan=b.stage==='dark'?.40*Math.sin(Math.PI*2*cl(b.clock/2.15,0,1))*Math.sin(Math.PI*cl(b.clock/2.15,0,1)):0;
+  const aimed=ratSmooth((b.clock-ratTiming.flash)/.33);
+  const scan=b.clock<.85?.62*ratSmooth(b.clock/.85):b.clock<2.05?ratMix(.62,-.68,ratSmooth((b.clock-.85)/1.20)):-.68*(1-aimed);
   const scanPitch=b.stage==='dark'?-.10*Math.sin(Math.PI*cl(b.clock/2.15,0,1)):0;
   const lower=b.stage==='lower'?ratSmooth(b.age/ratTiming.lower):0;
   const follow=['recoil','teachAttack','teachStrike','dead','lower'].includes(b.stage);
