@@ -92,16 +92,16 @@ function bakeDungeonSurface(type) {
     const l=127/Math.hypot(dx,dy,1);
     normals[p]=128+dx*l;normals[p+1]=128+dy*l;normals[p+2]=128+l;normals[p+3]=255;
   }
-  function texture(pixels) {
+  function texture(pixels,anisotropy=1) {
     const canvas=document.createElement('canvas');
     canvas.width=canvas.height=size;
     canvas.getContext('2d').putImageData(new ImageData(pixels,size,size),0,0);
     const result=new THREE.CanvasTexture(canvas);
     result.wrapS=result.wrapT=THREE.RepeatWrapping;
-    result.anisotropy=4;
+    result.anisotropy=anisotropy;
     return result;
   }
-  return {color:texture(colorData),normal:texture(normals),rough:texture(rough)};
+  return {color:texture(colorData,4),normal:texture(normals),rough:texture(rough)};
 }
 
 function dressDungeonMaterial(material,kind,strength) {

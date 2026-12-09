@@ -34,8 +34,9 @@ function applyGraphics() {
     const {normal,rough,strength}=material.userData.surface;
     const quality=preferences.quality;
     const detailed=quality!=='low';
-    const normalMap=detailed&&(material===wallMat||quality==='high'||quality==='ultra')?normal:null;
-    const roughnessMap=detailed?rough:null;
+    const closeDetail=quality==='high'||quality==='ultra';
+    const normalMap=detailed&&(material===wallMat||closeDetail&&(material===wood||material===iron||material===envCloth))?normal:null;
+    const roughnessMap=detailed&&(material===floorMat||material===iron||material===wood)?rough:null;
     if(material.normalMap!==normalMap||material.roughnessMap!==roughnessMap){
       material.normalMap=normalMap;
       material.roughnessMap=roughnessMap;
