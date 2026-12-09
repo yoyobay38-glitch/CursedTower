@@ -125,6 +125,7 @@ function tickRat(realDt){
   const t=b.age+=realDt;
   b.clock+=realDt;
   b.motionClock+=realDt*b.speed;
+  if(b.nestBurst!==undefined&&b.nestBurst<3){const dt=Math.min(realDt,.05)*b.speed;b.nestBurst+=dt;for(const n of b.cell.ratNest||[]){if(!n.velocity)continue;const p=n.piece;p.position.addScaledVector(n.velocity,dt);n.velocity.y-=5.8*dt;p.rotation.x+=n.spin.x*dt;p.rotation.y+=n.spin.y*dt;p.rotation.z+=n.spin.z*dt;p.position.x=cl(p.position.x,-1.9,.45);p.position.z=cl(p.position.z,-1.45,1.05);if(p.position.y<n.half+.025){p.position.y=n.half+.025;n.velocity.y=Math.abs(n.velocity.y)*.23;n.velocity.x*=.55;n.velocity.z*=.55;n.spin.multiplyScalar(.45);if(++n.bounces>2){p.rotation.x=0;p.rotation.z=0;n.velocity=null;}}}}
   switch(b.stage){
     case 'dark': {
       if(!b.rustle&&t>=ratTiming.rustle){b.rustle=true;dungeonSound('rustle',model);}
@@ -143,6 +144,10 @@ function tickRat(realDt){
         b.flare.material.opacity=0;
         b.launch=model.position.clone();
         b.approach=b.base.clone().addScaledVector(b.towards,1.38).setY(b.floor+.69);
+        b.nestBurst=0;
+        for(const [i,n] of (b.cell.ratNest||[]).entries()){
+          const a=i*2.39996;n.velocity=new THREE.Vector3(-.45+Math.cos(a)*.85,.8+(i%5)*.24,Math.sin(a)*.95);n.spin=new THREE.Vector3(2+i%4,3-i%5,2.5*Math.sin(a));n.bounces=0;
+        }
         ratStage('flight');
         dungeonSound('rat',model);
       }
