@@ -27,7 +27,9 @@ function beginRat() {
   st.cur = {...POSE.idle, v: new THREE.Vector3()};
   view.visible = true;
   heading = 0;
-  dungeon.position.set(-r.x, 0, -r.z);
+  dungeon.rotation.y = Math.PI;
+  dungeon.position.set(r.x, 0, r.z);
+  model.position.set(0,.2,-.89);
   markers.clear();
   $('explore').style.display = 'none';
   $('en').style.display = 'block';
