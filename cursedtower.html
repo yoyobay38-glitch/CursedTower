@@ -52,7 +52,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Стрелки и края экрана — осмотр · I — инвентарь<br>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 140 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 141 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -978,37 +978,83 @@ for(let k=0;k<22;k++){const x=64+Math.sin(k*2.4)*38,y=64+Math.cos(k*3.1)*35;cons
 const mistTexture=new T.CanvasTexture(mistCanvas);
 const mistMat=new T.MeshBasicMaterial({map:mistTexture,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
 for(const rr of rooms){if(!corridorSections.has(rr.id))continue;rr.mist=[];for(let k=0;k<2;k++){const m=new T.Mesh(new T.PlaneGeometry(7.7,7.5),mistMat);m.rotation.x=-Math.PI/2;m.position.y=.12+k*.17;rr.group.add(m);rr.mist.push(m);}}
-// Collapsed ceiling at the existing guard-room doorway.
-let collapseOpen=false,collapseHits=0;
+// Fallen wardrobe blocks the passage to the dead guard's room.
+// The cabinet is built as a solid, detailed prop rather than a fake ceiling collapse.
+let collapseOpen=false;
 const collapseRoom=rooms[6],collapsePlane=passageBetween(collapseRoom,rooms[15]).plane;
 const collapse=new T.Group();collapseRoom.group.add(collapse);
 collapse.position.set(0,0,(collapsePlane-collapseRoom.z)/(collapseRoom.depth/8));
 collapse.scale.set(8/collapseRoom.width,1,8/collapseRoom.depth);
-const collapseStone=new T.DodecahedronGeometry(1,0);
-// The collapse is on the approach side of the intact doorway.
-const beamBetween=(parent,a,b,w,d)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),m=A.clone().add(B).multiplyScalar(.5);const o=block(parent,m.x,m.y,m.z,w,v.length(),d,wood);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o;};
-beamBetween(collapse,[-1.45,.18,1.45],[-.65,.85,.25],.23,.27);
-beamBetween(collapse,[1.35,.13,1.6],[.85,.42,.45],.24,.27);
-beamBetween(collapse,[-1.36,.18,1.65],[-.95,.58,.52],.19,.24);
-// Grounded masonry fragments: a dense asymmetric pile, with smaller stones around its base.
-for(let i=0;i<42;i++){
- const left=i<32,k=left?i:i-32,angle=k*2.39996,rad=.15+.58*Math.sqrt((k%16)/15);
- const xx=(left?-1.03:1.04)+Math.cos(angle)*rad*.65,zz=.88+Math.sin(angle)*rad;
- const sx=.12+.13*Math.abs(Math.sin(k*4.1)),sy=.10+.10*Math.abs(Math.cos(k*2.7)),sz=.13+.12*Math.abs(Math.sin(k*1.7));
- const o=part(collapseStone,i%3?wallMat:edgeMat,xx,0,zz,collapse);o.scale.set(sx,sy,sz);o.rotation.set(k*.37,k*1.3,k*.23);
- o.updateMatrix();const bounds=new T.Box3().setFromBufferAttribute(o.geometry.attributes.position).applyMatrix4(o.matrix);o.position.y=-bounds.min.y+(left&&k>=16?.14:0);
+const cabinet=new T.Group();collapse.add(cabinet);
+cabinet.position.set(-.04,1.18,.88);
+cabinet.rotation.set(.035,.02,.55);
+const cabinetWood=M(0x49301e,.05,.82),cabinetEdge=M(0x6a4628,.08,.72),cabinetDark=M(0x211710,.02,.94),cabinetIron=M(0x51483b,.78,.42),cabinetHighlight=M(0x89704d,.62,.48);
+// Back and carcass: 2.65m wide, 2.0m tall, with visible depth and thick framing.
+block(cabinet,0,0,-.34,2.52,1.94,.13,cabinetDark);
+block(cabinet,-1.23,0,0,.13,2.02,.76,cabinetEdge);
+block(cabinet,1.23,0,0,.13,2.02,.76,cabinetEdge);
+block(cabinet,0,.94,0,2.52,.14,.76,cabinetEdge);
+block(cabinet,0,-.94,0,2.52,.14,.76,cabinetEdge);
+block(cabinet,0,0,-.23,2.30,1.78,.09,cabinetWood);
+// Inner side panels and shelves are visible through the open doors.
+block(cabinet,-.78,0,-.08,.075,1.70,.47,cabinetEdge);
+block(cabinet,.78,0,-.08,.075,1.70,.47,cabinetEdge);
+for(const y of [-.48,.08,.62])block(cabinet,0,y,-.035,1.54,.075,.49,cabinetEdge);
+for(let i=0;i<5;i++){
+ const h=.28+(i%3)*.10,book=block(cabinet,-.55+i*.23,-.20+h*.5,-.02,.13,h,.20,i%2?cabinetDark:cabinetEdge);
+ book.rotation.z=(i-2)*.035;
 }
-for(let i=0;i<24;i++){const o=part(collapseStone,edgeMat,1.35*Math.sin(i*2.4),.045,.95+.72*Math.cos(i*2.4),collapse);o.scale.set(.045+.025*(i%3),.045,.065);o.rotation.y=i;}
-const collapseBoards=new T.Group();collapse.add(collapseBoards);
-beamBetween(collapseBoards,[-.72,.34,1.12],[.72,.98,.69],.19,.12);
-beamBetween(collapseBoards,[.64,.18,1.15],[-.52,1.22,.81],.17,.13);
-beamBetween(collapseBoards,[-.68,.57,1.26],[.66,.47,.93],.21,.11);
-beamBetween(collapseBoards,[.22,.12,1.32],[-.27,1.13,.97],.14,.11);
-interactables.push({obj:collapseBoards,room:6,label:'Разбить доски',action:()=>{
+// Open, heavy front doors; each door is built as a framed wooden panel.
+const leftDoor=new T.Group();leftDoor.position.set(-1.18,0,.39);cabinet.add(leftDoor);
+block(leftDoor,.55,0,0,1.08,1.82,.11,cabinetWood);
+for(const y of [-.79,.79])block(leftDoor,.55,y,.07,1.08,.12,.08,cabinetEdge);
+for(const x of [.05,1.05])block(leftDoor,x,0,.07,.12,1.62,.08,cabinetEdge);
+block(leftDoor,.55,0,.064,.78,1.34,.035,cabinetDark);
+block(leftDoor,.55,0,.09,.69,1.23,.025,cabinetWood);
+leftDoor.rotation.y=-.72;
+const rightDoor=new T.Group();rightDoor.position.set(1.18,0,.39);cabinet.add(rightDoor);
+block(rightDoor,-.55,0,0,1.08,1.82,.11,cabinetWood);
+for(const y of [-.79,.79])block(rightDoor,-.55,y,.07,1.08,.12,.08,cabinetEdge);
+for(const x of [-1.05,-.05])block(rightDoor,x,0,.07,.12,1.62,.08,cabinetEdge);
+block(rightDoor,-.55,0,.064,.78,1.34,.035,cabinetDark);
+block(rightDoor,-.55,0,.09,.69,1.23,.025,cabinetWood);
+rightDoor.rotation.y=.92;
+// Iron straps, hinges, ring pulls and old nail heads.
+for(const door of [leftDoor,rightDoor]){
+ const sign=door===leftDoor?1:-1;
+ for(const y of [-.68,.68]){
+  const strap=block(door,sign*.08,y,.125,.23,.055,.035,cabinetIron);
+  strap.rotation.z=sign*.12;
+  const pin=part(new T.SphereGeometry(.027,8,6),cabinetHighlight,sign*.08,y,.151,door);
+ }
+ const ring=part(new T.TorusGeometry(.075,.014,7,16),cabinetIron,sign*.72,-.03,.16,door);
+ ring.rotation.x=Math.PI/2;
+}
+for(const x of [-1.14,1.14])for(const y of [-.72,0,.72]){
+ const hinge=block(cabinet,x,y,.43,.075,.22,.07,cabinetIron);
+ hinge.rotation.z=.05;
+}
+// A fallen cabinet rests on the floor at its right end; the raised left edge leaves a crawl gap.
+const debrisWood=[cabinetWood,cabinetEdge];
+const plank=(x,y,z,w,h,d,rot,mat=cabinetWood)=>{const o=block(collapse,x,y,z,w,h,d,mat);o.rotation.set(rot[0],rot[1],rot[2]);return o;};
+plank(-1.42,.09,1.20,.95,.09,.16,[.08,.12,-.20]);
+plank(.96,.07,1.26,.78,.08,.14,[.02,-.18,.14]);
+plank(-.94,.055,.48,.62,.07,.12,[.01,.35,.08]);
+const stoneDebris=new T.DodecahedronGeometry(1,0);
+for(let i=0;i<11;i++){
+ const x=-1.52+(i%4)*.82,z=.82+Math.floor(i/4)*.30;
+ const o=part(stoneDebris,i%3?wallMat:edgeMat,x,.035,z,collapse);
+ o.scale.set(.08+.045*(i%3),.045+.025*(i%2),.08+.035*((i+1)%3));
+ o.rotation.set(i*.3,i*1.1,i*.23);
+}
+interactables.push({obj:cabinet,room:6,label:'Пролезть под шкафом',action:()=>{
  if(collapseOpen||propBreakCooldown>0)return;
- propBreakCooldown=.32;dungeonSound('impact',collapseBoards);
- const o=collapseBoards.children[0];if(o){dungeon.updateMatrixWorld(true);collapseRoom.group.attach(o);rubble.push({o,v:new T.Vector3((Math.random()-.5)*.8,1,.6)});}
- if(++collapseHits>=4){collapseOpen=true;collapseBoards.visible=false;refreshNav();say('Пролезть через завал',1.5);}
+ propBreakCooldown=.55;dungeonSound('impact',cabinet);
+ collapseOpen=true;
+ cabinet.position.x+=.10;cabinet.rotation.z-=.035;
+ leftDoor.rotation.y=-.92;rightDoor.rotation.y=1.08;
+ say('Шкаф сдвинулся. Можно пролезть под ним',2.2);
+ refreshNav();
 }});
 const dynamicRoots=new Set([chestGroup,...interactables.map(it=>it.obj)]);
 for(const r of rooms){
@@ -1089,7 +1135,7 @@ function toggleBag(){const p=$('bagPanel');p.style.display=p.style.display==='no
   lastMouseX=null;
  }});
 function enterDungeon(){view.position.set(0,0,0);view.rotation.set(0,0,0);toolsPanel.style.display='flex';lastMouseX=null;exploring=true;document.body.classList.remove('in-combat');st.started=false;enemy.root.visible=false;view.visible=false;oldArena.forEach(o=>o.visible=false);dungeon.rotation.y=0;dungeon.position.set(0,0,0);dungeon.visible=true;$('en').style.display='none';$('explore').style.display='block';$('potion').style.display='block';visited.add(room);updatePotion();refreshNav();}
-function openGate(d){if(d.open)return;if(d.i===16&&room===15&&!cleared.has(15)){beginGuardAwakening('door');return;}if(rooms[d.i].locked){say('Замок заперт. Нужна отмычка',2);return;}if(d.i===1&&!corridorKey){say('Нужен ключ',2);return;}d.open=true;d.lock.visible=false;dungeonSound('creak',d.gate);}function goRoom(j){if(travel||!exploring)return;if(!rooms[room].links.includes(j)||ratBattle||guardAwakening||descending)return;if(room===6&&j===15&&!collapseOpen){say('Сначала разбей доски',1.5);return;}if(room===15&&j===16&&!cleared.has(room)){beginGuardAwakening('door');return;}const door=gates.find(d=>!gatePassable(d)&&(d.i===room&&d.j===j||d.j===room&&d.i===j));if(door){say('Сначала открой дверь',1.5);return;}if(rooms[j].locked){say('Замок заперт. Нужна отмычка',2);return;}if(j===1&&room===0&&!corridorKey){say('Нужен ключ от коридора',2);return;}lastMouseX=null;turnTarget=null;pitchTarget=0;const a=rooms[room].rat&&cleared.has(room)?{...rooms[room],z:rooms[room].z-.9}:rooms[room],b=rooms[j];const destination=b.rat&&!cleared.has(j)?{...b,z:b.z-.9}:b;travel={j,t:0,crawl:(room===6&&j===15)||(room===15&&j===6),from:a,to:destination,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
+function openGate(d){if(d.open)return;if(d.i===16&&room===15&&!cleared.has(15)){beginGuardAwakening('door');return;}if(rooms[d.i].locked){say('Замок заперт. Нужна отмычка',2);return;}if(d.i===1&&!corridorKey){say('Нужен ключ',2);return;}d.open=true;d.lock.visible=false;dungeonSound('creak',d.gate);}function goRoom(j){if(travel||!exploring)return;if(!rooms[room].links.includes(j)||ratBattle||guardAwakening||descending)return;if(room===6&&j===15&&!collapseOpen){say('Сначала освободи проход под шкафом',1.5);return;}if(room===15&&j===16&&!cleared.has(room)){beginGuardAwakening('door');return;}const door=gates.find(d=>!gatePassable(d)&&(d.i===room&&d.j===j||d.j===room&&d.i===j));if(door){say('Сначала открой дверь',1.5);return;}if(rooms[j].locked){say('Замок заперт. Нужна отмычка',2);return;}if(j===1&&room===0&&!corridorKey){say('Нужен ключ от коридора',2);return;}lastMouseX=null;turnTarget=null;pitchTarget=0;const a=rooms[room].rat&&cleared.has(room)?{...rooms[room],z:rooms[room].z-.9}:rooms[room],b=rooms[j];const destination=b.rat&&!cleared.has(j)?{...b,z:b.z-.9}:b;travel={j,t:0,crawl:(room===6&&j===15)||(room===15&&j===6),from:a,to:destination,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
 function beginEncounter(){if(!exploring||travel||cleared.has(room))return;loadSwing();loadBlock();$('enemyName').textContent=enemyTypes.skeleton.name;toolsPanel.style.display='none';document.body.classList.add('in-combat');exploring=false;$('bagPanel').style.display='none';edgeVelocity=0;const preview=rooms[room].guardRig;if(preview)preview.model.visible=false;markers.clear();dungeon.visible=true;dungeon.position.set(-rooms[room].x,0,-rooms[room].z);camera.position.set(0,CFG.eye,0);camera.updateMatrixWorld(true);oldArena.forEach(o=>o.visible=false);heading=0;enemy.root.visible=true;view.visible=true;st.started=true;enemyClock=0;enemy.hp=enemyTypes.skeleton.hp;enemy.dead=0;finishUsed=false;st.trk=null;st.buffer=0;st.lunge=0;enemy.root.position.set(0,0,-CFG.enemyDist);$('eh').style.width='100%';$('en').style.display='block';$('explore').style.display='none';syncAudioMix();startGuardLesson();}
 function endEncounter(){
  resetGuardLesson();
