@@ -629,11 +629,12 @@ function refreshNav(){
   part(markerClick,markerMask,0,0,0,g).rotation.x=-Math.PI/2;
  }
 }
-let turnTarget=null,touchLook=null,suppressTouchClick=false,lookPitch=0,pitchTarget=0;
+let turnTarget=null,touchLook=null,suppressTouchClick=false,lookPitch=0,pitchTarget=0,explorationPress=false;
 let lastMouseX=null,edgeVelocity=0,edgeY=0,ambientClock=0,hoverClock=0;Object.assign($('potion').style,{position:'fixed',left:'50%',right:'auto',bottom:'14px',transform:'translateX(-50%)',zIndex:'35',width:'57px',height:'48px',background:'#211b16ed',border:'1px solid #a68b55',borderRadius:'8px',cursor:'pointer'});Object.assign($('bagPanel').style,{left:'50%',right:'auto',bottom:'75px',transform:'translateX(-50%)',width:'min(340px,85vw)'});document.addEventListener('pointermove',e=>{if(e.target!==renderer.domElement){lastMouseX=null;edgeVelocity=0;}},true);addEventListener('blur',()=>{lastMouseX=null;edgeVelocity=0;turnTarget=null;});addEventListener('visibilitychange',()=>{if(document.hidden){lastMouseX=null;edgeVelocity=0;turnTarget=null;releaseGuard();}last=performance.now();});renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
 renderer.domElement.addEventListener('pointermove',e=>{if(!exploring||travel||dialog.style.display!=='none'||$('bagPanel').style.display!=='none'||e.pointerType==='touch'){lastMouseX=null;return;}lastMouseX=e.clientX;edgeY=e.clientY;});
 renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
 renderer.domElement.addEventListener('pointerdown',e=>{
+ explorationPress=e.button===0&&!dungeonInputBlocked();
  if(e.pointerType!=='touch')return;
  suppressTouchClick=false;
  if(!dungeonInputBlocked())touchLook={id:e.pointerId,x:e.clientX,y:e.clientY,heading,pitch:lookPitch};
@@ -648,8 +649,10 @@ renderer.domElement.addEventListener('pointermove',e=>{
 });
 for(const event of ['pointerup','pointercancel'])renderer.domElement.addEventListener(event,()=>{touchLook=null;});
 renderer.domElement.addEventListener('click',e=>{
+ const startedInExploration=explorationPress;
+ explorationPress=false;
  if(suppressTouchClick){suppressTouchClick=false;return;}
- if(!dungeonInputBlocked())queryDungeon(e.clientX,e.clientY)?.action();
+ if(startedInExploration&&!dungeonInputBlocked())queryDungeon(e.clientX,e.clientY)?.action();
 });
 let bagCategory='all';const tabs=document.createElement('div');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px';for(const [id,label] of [['all','Все'],['gear','Экипировка'],['use','Зелья'],['quest','Ключи'],['mat','Ресурсы']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{bagCategory=id;updatePotion();};tabs.appendChild(b);}$('bagPanel').insertBefore(tabs,$('bagSlots'));
 const inspectPanel=document.createElement('div');inspectPanel.style.cssText='display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#211b16;border:1px solid #a68b55;padding:16px;z-index:45;color:#e5d4b5;text-align:center';document.body.appendChild(inspectPanel);inspectPanel.onmousedown=e=>e.stopPropagation();let inspectRenderer=null,inspectScene=null,inspectCamera=null,inspectModel=null,inspectDrag=null;
