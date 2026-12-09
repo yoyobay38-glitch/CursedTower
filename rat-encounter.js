@@ -40,27 +40,34 @@ function beginRat() {
   $('enemyName').textContent = config.name;
   document.body.classList.add('in-combat');
   say(config.name);
-  model.position.set(0,.92,-.38);
-  ratStage('intro');
-  finisher={rat:true,i:0,left:4,max:4};
-  finishUI.style.display='block';showFinish();
-  $('finishText').textContent='ДОБИВАНИЕ · Проведи по линии';
+  model.position.set(0,.78,-.38);
+  ratStage('teachBlock');
+  say('Нажми ПКМ, чтобы блокировать удар',Infinity);
 }
 
 function tickRat(dt) {
   const battle = ratBattle;
   const {config, model} = battle;
-  if(battle.stage==='intro')return;
-  if(battle.stage==='split'){
+  if(battle.stage==='teachBlock'||battle.stage==='teachAttack')return;
+  if(battle.stage==='teachImpact'){
     battle.age+=dt;
-    const t=battle.age;
-    for(const h of battle.halves){
-      h.group.position.set(h.side*.48*t,Math.max(.15,.92-3.8*t*t),-.38-.25*t);
-      h.group.rotation.z=h.side*Math.min(1.2,t*2);
-      h.group.updateMatrixWorld(true);
-      h.plane.copy(h.localPlane).applyMatrix4(h.group.matrixWorld);
+    const t=cl(battle.age/.24,0,1);
+    model.position.set(0,.78+.12*t,-.38+.48*t);
+    if(t>=1){playBlock();blockShake=.19;ratStage('teachRecoil');}
+    return;
+  }
+  if(battle.stage==='teachRecoil'){
+    battle.age+=dt;
+    const t=E.outSine(cl(battle.age/.48,0,1));
+    model.position.set(0,.9-.7*t,.10- .99*t);
+    if(battle.age>=.48){guardHeld=guarding=false;guardMove(POSE.idle);ratStage('teachAttack');say('Нажми ЛКМ, чтобы атаковать',Infinity);}
+    return;
+  }
+  if(battle.stage==='teachStrike'){
+    const k=battle.teachTrack;
+    if(k.t>=k.segs[1].t1||st.trk!==k){
+      battle.hp=0;$('eh').style.width='0%';dungeonSound('impact');burst(model.position.clone(),8,ratUp);ratStage('dead');
     }
-    if(t>=.85){battle.model.visible=false;ratStage('dead');battle.age=.72;}
     return;
   }
   battle.age += dt;
@@ -125,12 +132,6 @@ function tickRat(dt) {
     const parentScale = parent.getWorldScale(new THREE.Vector3());
     corpse.scale.set(1/parentScale.x,1/parentScale.y,1/parentScale.z);
     corpse.add(model);
-    if(battle.halves){
-      for(const h of battle.halves){
-        corpse.add(h.group);h.group.position.y-=.14;h.group.position.z=0;
-        h.group.updateWorldMatrix(true,true);h.plane.copy(h.localPlane).applyMatrix4(h.group.matrixWorld);
-      }
-    }
     model.position.set(0,0,0);
     model.scale.copy(battle.worldScale);
     model.rotation.set(0,Math.PI,1.46);
@@ -179,25 +180,14 @@ function tryHitRat() {
 
 const ratUp = new THREE.Vector3(0, 1, 0);
 
-function failRatIntro(){
-  finisher=null;gesture=null;finishUI.style.display='none';clearWound();
-  if(!ratBattle)return;
-  damagePlayer(ratBattle.config.damage[1]);
-  ratStage('recover');
+function ratTutorialSlow(){return ratBattle&&['teachBlock','teachAttack'].includes(ratBattle.stage);}
+function ratTutorialGuard(){
+ if(!ratBattle||!ratBattle.stage.startsWith('teach'))return false;
+ if(ratBattle.stage==='teachBlock'){guarding=true;guardHeld=true;guardMove(guardPose);ratStage('teachImpact');say('БЛОК',.7);}
+ return true;
 }
-function cutRatIntro(){
-  const b=ratBattle;if(!b)return;
-  renderer.localClippingEnabled=true;
-  b.halves=[];
-  for(const side of [-1,1]){
-    const group=b.model.clone(true);
-    group.position.copy(b.model.position);group.rotation.set(0,0,0);
-    const localPlane=new THREE.Plane(new THREE.Vector3(side,0,0),0);
-    const plane=localPlane.clone();
-    group.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.clippingPlanes=[plane];o.material.clipShadows=true;}else if(o.isLine)o.visible=false;});
-    scene.add(group);group.updateMatrixWorld(true);plane.applyMatrix4(group.matrixWorld);
-    b.halves.push({group,side,plane,localPlane});
-  }
-  b.model.visible=false;b.hp=0;$('eh').style.width='0%';
-  dungeonSound('impact');ratStage('split');
+function ratTutorialAttack(){
+ if(!ratBattle||!ratBattle.stage.startsWith('teach'))return false;
+ if(ratBattle.stage==='teachAttack'){guarding=guardHeld=false;startAttack(false);if(st.trk){st.trk.hit=true;ratBattle.teachTrack=st.trk;ratStage('teachStrike');say('УДАР',.6);}}
+ return true;
 }
