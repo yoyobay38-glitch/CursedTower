@@ -76,13 +76,17 @@ async function clickModel(page, type, value, attempts = 0) {
     const projectedPoints=points.map(pos=>pos.project(camera));
     projectedPoints.sort((a,b)=>a.x*a.x+a.y*a.y-b.x*b.x-b.y*b.y);
     for (const projected of projectedPoints) {
-      const x = Math.round((1 + projected.x) * innerWidth / 2);
-      const y = Math.round((1 - projected.y) * innerHeight / 2);
-      if (projected.z <= 0 || projected.z >= 1 || x < 10 || y < 10 || x >= innerWidth - 10 || y >= innerHeight - 10) continue;
-      if (document.elementFromPoint(x,y) !== renderer.domElement) continue;
-      const selected = queryDungeon(x, y);
-      if (selected && (type === 'gate' ? selected.label === 'Решётка' :
-          type === 'chest' ? selected.label === 'Открыть сундук' : selected.label.includes(value))) return {x, y};
+      const centerX=Math.round((1+projected.x)*innerWidth/2);
+      const centerY=Math.round((1-projected.y)*innerHeight/2);
+      if(projected.z<=0||projected.z>=1)continue;
+      for(const [dx,dy] of [[0,0],[4,0],[-4,0],[0,4],[0,-4],[8,0],[-8,0],[0,8],[0,-8]]){
+        const x=centerX+dx,y=centerY+dy;
+        if(x<10||y<10||x>=innerWidth-10||y>=innerHeight-10)continue;
+        if(document.elementFromPoint(x,y)!==renderer.domElement)continue;
+        const selected=queryDungeon(x,y);
+        if(selected&&(type==='gate'?selected.label==='Решётка':
+          type==='chest'?selected.label==='Открыть сундук':selected.label.includes(value)))return {x,y};
+      }
     }
     return null;
   }, {type, value});
