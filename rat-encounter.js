@@ -263,10 +263,18 @@ function drawRatCamera(realDt){
   if(b.stage==='teachStrike')b.counterLean=.28*ratSmooth(b.age/.42);
   else if(b.stage==='teachAttack')b.counterLean=0;
   const lean=(b.counterLean||0)*(1-lower);
-  camera.position.copy(b.base).addScaledVector(b.towards,lean-(.29*fright+.105*jolted+.18*ratSmooth((launchAge)/.22)*(1-(follow?ratSmooth(b.stage==='recoil'?b.age/.54:1):0)))*(1-lower));
-  camera.position.y-=.07*fright*(1-lower)+.023*jolted;
+  // Startle, transfer weight onto the rear foot, then plant it.
+  const stepAge=launchAge-.055;
+  const stepU=cl(stepAge/.38,0,1);
+  const step=ratSmooth(stepU);
+  const plant=Math.sin(Math.PI*cl((stepAge-.29)/.19,0,1));
+  const retreat=.42*step;
+  const recover=follow?ratSmooth(b.stage==='recoil'?b.age/.54:1):0;
+  camera.position.copy(b.base).addScaledVector(b.towards,lean-(retreat*(1-recover)+.09*fright+.105*jolted)*(1-lower));
+  camera.position.addScaledVector(b.side,.055*Math.sin(Math.PI*stepU)*(1-lower));
+  camera.position.y-=((.045*fright+.055*Math.sin(Math.PI*stepU)+.035*plant)*(1-lower)+.023*jolted);
   camera.rotation.set(ratMix(b.pitch+scanPitch+.085*fright+.03*jolted,b.entryPitch,lower),
-    ratMix(b.entryHeading,b.targetYaw,aimed)+scan,(-.062*fright+.020*jolted)*(1-lower),'YXZ');
+    ratMix(b.entryHeading,b.targetYaw,aimed)+scan,(-.045*fright-.025*Math.sin(Math.PI*stepU)+.020*jolted)*(1-lower),'YXZ');
   const fov=b.homeFov+(3.2*fright+1.8*jolted)*(1-lower);
   if(Math.abs(camera.fov-fov)>.001){camera.fov=fov;camera.updateProjectionMatrix();}
   const reveal=ratSmooth((launchAge+.014)/.29);
