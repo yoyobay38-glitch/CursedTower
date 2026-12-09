@@ -66,8 +66,8 @@ const roomVisibility = new Map();
 function visibleFrom(id) {
   if (roomVisibility.has(id)) return roomVisibility.get(id);
   const ids = new Set([id, ...rooms[id].links]);
-  if ([1, 2, 3, 4, 5, 6].includes(id)) {
-    for (const corridor of corridorSections) ids.add(corridor);
+  if ([1, 2, 3, 4, 5, 6].includes(id) || cellIds.has(id)) {
+    for (const corridor of corridorSections) {ids.add(corridor); for(const neighbor of rooms[corridor].links) ids.add(neighbor);}
     ids.add(1);
     ids.add(6);
   }
