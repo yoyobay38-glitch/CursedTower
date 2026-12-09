@@ -2,11 +2,13 @@ const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
 
 const url = process.env.GAME_URL || 'http://127.0.0.1:8765/cursedtower.html';
+const stepped=process.env.TEST_STEPPED==='1';
 const waitOptions = {timeout: 90000};
 const screenshotDir = process.env.SCREENSHOT_DIR;
 const width = +(process.env.TEST_WIDTH || 800), height = +(process.env.TEST_HEIGHT || 450);
 
 async function screenshot(page, name) {
+  if (screenshotDir && stepped) await page.evaluate(()=>renderer.render(scene,camera));
   if (screenshotDir) await page.screenshot({path: screenshotDir + '/' + name + '.png'});
   if (process.env.ROUTE_METRICS === '1') {
     const metrics = await page.evaluate(() => {
@@ -19,8 +21,28 @@ async function screenshot(page, name) {
   }
 }
 
+function updateFrames(count){
+  for(let i=0;i<count;i++){
+    if(exploring){st.time+=1/60;updatePlayerHud(1/60);updateDungeon(1/60);}
+    else if(st.started)tickCombat(1/60);
+  }
+  scene.updateMatrixWorld(true);
+  camera.updateMatrixWorld(true);
+}
+
 async function until(page, expression, args) {
-  await page.waitForFunction(expression, args, waitOptions);
+  if(!stepped)return page.waitForFunction(expression,args,waitOptions);
+  return page.evaluate(({source,args,update})=>{
+    const check=Function('return ('+source+')')(),run=Function('return ('+update+')')();
+    for(let i=0;i<3200&&!check(args);i++)run(1);
+    if(!check(args))throw Error(source+' / '+JSON.stringify([room,heading,guardAwakening?.stage,ratBattle?.stage,enemyClock,st.hp,$('msg').textContent]));
+  },{source:expression.toString(),args,update:updateFrames.toString()});
+}
+
+async function pause(page,ms){
+  if(stepped)await page.evaluate(({ms,source})=>Function('return ('+source+')')()(Math.ceil(ms*.06)),
+    {ms,source:updateFrames.toString()});
+  else await page.waitForTimeout(ms);
 }
 
 async function aim(page, heading) {
@@ -65,9 +87,10 @@ async function clickModel(page, type, value, attempts = 0) {
     return null;
   }, {type, value});
   if (!point && attempts < 2) {
-    await page.keyboard.press('ArrowDown');
-    await until(page, () => Math.abs(lookPitch - pitchTarget) < .02);
-    return clickModel(page, type, value, attempts + 1);
+    await page.mouse.move(attempts===0?width-2:2,height*.47);
+    await pause(page,attempts===0?275:550);
+    await page.mouse.move(width/2,height*.47);
+    return clickModel(page,type,value,attempts+1);
   }
   assert.ok(point, 'Visible target ' + type + ' ' + value);
   const intercept = await page.evaluate(({x,y})=>document.elementFromPoint(x,y)?.tagName,point);
@@ -103,7 +126,7 @@ async function go(page, dest, direction, {startsFight = false} = {}) {
   assert.ok(target.x,'Visible route to '+dest);
   await page.mouse.click(target.x, target.y);
   await until(page, id => room === id && !travel, dest);
-  if (!startsFight) await until(page, () => exploring && !encounterTurn && !ratBattle);
+  if (!startsFight) await until(page, () => exploring && !guardAwakening && !ratBattle);
   console.log('Room ' + dest);
 }
 
@@ -119,6 +142,7 @@ async function main() {
     page.on('pageerror', e => {console.error(e.message);errors.push(e.message);});
     page.on('response', r => {if (r.status() >= 400 && !r.url().endsWith('/favicon.ico')) errors.push(r.status() + ' ' + r.url());});
     page.on('requestfailed', r => errors.push(r.url() + ' ' + r.failure()?.errorText));
+    if(stepped)await page.addInitScript(()=>requestAnimationFrame=()=>1);
     await page.goto(url);
     console.log('Loaded');
     await page.locator('#start').click();
@@ -130,6 +154,7 @@ async function main() {
     await page.getByRole('button', {name: 'Закрыть', exact: true}).click();
     console.log('Settings tested');
     await page.keyboard.press('F3');
+    if(stepped)await page.evaluate(()=>drawDungeonFrame(performance.now()+5000));
     await until(page, () => !diagnostics.hidden && diagnostics.textContent.includes('Низкие'));
     await page.keyboard.press('F3');
     await screenshot(page, '055-reception');
@@ -161,13 +186,24 @@ async function main() {
     await go(page, 7, 0);
     await screenshot(page, '055-prisoner');
     await clickModel(page, 'item', 'Поговорить');
-    await page.getByRole('button', {name: 'Продолжить', exact: true}).click();
-    assert.equal(await page.evaluate(() => liftKey), true);
+    await page.getByRole('button', {name: 'Кто охраняет лифт?', exact: true}).click();
+    for(const text of ['Там, у лифта, остался один из стражников...', 'Я видел, как он умер.', 'Но иногда я всё ещё слышу его шаги.']){
+      assert.equal(await page.locator('#storyDialog p').textContent(),text);
+      await page.getByRole('button',{name:'Продолжить',exact:true}).click();
+    }
+    await page.getByRole('button', {name: 'Понятно', exact: true}).click();
+    await aim(page,-Math.PI/2);
+    for(let i=0;i<3;i++){
+      await clickModel(page,'item','Пнуть расшатанный камень');
+      await until(page,()=>kickWall===0);
+    }
+    await clickModel(page,'item','Эмблема лифта');
+    assert.equal(await page.evaluate(()=>emblemFound),true);
     await go(page, 2, Math.PI);
     if (process.env.TEST_FINISH_TIMEOUT !== '1') {
       await go(page, 11, Math.PI, {startsFight:true});
       await until(page, () => !!ratBattle);
-      await until(page, () => hitAudio?.state === 'running' && !!swingBuffer && !!blockBuffer);
+      await page.waitForFunction(()=>hitAudio?.state==='running'&&!!swingBuffer&&!!blockBuffer,null,{...waitOptions,polling:100});
       await until(page, () => ratBattle?.stage === 'teachBlock');
       await screenshot(page, '109-rat-block');
       await page.mouse.click(width/2, height*.535, {button:'right'});
@@ -182,26 +218,20 @@ async function main() {
       await until(page, () => looted && potions === 1);
       await page.mouse.click(width * .59, height * .8, {clickCount: 2});
       assert.equal(await page.evaluate(() => potions), 1);
-      await aim(page, -Math.PI / 2);
-      for (let i = 0; i < 3; i++) {
-        for (let attempt = 0; attempt < 3 && await page.evaluate(() => secretHits) === i; attempt++) {
-          await clickModel(page, 'item', 'Пнуть повреждённую стену');
-          await page.waitForTimeout(150);
-        }
-        await until(page, n => secretHits === n && kickWall === 0, i + 1);
+      await aim(page,-Math.PI/2);
+      for(let i=1;i<=3;i++){
+        await clickModel(page,'item','Пнуть повреждённую стену');
+        await until(page,n=>secretHits===n&&kickWall===0,i);
       }
-      await screenshot(page, '055-secret');
-      await clickModel(page, 'item', 'Старинное кольцо');
-      await until(page, () => ringFound);
+      await clickModel(page,'item','Старинное кольцо');
       await page.keyboard.press('KeyI');
-      await page.getByRole('button', {name: 'Экипировка', exact: true}).click();
+      await page.getByRole('button',{name:'Экипировка',exact:true}).click();
       await page.locator('#item-ring').click();
-      await until(page, () => ringEquipped && st.stam > 100);
+      await until(page,()=>ringEquipped&&st.stam>100);
       await page.keyboard.press('KeyI');
-      const injured = await page.evaluate(() => {damagePlayer(12);return st.hp;});
-      assert.ok(injured < 100);
+      const injured=await page.evaluate(()=>{damagePlayer(12);return st.hp;});
       await page.keyboard.press('KeyQ');
-      await until(page, health => potions === 0 && st.hp > health, injured);
+      await until(page,hp=>potions===0&&st.hp>hp,injured);
       await go(page, 2, 0);
     }
     for (let id = 3; id <= 5; id++) {
@@ -214,24 +244,43 @@ async function main() {
       }
     }
     await go(page, 6, Math.PI / 2);
-    await go(page, 15, 0, {startsFight:true});
-    await until(page, () => st.started && !exploring && !ratBattle);
+    await go(page,15,0);
+    await pause(page,900);
+    assert.ok(await page.evaluate(()=>exploring&&!guardAwakening&&!st.started&&rooms[15].guardRig.model.visible));
+    await screenshot(page,'125-seated-guard');
+    await clickModel(page,'gate',16);
+    await until(page,()=>guardAwakening?.stage==='listen');
+    for(const phase of ['reach','look','rise','step','stand'])await until(page,p=>guardAwakening?.stage===p,phase);
+    await until(page, () => st.started && !exploring && !guardAwakening);
     if (process.env.TEST_DEATH === '1') {
+      await until(page,()=>st.hp===0);
       await page.locator('#start').waitFor({state:'visible', timeout:180000});
       await page.locator('#start').click();
       await until(page, () => exploring && room === 0 && st.hp === 100 && !corridorKey);
+      await aim(page,-Math.PI/2);
+      await clickModel(page,'item','Ключ от коридора');
+      await until(page,()=>corridorKey);
+      await aim(page,0);
+      await open(page,1);
+      await go(page,1,0);
       assert.deepEqual(errors, []);
-      console.log('Death and restart passed.');
+      console.log('Death and restart through the reception gate passed.');
       return;
     }
     await screenshot(page, '055-skeleton');
     await page.mouse.move(width/2, height*.535);
     await page.mouse.down({button:'right'});
-    await until(page, () => $('msg').textContent === 'БЛОК');
+    await until(page, () => $('msg').textContent.startsWith('БЛОК'));
     await page.mouse.up({button:'right'});
+    await until(page,()=>enemyClock<.10);
+    await until(page,()=>enemyClock>=2.28&&enemyClock<2.39);
+    await page.mouse.down({button:'right'});
+    await until(page,()=>guardStagger>0);
+    await page.mouse.up({button:'right'});
+    assert.match(await page.locator('#msg').textContent(),/ПАРИРОВАНИЕ/);
     for (let i = 0; i < 85 && await page.evaluate(() => !finisher && st.started); i++) {
       await page.mouse.click(width/2, height*.535);
-      await page.waitForTimeout(130);
+      await pause(page,130);
     }
     await until(page, () => !!finisher);
     assert.ok(await page.evaluate(() => armorParts.some(part => part.off)));
@@ -274,7 +323,15 @@ async function main() {
     await aim(page, 0);
     await open(page, 16);
     await go(page, 16, 0);
-    await clickModel(page, 'item', 'Рычаг лифта');
+    await clickModel(page,'item','Рычаг лифта');
+    assert.equal(await page.evaluate(()=>descending),0);
+    await clickModel(page,'item','Гнездо эмблемы');
+    assert.equal(await page.evaluate(()=>emblemInserted),true);
+    while(!await page.evaluate(()=>emblemSolved)){
+      await page.getByRole('button',{name:'Повернуть на 90°',exact:true}).click();
+    }
+    await clickModel(page,'item','Рычаг лифта');
+    await until(page,()=>descending===5);
     await page.getByRole('heading', {name: 'Этаж −2', exact: true}).waitFor(waitOptions);
     await screenshot(page, '055-lift');
     await page.getByRole('button', {name: 'Вернуться', exact: true}).click();

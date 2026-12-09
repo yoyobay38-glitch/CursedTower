@@ -68,6 +68,13 @@ function buildGuardTrail(){
     const spear=part(new THREE.ConeGeometry(.049,.22,4),iron,0,0,.30,dropped);
     spear.rotation.x=Math.PI/2;spear.scale.z=.28;
     if(area.foe){
+      const chain=new THREE.Group();chain.position.set(1.43,.08,.86);props.add(chain);
+      const linkGeo=new THREE.TorusGeometry(.045,.012,5,8);
+      for(let i=0;i<5;i++){
+        const link=part(linkGeo,iron,.057*i,0,Math.sin(i*.7)*.05,chain);
+        link.rotation.set(Math.PI/2,i%2*Math.PI/2,.27*i);
+      }
+      area.guardNoise=chain;
       block(props,1.06,.312,-2.81,.96,.13,.60,wallMat);
       for(const x of [.76,1.36])block(props,x,.124,-2.83,.20,.25,.44,edgeMat);
       for(let i=0;i<9;i++){
@@ -121,7 +128,7 @@ function beginGuardAwakening(){
   $('bagPanel').style.display='none';toolsPanel.style.display='none';
   document.body.classList.add('guard-cinematic');
   preloadGuardAudio();
-  playGuardSound('scrape',roomData.guardRig.swordRest);
+  playGuardSound('scrape',roomData.guardNoise);
 }
 
 function guardEase(t){return easeKnight(t);}
@@ -240,9 +247,10 @@ function tickGuardAwakening(dt){
   const yaw=Math.atan2(-guardForward.x,-guardForward.z);
   const pitch=Math.atan2(guardForward.y,Math.hypot(guardForward.x,guardForward.z));
   const turn=guardEase((t-.18)/1.20);
+  const listen=t<1.46?Math.sin(Math.PI*guardEase(t/1.46))**2:0;
   const targetYaw=g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw));
   camera.rotation.set(guardLerp(guardLerp(g.pitch,pitch,turn),-POSE.idle.p.y*.06-.02,stand),
-    guardLerp(guardLerp(g.yaw,targetYaw,turn),-POSE.idle.p.x*.10,stand),.035*weight-POSE.idle.p.x*.08*stand,'YXZ');
+    guardLerp(guardLerp(g.yaw,targetYaw,turn)-.65*listen,-POSE.idle.p.x*.10,stand),.035*weight+.018*listen-POSE.idle.p.x*.08*stand,'YXZ');
   camera.updateMatrixWorld(true);
   const draw=guardEase((t-8.95)/1.37);
   view.visible=draw>.002;
