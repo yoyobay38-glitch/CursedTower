@@ -11,7 +11,7 @@ function gatePassable(door) {
 }
 
 function dungeonInputBlocked() {
-  return !exploring || travel || encounterTurn || ratBattle || descending ||
+  return !exploring || travel || guardAwakening || ratBattle || descending ||
     dialog.style.display !== 'none' || $('bagPanel').style.display !== 'none' ||
     inspectPanel.style.display !== 'none';
 }
@@ -50,6 +50,7 @@ function queryDungeon(x, y) {
   targetActions.clear();
   queryObjects.length = 0;
   queryObjects.push(here.group, markers);
+  if (here.guardRig?.model.visible) queryObjects.push(here.guardRig.model);
   for (const target of interactables) {
     if (target.room === room && target.obj.visible) targetActions.set(target.obj, target);
   }

@@ -16,7 +16,7 @@ const rooms = [
   {name: 'Камера 6', x: -9.75, z: .05, links: [3], id: 12, depth: 6.1, height: 2.85, width: 4.0, locked: true},
   {name: 'Камера 7', x: -14.25, z: .05, links: [4], id: 13, depth: 6.1, height: 2.85, width: 4.0, locked: true},
   {name: 'Камера 8', x: -18.75, z: .05, links: [5], id: 14, depth: 6.1, height: 2.85, width: 4.0, locked: true},
-  {name: 'Страж лифта', x: -23.25, z: -10.2, links: [6, 16], id: 15, depth: 6, height: 4, width: 4.5, foe: true},
+  {name: 'Мёртвый стражник', x: -23.25, z: -10.2, links: [6, 16], id: 15, depth: 6, height: 4, width: 4.5, foe: true},
   {name: 'Лифт', x: -23.25, z: -14.45, links: [15], id: 16, depth: 2.5, height: 3, width: 2.5}
 ];
 const corridorSections = new Set([2, 3, 4, 5]);
@@ -33,5 +33,5 @@ function passageBetween(a, b) {
 
 const enemyTypes = Object.freeze({
   rat: {name: 'Темничная крыса', hp: 35, damage: [6, 10], windup: .66, leap: .28, recovery: .92, xp: 15},
-  skeleton: {name: 'Страж лифта', hp: 100}
+  skeleton: {name: 'Мёртвый стражник', hp: 100}
 });
