@@ -165,7 +165,6 @@ async function main() {
     assert.equal(await page.evaluate(() => liftKey), true);
     await go(page, 2, Math.PI);
     if (process.env.TEST_FINISH_TIMEOUT !== '1') {
-      await open(page, 11);
       await go(page, 11, Math.PI, {startsFight:true});
       await until(page, () => !!ratBattle);
       await until(page, () => hitAudio?.state === 'running' && !!swingBuffer && !!blockBuffer);
