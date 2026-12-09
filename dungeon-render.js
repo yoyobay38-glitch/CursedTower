@@ -85,9 +85,11 @@ function syncRoomVisibility() {
   if (travel) for (const id of visibleFrom(travel.j)) visibleRooms.add(id);
   for (const r of rooms) {
     r.group.visible = visibleRooms.has(r.id);
+    // Keep lights independent of room mesh visibility.
+    if(r.lamp.parent===r.group){r.group.updateWorldMatrix(true,false);dungeon.attach(r.lamp);}
     if (r.aftermath) r.aftermath.visible = r.group.visible;
     // Distant corridor sections retain their silhouette without each adding a shader light.
-    r.lamp.visible = !cellIds.has(r.id) && (r.id === room || r.id === travel?.j || rooms[room].links.includes(r.id));
+    r.lamp.visible = !cellIds.has(r.id);
   }
   for (const door of gates) door.gate.visible = visibleRooms.has(door.i) || visibleRooms.has(door.j);
   for (const [r, preview] of previews) preview.visible = visibleRooms.has(r.id) &&
