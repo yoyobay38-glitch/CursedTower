@@ -125,7 +125,7 @@ function tickRat(realDt){
   const t=b.age+=realDt;
   b.clock+=realDt;
   b.motionClock+=realDt*b.speed;
-  if(b.nestBurst!==undefined&&b.nestBurst<3){const dt=Math.min(realDt,.05)*b.speed;b.nestBurst+=dt;for(const n of b.cell.ratNest||[]){if(!n.velocity)continue;const p=n.piece;p.position.addScaledVector(n.velocity,dt);n.velocity.y-=5.8*dt;p.rotation.x+=n.spin.x*dt;p.rotation.y+=n.spin.y*dt;p.rotation.z+=n.spin.z*dt;p.position.x=cl(p.position.x,-2.65,.45);p.position.z=cl(p.position.z,-1.45,1.05);if(p.position.y<n.half+.025){p.position.y=n.half+.025;n.velocity.y=Math.abs(n.velocity.y)*.23;n.velocity.x*=.55;n.velocity.z*=.55;n.spin.multiplyScalar(.45);if(++n.bounces>2){p.rotation.x=0;p.rotation.z=0;n.velocity=null;}}}}
+  if(b.nestBurst!==undefined&&b.nestBurst<3){const debrisSpeed=b.stage==='teachBlock'?0:b.stage==='teachImpact'?ratMix(0,1,ratSmooth(t/.16)):b.stage==='flight'?ratMix(1,.16,ratSmooth((t-ratTiming.slow)/.17)):b.speed;const dt=Math.min(realDt,.05)*debrisSpeed;b.nestBurst+=dt;for(const n of b.cell.ratNest||[]){if(!n.velocity)continue;const p=n.piece;p.position.addScaledVector(n.velocity,dt);n.velocity.y-=5.8*dt;p.rotation.x+=n.spin.x*dt;p.rotation.y+=n.spin.y*dt;p.rotation.z+=n.spin.z*dt;p.position.x=cl(p.position.x,-2.65,.45);p.position.z=cl(p.position.z,-1.45,1.05);if(p.position.y<n.half+.025){p.position.y=n.half+.025;n.velocity.y=Math.abs(n.velocity.y)*.23;n.velocity.x*=.55;n.velocity.z*=.55;n.spin.multiplyScalar(.45);if(++n.bounces>2){p.rotation.x=0;p.rotation.z=0;n.velocity=null;}}}}
   switch(b.stage){
     case 'dark': {
       if(!b.rustle&&t>=ratTiming.rustle){b.rustle=true;dungeonSound('rustle',model);}
