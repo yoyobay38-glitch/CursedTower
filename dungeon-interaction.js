@@ -25,7 +25,9 @@ function visibleHit(object) {
 }
 
 function queryDungeon(x, y) {
-  ray.setFromCamera(pointerNdc.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera);
+  const rect = renderer.domElement.getBoundingClientRect();
+  camera.updateMatrixWorld(true);
+  ray.setFromCamera(pointerNdc.set((x-rect.left)/rect.width*2-1, 1-(y-rect.top)/rect.height*2), camera);
   const here = rooms[room];
   let nearestPortal = null;
   for (const id of here.links) {
@@ -72,6 +74,15 @@ function queryDungeon(x, y) {
   }
   if (hit && (!nearestPortal || hit.distance <= nearestPortal.distance + .08)) {
     for (let node = hit.object; node; node = node.parent) {
+      if (targetActions.has(node)) return targetActions.get(node);
+    }
+  }
+  // Wall-mounted pickups and door hardware can overlap the wall collision surface.
+  const directHits = ray.intersectObjects(Array.from(targetActions.keys()), true);
+  for (const candidate of directHits) {
+    if (!visibleHit(candidate.object)) continue;
+    if (hit && candidate.distance > hit.distance + .24) break;
+    for (let node = candidate.object; node; node = node.parent) {
       if (targetActions.has(node)) return targetActions.get(node);
     }
   }
