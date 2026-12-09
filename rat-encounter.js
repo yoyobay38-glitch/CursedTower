@@ -17,7 +17,7 @@ function beginRat() {
   model.scale.copy(homeScale);
   model.rotation.y = 0;
   ratBattle = {model, home, homeScale, tail: r.ratTail, config, hp: config.hp,
-    age: 0, stage: 'idle', flash: 0};
+    age: 0, stage: 'idle', flash: 0, entryHeading: heading};
 
   exploring = false;
   toolsPanel.style.display = 'none';
@@ -34,7 +34,7 @@ function beginRat() {
   $('explore').style.display = 'none';
   $('en').style.display = 'block';
   $('eh').style.width = '100%';
-  camera.position.set(0, 1.53, .9);
+  camera.position.set(0, CFG.eye, .9);
   camera.rotation.set(-.42, 0, 0, 'YXZ');
   $('enemyName').textContent = config.name;
   document.body.classList.add('in-combat');
@@ -101,6 +101,9 @@ function tickRat(dt) {
     model.position.copy(battle.home);
     model.position.y = .14;
     model.scale.copy(battle.homeScale);
+    model.rotation.y = Math.PI;
+    heading = battle.entryHeading;
+    turnTarget = null; edgeVelocity = 0;
     cleared.add(room);
     runXP += config.xp;
     ratBattle = null;
