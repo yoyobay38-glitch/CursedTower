@@ -89,7 +89,7 @@ function syncRoomVisibility() {
     if(r.lamp.parent===r.group){r.group.updateWorldMatrix(true,false);dungeon.attach(r.lamp);}
     if (r.aftermath) r.aftermath.visible = r.group.visible;
     // Distant corridor sections retain their silhouette without each adding a shader light.
-    r.lamp.visible = !cellIds.has(r.id);
+    r.lamp.visible = !cellIds.has(r.id) || (r.npc && cleared.has(11));
   }
   for (const door of gates) door.gate.visible = visibleRooms.has(door.i) || visibleRooms.has(door.j);
   for (const [r, preview] of previews) preview.visible = visibleRooms.has(r.id) &&
