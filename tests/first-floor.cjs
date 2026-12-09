@@ -167,6 +167,11 @@ async function main() {
     await until(page, () => !diagnostics.hidden && diagnostics.textContent.includes('Низкие'));
     await page.keyboard.press('F3');
     await screenshot(page, '055-reception');
+    await aim(page,Math.PI);
+    await clickModel(page,'item','Читать журнал дежурного');
+    assert.match(await page.locator('#storyDialog p').textContent(),/Прошло шесть часов\. Никто не вернулся/);
+    await page.getByRole('button',{name:'Закрыть',exact:true}).click();
+    await aim(page,0);
     await page.mouse.click(width/2, height*.493);
     await until(page, () => $('msg').textContent === 'Нужен ключ');
     assert.equal(await page.evaluate(() => room), 0);
@@ -281,8 +286,9 @@ async function main() {
     await page.mouse.down({button:'right'});
     await until(page, () => $('msg').textContent.startsWith('БЛОК'));
     await page.mouse.up({button:'right'});
-    await until(page,()=>enemyClock<.10);
+    await until(page,()=>enemyClock<.10&&!heavyEnemy);
     await until(page,()=>enemyClock>=2.28&&enemyClock<2.39);
+    assert.equal(await page.evaluate(()=>guardLesson),null);
     await page.mouse.down({button:'right'});
     await until(page,()=>guardStagger>0);
     await page.mouse.up({button:'right'});

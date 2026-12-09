@@ -2,32 +2,6 @@
 
 const sharedBox = new THREE.BoxGeometry(1, 1, 1);
 
-function buildVault(group, room) {
-  const alongX = corridorSections.has(room.id);
-  const radius = 4;
-  const spring = alongX ? 2.08 : 2.58;
-  for (let i = 0; i < 12; i++) {
-    const angle = (i + .5) * Math.PI / 12;
-    const cross = Math.cos(angle) * radius;
-    const y = spring + Math.sin(angle) * (room.height - spring);
-    const slab = block(group, alongX ? 0 : cross, y, alongX ? cross : 0,
-      alongX ? 8 : 1.12, .16, alongX ? 1.12 : 8, i % 3 ? wallMat : edgeMat);
-    slab.rotation[alongX ? 'x' : 'z'] = Math.atan2(
-      Math.cos(angle) * (room.height - spring), -Math.sin(angle) * radius) * (alongX ? -1 : 1);
-  }
-  for (const end of [-3.88, 3.88]) {
-    for (let i = 0; i < 12; i++) {
-      const angle = (i + .5) * Math.PI / 12;
-      const cross = Math.cos(angle) * 3.94;
-      const rib = block(group, alongX ? end : cross,
-        spring + Math.sin(angle) * (room.height - spring) - .07, alongX ? cross : end,
-        alongX ? .24 : 1.07, .24, alongX ? 1.07 : .24, edgeMat);
-      rib.rotation[alongX ? 'x' : 'z'] = Math.atan2(
-        Math.cos(angle) * (room.height - spring), -Math.sin(angle) * radius) * (alongX ? -1 : 1);
-    }
-  }
-}
-
 function batchRoomBoxes(room, dynamicRoots) {
   const root = room.group;
   const groups = new Map();
@@ -49,12 +23,21 @@ function batchRoomBoxes(room, dynamicRoots) {
     if (boxes.length < 2) continue;
     const template = boxes[0].child;
     const instances = new THREE.InstancedMesh(sharedBox, template.material, boxes.length);
-    // r128 tests the base box for frustum culling. Room visibility is managed separately.
-    instances.frustumCulled = false;
+    // Three.js r128 culls instancing against its geometry bounds. Keep
+    // real batch bounds on the batch geometry while keeping slab UVs shared.
+    const batchGeometry=sharedBox.clone();
+    const box=new THREE.Box3().setFromBufferAttribute(sharedBox.attributes.position);
+    const bounds=box.clone();
+    const itemBounds=new THREE.Box3();
+    for(const {matrix} of boxes)bounds.union(itemBounds.copy(box).applyMatrix4(matrix));
+    batchGeometry.boundingSphere=bounds.getBoundingSphere(new THREE.Sphere());
+    instances.geometry=batchGeometry;
     instances.castShadow = template.castShadow;
     instances.receiveShadow = template.receiveShadow;
+    const white=new THREE.Color(0xffffff);
     boxes.forEach(({child, matrix}, index) => {
       instances.setMatrixAt(index, matrix);
+      instances.setColorAt(index,child.userData.tint??white);
       child.parent.remove(child);
     });
     instances.instanceMatrix.needsUpdate = true;
@@ -90,8 +73,6 @@ function syncRoomVisibility() {
     if (r.aftermath) r.aftermath.visible = r.group.visible;
     if (r.guardRig) r.guardRig.model.visible=r.group.visible&&!cleared.has(r.id)&&!(st.started&&room===r.id);
     if (r.guardRim) r.guardRim.visible = r.group.visible;
-    // Distant corridor sections retain their silhouette without each adding a shader light.
-    r.lamp.visible = !cellIds.has(r.id) || (r.npc && cleared.has(11));
   }
   for (const door of gates) door.gate.visible = visibleRooms.has(door.i) || visibleRooms.has(door.j);
 }

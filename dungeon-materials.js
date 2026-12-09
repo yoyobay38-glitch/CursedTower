@@ -1,38 +1,112 @@
 'use strict';
 
+const dungeonMaps = new Map();
+
 function makeDungeonMap(kind) {
-  const [type, channel='color']=kind.split('-'), size=256;
-  let seed=822057+type.length*977;
+  const [type, channel='color'] = kind.split('-');
+  if (!dungeonMaps.has(type)) dungeonMaps.set(type, bakeDungeonSurface(type));
+  return dungeonMaps.get(type)[channel];
+}
+
+function bakeDungeonSurface(type) {
+  const size=256,mask=size-1;
+  let seed=[...type].reduce((n,c)=>Math.imul(n,33)+c.charCodeAt(0),482357)>>>0;
   const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  const grids=[8,16,32,64].map(n=>[Float32Array.from({length:n*n},rand),n]);
-  const value=([g,n],x,y)=>{x*=n;y*=n;const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,s=a*a*(3-2*a),t=b*b*(3-2*b);const at=(i,j)=>g[((j%n+n)%n)*n+(i%n+n)%n];return (at(i,j)*(1-s)+at(i+1,j)*s)*(1-t)+(at(i,j+1)*(1-s)+at(i+1,j+1)*s)*t;};
-  const fbm=(u,v)=>value(grids[0],u,v)*.46+value(grids[1],u,v)*.27+value(grids[2],u,v)*.17+value(grids[3],u,v)*.1;
-  const smooth=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t);};
-  const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
-  const ctx=canvas.getContext('2d'),image=ctx.createImageData(size,size),slabTone=Array.from({length:16},()=>rand()-.5);
-  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-    const u=x/size,v=y/size,h=fbm(u,v),warp=fbm(u*.5+.3,v*.5+.7);let tone,height,rough;
-    if(type==='stone'){
-      const chip=smooth(0,.06,Math.min(u,v,1-u,1-v)+(warp-.5)*.035);
-      tone=(122+(h-.5)*34+(value(grids[3],u*1.7,v*1.7)>.8?-5:0))*(.74+.26*chip);
-      height=(.35+h*.45)*(.5+.5*chip);rough=.9-smooth(.62,.8,value(grids[1],u*1.3,v*1.3+.4))*.3;
-    }else if(type==='floor'){
-      const row=Math.floor(v*4),shift=(row%2)*.125,col=Math.floor(((u+shift+(warp-.5)*.01)%1+1)%1*4);
-      const fu=((u+shift)*4)%1,fv=(v*4)%1,joint=1-smooth(0,.035,Math.min(fu,1-fu,fv,1-fv)+(warp-.5)*.02),wear=fbm(u*2,v*2);
-      tone=(98+slabTone[row*4+col]*34+(h-.5)*30+(wear-.5)*18)*(1-joint*.6);height=(.7+(wear-.5)*.2)*(1-joint*.85);rough=.93-smooth(.55,.7,wear)*.4+joint*.05;
-    }else{
-      const grain=Math.sin(v*140+warp*10)*.5+Math.sin(v*37+h*6)*.5;
-      tone=78+grain*11+(h-.5)*22+(rand()-.5)*5;height=.5+grain*.25;rough=.86;
-    }
-    const p=(y*size+x)*4,moss=Math.max(0,fbm(u*1.5+.5,v*1.5)-.66)*30;
-    if(channel==='bump'||channel==='rough')image.data[p]=image.data[p+1]=image.data[p+2]=Math.min(255,(channel==='bump'?height:rough)*255);
-    else if(type==='wood'){image.data[p]=tone*1.18;image.data[p+1]=tone*.96;image.data[p+2]=tone*.76;}
-    else{image.data[p]=tone*.99-moss*.4;image.data[p+1]=tone+moss*.35;image.data[p+2]=tone*1.03+2;}
-    image.data[p+3]=255;
+  const grids=[4,8,16,32,64].map(n=>Float32Array.from({length:n*n},rand));
+  const sand=Float32Array.from({length:size*size},rand);
+  const tones=Float32Array.from({length:16},rand);
+  const edge=Float32Array.from({length:16},(_,i)=>(i%4-.04+(rand()-.5)*.45)/4);
+  const fraction=x=>x-Math.floor(x);
+  const smooth=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+  function value(level,u,v) {
+    const grid=grids[level],n=4<<level,b=n-1;
+    const x=u*n,y=v*n,i=Math.floor(x),j=Math.floor(y);
+    const sx=smooth(x-i),sy=smooth(y-j);
+    const a=grid[(j&b)*n+(i&b)],c=grid[((j+1)&b)*n+(i&b)];
+    const p=a+(grid[(j&b)*n+((i+1)&b)]-a)*sx;
+    const q=c+(grid[((j+1)&b)*n+((i+1)&b)]-c)*sx;
+    return p+(q-p)*sy;
   }
-  ctx.putImageData(image,0,0);
-  if(type!=='wood'&&channel==='color'){ctx.lineWidth=.9;ctx.strokeStyle='#1e1f2266';for(let i=0;i<(type==='floor'?10:4);i++){let x=rand()*size,y=rand()*size;ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<6;j++){x+=3+rand()*7;y+=(rand()-.5)*12;ctx.lineTo(x,y);}ctx.stroke();}}
-  const texture=new THREE.CanvasTexture(canvas);texture.anisotropy=4;return texture;
+  const strata=(u,v)=>.46*value(0,u,v)+.27*value(1,u,v)+.17*value(2,u,v)+.10*value(4,u,v);
+  const colorData=new Uint8ClampedArray(size*size*4),height=new Float32Array(size*size),rough=new Uint8ClampedArray(size*size*4);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const u=x/size,v=y/size,i=y*size+x,p=i*4;
+    const n=strata(u,v),mid=value(2,u,v),fine=.6*value(4,u,v)+.4*sand[i];
+    let tone,grain,coarse,wear=0,moss=0,tint=[1,1,1];
+    if(type==='floor'){
+      const warped=fraction(v+(mid-.5)*.017),row=Math.floor(warped*4);
+      const shift=(row%2)*.123;
+      const t=fraction(u+shift+(n-.5)*.043);
+      let nearest=1,slab=0;
+      for(let j=0;j<4;j++){
+        const d=fraction(t-edge[row*4+j]+.5)-.5;
+        if(Math.abs(d)<Math.abs(nearest)){nearest=d;slab=j;}
+      }
+      const fv=fraction(warped*4);
+      const joint=smooth(Math.min(Math.abs(nearest)*4,Math.min(fv,1-fv))/.052);
+      const bevel=.45+.55*joint;
+      wear=smooth((strata(u+.45,v+.19)-.52)*6);
+      tone=(125+(tones[4*row+slab]-.5)*41+(n-.5)*53+(fine-.5)*17)*bevel;
+      grain=(.62+(n-.5)*.33+(fine-.5)*.13)*bevel;
+      coarse=.96-.12*wear;
+      tint=[.96,1,1.05];
+    }else if(type==='wood'){
+      const warp=value(2,u,v)*1.3;
+      const lines=Math.sin(2*Math.PI*(u*49+warp))*.56+Math.sin(2*Math.PI*(u*17+2*n))*.44;
+      const cracks=smooth((value(3,u,v*.5)-.64)*5);
+      tone=122+(n-.5)*55+lines*19-cracks*26+(fine-.5)*9;
+      grain=.55+lines*.15-cracks*.12;coarse=.88+cracks*.1;
+      tint=[1.11,.94,.76];
+    }else if(type==='iron'){
+      wear=smooth((strata(u+.3,v+.12)-.48)*5);
+      const rust=smooth((n-.51)*5);
+      tone=103+(fine-.5)*30+23*wear-18*rust;
+      grain=.52+.19*(mid-.5)-.19*rust;coarse=.77+.19*rust;
+      tint=[.88+.52*rust,.94-.16*rust,1-.39*rust];
+    }else if(type==='cloth'){
+      const rib=Math.sin(x*Math.PI/2)*Math.cos(y*Math.PI/2);
+      tone=129+(n-.5)*42+rib*13+(fine-.5)*14;
+      grain=.52+rib*.15+(mid-.5)*.13;coarse=.98;
+      tint=[1,.94,.86];
+    }else{
+      const mineral=Math.abs(Math.sin(2*Math.PI*(u*2+v+mid*.28)));
+      const pits=smooth((.37-fine)*5);
+      const rim=Math.min(u,v,1-u,1-v);
+      const chip=smooth((rim+(mid-.5)*.021)/.047);
+      const seam=smooth((.08-mineral)*5)*smooth((mid-.48)*5);
+      moss=smooth((strata(u+.31,v-.14)-.61)*8);
+      tone=(142+(n-.5)*61-15*pits-16*seam+(fine-.5)*17)*(.69+.31*chip);
+      grain=(.60+(n-.5)*.29-pits*.14-seam*.16)*(.54+.46*chip);
+      coarse=.95-.11*moss;
+      tint=[1-.09*moss,1+.05*moss,1.02-.14*moss];
+    }
+    height[i]=grain;
+    for(let c=0;c<3;c++) {colorData[p+c]=tone*tint[c];rough[p+c]=coarse*255;}
+    colorData[p+3]=rough[p+3]=255;
+  }
+  const normals=new Uint8ClampedArray(colorData.length);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const p=(y*size+x)*4;
+    const dx=(height[y*size+((x-1)&mask)]-height[y*size+((x+1)&mask)])*1.5;
+    const dy=(height[((y+1)&mask)*size+x]-height[((y-1)&mask)*size+x])*1.5;
+    const l=127/Math.hypot(dx,dy,1);
+    normals[p]=128+dx*l;normals[p+1]=128+dy*l;normals[p+2]=128+l;normals[p+3]=255;
+  }
+  function texture(pixels,anisotropy=1) {
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=size;
+    canvas.getContext('2d').putImageData(new ImageData(pixels,size,size),0,0);
+    const result=new THREE.CanvasTexture(canvas);
+    result.wrapS=result.wrapT=THREE.RepeatWrapping;
+    result.anisotropy=anisotropy;
+    return result;
+  }
+  return {color:texture(colorData,4),normal:texture(normals),rough:texture(rough)};
+}
+
+function dressDungeonMaterial(material,kind,strength) {
+  material.map=makeDungeonMap(kind);
+  material.userData.surface={normal:makeDungeonMap(kind+'-normal'),rough:makeDungeonMap(kind+'-rough'),strength};
 }
 
 function makeFlameTexture() {
