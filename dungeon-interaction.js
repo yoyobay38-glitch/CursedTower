@@ -17,6 +17,8 @@ function dungeonInputBlocked() {
 }
 
 function visibleHit(object) {
+  // Decorative particles and sprites must never occlude interaction rays.
+  if (object.isPoints || object.isSprite || object.isLine) return false;
   while (object) {
     if (!object.visible) return false;
     object = object.parent;
