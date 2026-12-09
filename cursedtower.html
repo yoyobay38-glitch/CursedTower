@@ -36,7 +36,7 @@ canvas{touch-action:none}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Стрелки и края экрана — осмотр · I — инвентарь<br>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 084 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 085 · 09.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=073"></script>
 <script src="dungeon-render.js?v=080"></script>
@@ -465,7 +465,7 @@ for(let i=0;i<4;i++){
 if(neighbor||entrance){masonry(-4,-wide/2);masonry(wide/2,4);const opening=entrance?Math.min(r.height-.12,2.85):(cell||cellIds.has(neighbor?.id))?CELL_OPENING_HEIGHT:2.25;if(r.height-opening>.001)block(w,0,(opening+r.height)/2,0,wide,r.height-opening,.32,wallMat);}else masonry(-4,4);
  if(r.height>3.25)block(w,0,(3+r.height)/2,0,8,r.height-3,.23,wallMat);
 }
-if(corridor||r.foe) buildVault(g,r);
+if(r.foe) buildVault(g,r); // Flat corridor ceiling avoids vault slabs crossing cell entrances.
 
 if(corridor){for(const z of [-3.6,3.6])block(g,0,.09,z,8,.18,.28,edgeMat);}
 if(r.name==='Приёмная'||r.name==='Пост охраны'){for(let i=0;i<2;i++){const barrel=new T.Group();g.add(barrel);barrel.position.set(r.id===0?-3.15:3.1,0,2.55-i*.95);for(let k=0;k<10;k++){const a=k*Math.PI/5;const plank=block(barrel,Math.sin(a)*.28,.4,Math.cos(a)*.28,.17,.8,.075,wood);plank.rotation.y=a;}for(const y of [.18,.62])part(new T.CylinderGeometry(.33,.33,.06,10),iron,0,y,0,barrel);interactables.push({obj:barrel,room:rooms.indexOf(r),label:'Разбить бочку',action:()=>breakProp(barrel)});}const crate=new T.Group();g.add(crate);crate.position.set(-2.6,0,2.5);for(let k=0;k<4;k++)block(crate,0,.12+k*.19,0,.8,.17,.8,wood);interactables.push({obj:crate,room:rooms.indexOf(r),label:'Разбить ящик',action:()=>breakProp(crate)});}
@@ -647,12 +647,13 @@ function updateRatGlimpse(dt){
  fleeingRat.rotation.y=0;
  if(t>=1.8)fleeingRat.visible=false;
 }
-// Lightweight lantern halos, no extra lights or volumetric passes.
-const haloCanvas=document.createElement('canvas');haloCanvas.width=haloCanvas.height=128;
-const hc=haloCanvas.getContext('2d'),hg=hc.createRadialGradient(64,64,0,64,64,64);
-hg.addColorStop(0,'rgba(255,185,100,.32)');hg.addColorStop(.3,'rgba(255,155,65,.12)');hg.addColorStop(1,'rgba(255,130,45,0)');hc.fillStyle=hg;hc.fillRect(0,0,128,128);
-const haloTexture=new T.CanvasTexture(haloCanvas);
-for(const rr of rooms){if(!rr.flame)continue;const halo=new T.Sprite(new T.SpriteMaterial({map:haloTexture,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));halo.position.copy(rr.flame.position);halo.scale.set(1.35,1.35,1);rr.group.add(halo);}
+// Low floor mist: two inexpensive translucent sheets per visible corridor section.
+const mistCanvas=document.createElement('canvas');mistCanvas.width=mistCanvas.height=128;
+const mc=mistCanvas.getContext('2d');
+for(let k=0;k<22;k++){const x=64+Math.sin(k*2.4)*38,y=64+Math.cos(k*3.1)*35;const g=mc.createRadialGradient(x,y,0,x,y,24);g.addColorStop(0,'rgba(155,160,163,.10)');g.addColorStop(1,'rgba(155,160,163,0)');mc.fillStyle=g;mc.fillRect(0,0,128,128);}
+const mistTexture=new T.CanvasTexture(mistCanvas);
+const mistMat=new T.MeshBasicMaterial({map:mistTexture,transparent:true,opacity:.32,depthWrite:false,side:T.DoubleSide});
+for(const rr of rooms){if(!corridorSections.has(rr.id))continue;rr.mist=[];for(let k=0;k<2;k++){const m=new T.Mesh(new T.PlaneGeometry(7.7,7.5),mistMat);m.rotation.x=-Math.PI/2;m.position.y=.12+k*.17;rr.group.add(m);rr.mist.push(m);}}
 const dynamicRoots=new Set([chestGroup,...interactables.map(it=>it.obj)]);
 for(const r of rooms){
  for(const obj of [r.man,r.ratModel,r.lamp,r.flame])if(obj)dynamicRoots.add(obj);
@@ -753,18 +754,17 @@ function endEncounter(){
 
 const listenerForward=new T.Vector3();
 function updateDungeon(dt){
- const fogTarget=exploring?.19:.075;
- scene.fog.color.lerp(new T.Color(exploring?0x171c23:0x0a0c0f),1-Math.exp(-dt*3));
+ const fogTarget=.075;
+ scene.fog.color.setHex(0x0a0c0f);
  scene.fog.density+=(fogTarget-scene.fog.density)*(1-Math.exp(-dt*4));
  for(const rr of rooms){
   rr.lamp.castShadow=false;
   const distance=exploring?Math.hypot(camera.position.x-rr.x,camera.position.z-rr.z):Math.hypot(rooms[room].x-rr.x,rooms[room].z-rr.z);
-  const base=rr.id===0?2.45:corridorSections.has(rr.id)?1.95:2.05;
+  const base=rr.id===0?2.45:corridorSections.has(rr.id)?1.5:1.85;
   const fade=1-E.sine(cl((distance-3)/7,0,1));
   const target=cellIds.has(rr.id)?0:base*fade;
   rr.lamp.intensity+=(target-rr.lamp.intensity)*(1-Math.exp(-dt*1.6));
-  if(target>0)rr.lamp.visible=true;
-  else if(rr.lamp.intensity<.005){rr.lamp.intensity=0;rr.lamp.visible=false;}
+  rr.lamp.visible=!cellIds.has(rr.id);
  }
 if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listener,p=camera.position,f=listenerForward;camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}kickWall=Math.max(0,kickWall-dt);kickLeg.visible=exploring&&kickWall>0;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}syncRoomVisibility();if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
  descending+=dt;
