@@ -125,7 +125,7 @@ function tickRat(realDt){
   const t=b.age+=realDt;
   b.clock+=realDt;
   b.motionClock+=realDt*b.speed;
-  if(b.nestBurst!==undefined&&b.nestBurst<3){const dt=Math.min(realDt,.05)*b.speed;b.nestBurst+=dt;for(const n of b.cell.ratNest||[]){if(!n.velocity)continue;const p=n.piece;p.position.addScaledVector(n.velocity,dt);n.velocity.y-=5.8*dt;p.rotation.x+=n.spin.x*dt;p.rotation.y+=n.spin.y*dt;p.rotation.z+=n.spin.z*dt;p.position.x=cl(p.position.x,-1.9,.45);p.position.z=cl(p.position.z,-1.45,1.05);if(p.position.y<n.half+.025){p.position.y=n.half+.025;n.velocity.y=Math.abs(n.velocity.y)*.23;n.velocity.x*=.55;n.velocity.z*=.55;n.spin.multiplyScalar(.45);if(++n.bounces>2){p.rotation.x=0;p.rotation.z=0;n.velocity=null;}}}}
+  if(b.nestBurst!==undefined&&b.nestBurst<3){const dt=Math.min(realDt,.05)*b.speed;b.nestBurst+=dt;for(const n of b.cell.ratNest||[]){if(!n.velocity)continue;const p=n.piece;p.position.addScaledVector(n.velocity,dt);n.velocity.y-=5.8*dt;p.rotation.x+=n.spin.x*dt;p.rotation.y+=n.spin.y*dt;p.rotation.z+=n.spin.z*dt;p.position.x=cl(p.position.x,-2.65,.45);p.position.z=cl(p.position.z,-1.45,1.05);if(p.position.y<n.half+.025){p.position.y=n.half+.025;n.velocity.y=Math.abs(n.velocity.y)*.23;n.velocity.x*=.55;n.velocity.z*=.55;n.spin.multiplyScalar(.45);if(++n.bounces>2){p.rotation.x=0;p.rotation.z=0;n.velocity=null;}}}}
   switch(b.stage){
     case 'dark': {
       if(!b.rustle&&t>=ratTiming.rustle){b.rustle=true;dungeonSound('rustle',model);}
@@ -146,7 +146,7 @@ function tickRat(realDt){
         b.approach=b.base.clone().addScaledVector(b.towards,1.38).setY(b.floor+.69);
         b.nestBurst=0;
         for(const [i,n] of (b.cell.ratNest||[]).entries()){
-          const a=i*2.39996;n.velocity=new THREE.Vector3(-.45+Math.cos(a)*.85,.8+(i%5)*.24,Math.sin(a)*.95);n.spin=new THREE.Vector3(2+i%4,3-i%5,2.5*Math.sin(a));n.bounces=0;
+          const a=i*2.39996;n.velocity=new THREE.Vector3(-1.05+Math.cos(a)*1.25,1.05+(i%5)*.34,-.55+Math.sin(a)*1.35);n.spin=new THREE.Vector3(2+i%4,3-i%5,2.5*Math.sin(a));n.bounces=0;
         }
         ratStage('flight');
         dungeonSound('rat',model);
@@ -160,8 +160,8 @@ function tickRat(realDt){
       const u=b.flight/ratTiming.gate;
       model.position.lerpVectors(b.launch,b.approach,u*u*(2.7-1.7*u));
       model.position.y+=.43*Math.sin(Math.PI*u*.83);
-      model.rotation.x=-.26*Math.sin(Math.PI*u)+.13*u;
-      poseRat(b,1-ratSmooth(u/.35),Math.sin(Math.PI*.73*u),ratSmooth(u/.72),.8);
+      model.rotation.x=-.12*Math.sin(Math.PI*u)+.06*u;
+      poseRat(b,1-ratSmooth(u/.35),Math.sin(Math.PI*.65*u),ratSmooth(u/.72),.95);
       if(u>=1){
         b.hold=model.position.clone();
         ratStage('teachBlock');
@@ -228,6 +228,7 @@ function tickRat(realDt){
       break;
     }
     case 'lower':
+      for(let i=0;i<b.parts.tailLinks.length;i++){b.parts.tailLinks[i].rotation.y=.12*Math.sin(t*18-i*.7)*Math.exp(-t*8);}
       if(t>=ratTiming.lower)b.complete=true;
       break;
   }
@@ -251,7 +252,7 @@ function drawRatCamera(realDt){
   const launchAge=b.clock-ratTiming.leap;
   const fright=launchAge>0?(1-Math.exp(-launchAge*22))*Math.exp(-launchAge*1.65):0;
   const aimed=ratSmooth((b.clock-ratTiming.flash)/.33);
-  const scan=b.clock<.85?.62*ratSmooth(b.clock/.85):b.clock<2.05?ratMix(.62,-.68,ratSmooth((b.clock-.85)/1.20)):-.68*(1-aimed);
+  const scan=b.clock<.62?.62*ratSmooth(b.clock/.62):b.clock<1.05?.62:b.clock<1.85?ratMix(.62,-.68,ratSmooth((b.clock-1.05)/.80)):-.68*(1-aimed);
   const scanPitch=b.stage==='dark'?-.10*Math.sin(Math.PI*cl(b.clock/2.15,0,1)):0;
   const lower=b.stage==='lower'?ratSmooth(b.age/ratTiming.lower):0;
   const follow=['recoil','teachAttack','teachStrike','dead','lower'].includes(b.stage);
@@ -275,7 +276,7 @@ function drawRatCamera(realDt){
   view.rotation.set(-.24*(1-draw),.18*(1-draw),-.62*(1-draw)+.09*jolted);
   b.rim.position.copy(b.model.position).addScaledVector(b.towards,-.56);
   b.rim.position.y+=.81;
-  b.rim.intensity=.48*reveal*(1-lower);
+  b.rim.intensity=.24*reveal*(1-lower);
   b.vignette.style.opacity=String(ratMix(.08,.04,reveal)*(1-lower)*(1-.8*b.flare.material.opacity));
   if(audioMix){
     audioMix.ambient.gain.setTargetAtTime(preferences.ambient*ratMix(.32,1,b.speed),hitAudio.currentTime,.06);
