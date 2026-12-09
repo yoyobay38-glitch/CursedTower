@@ -36,7 +36,7 @@ canvas{touch-action:none}
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
 <div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
 <div id="start"><h1>CURSEDTOWER</h1><p>ЛКМ — удар и комбо · ПКМ — удерживать блок</p><p>Стрелки и края экрана — осмотр · I — инвентарь<br>Нажмите, чтобы войти в башню</p></div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 080 · 09.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 081 · 09.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=073"></script>
 <script src="dungeon-render.js?v=080"></script>
@@ -573,7 +573,7 @@ function dungeonSound(kind,object){
  if(!hitAudio||hitAudio.state!=='running')return;
  const c=hitAudio;
  if(!dungeonSamples.has(kind)){
-  const duration={impact:.15,drip:.35,creak:.65,rat:.27,pickup:.14,fire:.4,chain:.42}[kind];
+  const duration={impact:.15,drip:.35,creak:.65,rat:.27,pickup:.14,fire:.4,chain:.42,rustle:.65}[kind];
   const buffer=c.createBuffer(1,Math.ceil(c.sampleRate*duration),c.sampleRate);
   const samples=buffer.getChannelData(0);
   let noise=0;
@@ -587,7 +587,7 @@ function dungeonSound(kind,object){
     kind==='pickup'?Math.sin(2*Math.PI*880*x)*env*.045:
     kind==='rat'?(chirp+noise)*env*.075:
     kind==='chain'?Math.sin(2*Math.PI*1380*x)*Math.exp(-x*13)*.045:
-    noise*env*(kind==='fire'?.04:.15);
+    noise*env*(kind==='fire'?.04:kind==='rustle'?.065:.15);
   }
   dungeonSamples.set(kind,buffer);
  }
@@ -646,6 +646,27 @@ function updateRatGlimpse(dt){
  fleeingRat.position.set(-5.25,.16+.025*Math.sin(t*35)**2,-5.75+5.2*(.68*u+.32*v));
  fleeingRat.rotation.y=0;
  if(t>=1.8)fleeingRat.visible=false;
+}
+// A fleeting projected silhouette on the far vestibule wall.
+const shadowCanvas=document.createElement('canvas');shadowCanvas.width=256;shadowCanvas.height=512;
+const sh=shadowCanvas.getContext('2d');
+sh.filter='blur(7px)';sh.fillStyle='#080605';sh.strokeStyle='#080605';sh.lineCap='round';
+sh.beginPath();sh.ellipse(129,83,35,44,-.12,0,Math.PI*2);sh.fill();
+sh.beginPath();sh.moveTo(96,120);sh.quadraticCurveTo(55,150,76,272);sh.lineTo(171,272);sh.quadraticCurveTo(195,150,153,120);sh.closePath();sh.fill();
+for(const p of [[92,151,50,285,29],[163,151,201,263,28],[103,254,65,465,43],[148,254,193,447,42]]){sh.lineWidth=p[4];sh.beginPath();sh.moveTo(p[0],p[1]);sh.lineTo(p[2],p[3]);sh.stroke();}
+const shadowTex=new T.CanvasTexture(shadowCanvas);
+const shadowMat=new T.MeshBasicMaterial({map:shadowTex,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+const vestibuleShadow=new T.Mesh(new T.PlaneGeometry(1.15,2.55),shadowMat);
+dungeon.add(vestibuleShadow);vestibuleShadow.position.set(2,1.36,rooms[1].z-rooms[1].depth/2+.19);vestibuleShadow.visible=false;
+let shadowTime=-1;
+function updateVestibuleShadow(dt){
+ if(shadowTime===-1&&exploring&&room===0&&travel?.j===1&&travel.t>.78){shadowTime=0;vestibuleShadow.visible=true;dungeonSound('rustle',vestibuleShadow);}
+ if(shadowTime<0||shadowTime>=1.5)return;
+ shadowTime=Math.min(1.5,shadowTime+dt);
+ const u=shadowTime/1.5;
+ vestibuleShadow.position.x=2.25-4.5*u;
+ shadowMat.opacity=.65*Math.min(1,u*7,(1-u)*7);
+ if(u>=1)vestibuleShadow.visible=false;
 }
 const dynamicRoots=new Set([chestGroup,...interactables.map(it=>it.obj)]);
 for(const r of rooms){
@@ -746,7 +767,7 @@ function endEncounter(){
 }
 
 const listenerForward=new T.Vector3();
-function updateDungeon(dt){if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listener,p=camera.position,f=listenerForward;camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}kickWall=Math.max(0,kickWall-dt);kickLeg.visible=exploring&&kickWall>0;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}syncRoomVisibility();if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
+function updateDungeon(dt){updateVestibuleShadow(dt);if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listener,p=camera.position,f=listenerForward;camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}kickWall=Math.max(0,kickWall-dt);kickLeg.visible=exploring&&kickWall>0;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}syncRoomVisibility();if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
  descending+=dt;
  const cabin=rooms[room];
  dungeon.position.y=Math.min(3,descending*.7);
