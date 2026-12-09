@@ -98,11 +98,18 @@ function tickRat(dt) {
       ratStage('recover');
     }
   } else if (phase === 'dead' && u >= .72) {
-    rooms[room].group.add(model);
-    model.position.copy(battle.home);
-    model.position.y = .14;
-    model.scale.copy(battle.homeScale);
-    model.rotation.y = Math.PI;
+    // Keep the fallen pose in an unscaled coordinate system inside the room.
+    const parent = rooms[room].group;
+    const corpse = new THREE.Group();
+    parent.add(corpse);
+    corpse.position.copy(battle.home);
+    corpse.position.y = .14;
+    const parentScale = parent.getWorldScale(new THREE.Vector3());
+    corpse.scale.set(1/parentScale.x,1/parentScale.y,1/parentScale.z);
+    corpse.add(model);
+    model.position.set(0,0,0);
+    model.scale.copy(battle.worldScale);
+    model.rotation.set(0,Math.PI,1.46);
     heading = battle.entryHeading;
     turnTarget = null; edgeVelocity = 0;
     cleared.add(room);
