@@ -30,11 +30,17 @@ let dynamicWait = 0;
 function applyGraphics() {
   renderScale = presets[preferences.quality].scale;
   const shadows = presets[preferences.quality].shadows;
-  for (const material of [wallMat, edgeMat, wood]) {
-    const bump = preferences.quality === 'low' ? null : material.map;
-    if (material.bumpMap !== bump) {
-      material.bumpMap = bump;
-      material.needsUpdate = true;
+  for (const material of environmentSurfaces) {
+    const {normal,rough,strength}=material.userData.surface;
+    const quality=preferences.quality;
+    const detailed=quality!=='low';
+    const normalMap=detailed&&(material===wallMat||quality==='high'||quality==='ultra')?normal:null;
+    const roughnessMap=detailed?rough:null;
+    if(material.normalMap!==normalMap||material.roughnessMap!==roughnessMap){
+      material.normalMap=normalMap;
+      material.roughnessMap=roughnessMap;
+      material.normalScale.setScalar(strength);
+      material.needsUpdate=true;
     }
   }
   renderer.setPixelRatio(Math.min(devicePixelRatio, renderScale));
