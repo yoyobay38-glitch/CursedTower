@@ -13,10 +13,11 @@ function beginRat() {
   const config = enemyTypes.rat;
   const home = model.position.clone();
   const homeScale = model.scale.clone();
+  const worldScale = model.getWorldScale(new THREE.Vector3());
   scene.add(model);
-  model.scale.copy(homeScale);
+  model.scale.copy(worldScale);
   model.rotation.y = 0;
-  ratBattle = {model, home, homeScale, tail: r.ratTail, config, hp: config.hp,
+  ratBattle = {model, home, homeScale, worldScale, tail: r.ratTail, config, hp: config.hp,
     age: 0, stage: 'idle', flash: 0, entryHeading: heading};
 
   exploring = false;
@@ -74,7 +75,7 @@ function tickRat(dt) {
   }
   model.position.set(x, y, z);
   model.rotation.z = roll + battle.flash * .17;
-  model.scale.y = battle.homeScale.y * (1 + (phase === 'dead' ? 0 : .055 * Math.sin(u * 8)));
+  model.scale.y = battle.worldScale.y * (1 + (phase === 'dead' ? 0 : .055 * Math.sin(u * 8)));
   battle.tail.rotation.z = phase === 'dead' ? 0 : Math.sin(u * 13) * .32;
 
   if (phase === 'idle' && u >= .75 || phase === 'recover' && u >= config.recovery ||
@@ -110,6 +111,7 @@ function tickRat(dt) {
     st.trk = null;
     st.buffer = 0;
     guarding = guardHeld = false;
+    lookPitch = -.42; pitchTarget = 0;
     enterDungeon();
     say('Крыса повержена. Опыт +' + config.xp, 2);
   }
