@@ -380,8 +380,7 @@ function frame(now){
   updatePlayerHud(elapsed);
   updateDungeon(elapsed);
  }else{
-  const steps=Math.max(1,Math.ceil(elapsed/.0375));
-  for(let i=0;i<steps&&!exploring;i++)tickCombat(elapsed/steps);
+  tickCombat(Math.min(.05,elapsed));
  }
  drawDungeonFrame(now);
 }
