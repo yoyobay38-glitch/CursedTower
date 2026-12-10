@@ -10,6 +10,7 @@ import math
 from pathlib import Path
 import re
 import struct
+from tempfile import TemporaryDirectory
 import webbrowser
 import zipfile
 
@@ -460,6 +461,7 @@ def main():
     parser.add_argument('model', type=Path, nargs='?', default=Path('SkeletonGuardian.glb'))
     parser.add_argument('animations', type=Path, nargs='?', default=Path('SkeletonGuardian-Combat-Animations.zip'))
     parser.add_argument('--native', type=Path, help='Unity ZIP with Native and SkeletonGuardian.prefab')
+    parser.add_argument('--expect-clips', type=int, help='require this many animation clips before serving')
     parser.add_argument('--serve', action='store_true', help='open the stand on a free port on localhost')
     args = parser.parse_args()
     project = Path(__file__).resolve().parents[1]
@@ -467,21 +469,29 @@ def main():
     output.mkdir(exist_ok=True)
     original = Glb.read(args.model)
     native = read_native_parts(args.native, original) if args.native else None
-    clips = convert_clips(args.animations, original, output)
-    make_variant(original, output)
-    if native is not None:
-        make_variant(original, output, native)
-    manifest = {'clips': clips, 'nativeParts': native is not None}
-    (output / 'clips.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    if args.model.resolve() != (output / 'original.glb').resolve():
-        (output / 'original.glb').write_bytes(args.model.read_bytes())
+    with TemporaryDirectory(dir=output) as temp:
+        staging = Path(temp)
+        clips = convert_clips(args.animations, original, staging)
+        if args.expect_clips is not None and len(clips) != args.expect_clips:
+            parser.error(f'В архиве {len(clips)} клипов. Стенду нужны все {args.expect_clips}.')
+        make_variant(original, staging)
+        if native is not None:
+            make_variant(original, staging, native)
+        if args.model.resolve() != (output / 'original.glb').resolve():
+            (staging / 'original.glb').write_bytes(args.model.read_bytes())
+        for resource in staging.iterdir():
+            resource.replace(output / resource.name)
+        manifest = {'clips': clips, 'nativeParts': native is not None}
+        (staging / 'clips.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+        (staging / 'clips.json').replace(output / 'clips.json')
     print(f'{len(clips)} clips prepared in {output}')
     if args.serve:
         handler = partial(SimpleHTTPRequestHandler, directory=str(project))
         with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
             url = f'http://127.0.0.1:{server.server_port}/guardian-lab.html'
             print(url, flush=True)
-            webbrowser.open(url)
+            if not webbrowser.open(url):
+                print('Откройте указанный адрес в браузере.', flush=True)
             try:
                 server.serve_forever()
             except KeyboardInterrupt:

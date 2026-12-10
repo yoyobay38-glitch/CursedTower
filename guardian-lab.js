@@ -306,6 +306,9 @@ function draw(now) {
 
 async function jsonAt(path) {
   const response=await fetch(path);
+  if (response.status===404 && path==='.guardian-local/clips.json') {
+    throw new Error('Запустите START-GUARDIAN-LAB.bat из распакованной папки, чтобы подготовить модель и анимации.');
+  }
   if (!response.ok) throw new Error('Файл не найден: '+path);
   return response.json();
 }
