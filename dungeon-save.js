@@ -59,7 +59,7 @@ function restoreDungeonSave(respawn=false){
     room=Number.isInteger(data.room)&&rooms[data.room]?data.room:0;
     heading=Number.isFinite(data.heading)?data.heading:0;
     travel=null;exploring=false;ratBattle=null;guardAwakening=null;descending=0;
-    st.started=false;st.trk=null;st.buffer=0;st.freeze=0;st.lunge=0;
+    st.started=false;st.trk=null;st.buffer=0;st.freeze=0;st.lunge=0;st.kick.x=st.kick.y=st.kick.vx=st.kick.vy=0;\n    guarding=guardHeld=false;finisher=null;gesture=null;enemy.dead=0;enemy.hp=100;\n    if(typeof restoreParts==='function')restoreParts();
     st.hp=respawn?100:Math.max(1,Math.min(100,Number(data.hp)||100));
     st.stam=respawn?100:Math.max(0,Math.min(110,Number(data.stam)||100));
     potions=Math.max(0,Number(data.potions)||0);
