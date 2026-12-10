@@ -1,6 +1,6 @@
 'use strict';
 
-const craftedInventory={};
+const craftedInventory={};let nextBattleDamageMultiplier=1,activeBattleDamageMultiplier=1;
 const items = [
  {id:'cheese',title:'Сыр',description:'Кусок сыра, найденный в караульной.',category:'mat',model:'cheese',amount:()=>cheeseCount,stack:true},
  {id:'poison',title:'Яд',description:'Флакон неизвестного яда.',category:'mat',model:'poison',amount:()=>poisonCount,stack:true},
@@ -29,17 +29,17 @@ let inventorySelected=null, inventoryParts=null, inventoryMessage='', inventoryT
 const inventoryRecipes=[
  {parts:['cheese','poison'],result:'poisoned-cheese',apply:()=>{cheeseCount--;poisonCount--;poisonedCheeseCount++;}},
  {parts:['half-left','half-right'],result:'lift-emblem',apply:()=>{emblemFound=true;}},
- {parts:['potion','poison'],result:'toxic-potion',apply:()=>{potions--;poisonCount--;craftedInventory['toxic-potion']=(craftedInventory['toxic-potion']||0)+1;}},
+ {parts:['potion','poison'],result:'battle-tonic',apply:()=>{potions--;poisonCount--;addCraftedItem('battle-tonic');}},
  {parts:['corridor-key','potion'],result:'spilled-potion',apply:()=>{potions--;corridorKey=false;craftedInventory['spilled-potion']=(craftedInventory['spilled-potion']||0)+1;}}
 ];
 const craftedDefs={
- 'toxic-potion':{title:'Отравленное зелье',description:'Смертельная смесь яда и лечебного зелья.',model:'poison',category:'use'},
+ 'battle-tonic':{title:'Боевой настой',description:'Смесь зелья и яда. При использовании увеличивает урон в следующей битве на 50%.',model:'potion',category:'use'},
  'spilled-potion':{title:'Пустой флакон',description:'Зелье пролилось при попытке смешать его с ключом. Эффекта нет.',model:'potion',category:'mat'},
  'mystery-mix':{title:'Странная смесь',description:'Неизвестный результат смешивания двух предметов.',model:'poison',category:'use'}
 };
 function addCraftedItem(id){const def=craftedDefs[id]||craftedDefs['mystery-mix'];if(!items.some(x=>x.id===id))items.push({id,title:def.title,description:def.description,model:def.model,category:def.category,amount:()=>craftedInventory[id]||0,stack:true});craftedInventory[id]=(craftedInventory[id]||0)+1;}
 function useInventoryItem(item){
- if(item.id==='poison'||item.id==='poisoned-cheese'||item.id==='toxic-potion'){
+ if(item.id==='poison'||item.id==='poisoned-cheese'){
   if(item.id==='poison')poisonCount--;else if(item.id==='poisoned-cheese')poisonedCheeseCount--;else craftedInventory[item.id]--;
   updatePotion();say('ТЫ ОТРАВЛЕН',2);damagePlayer(999);return;
  }
@@ -48,7 +48,7 @@ function useInventoryItem(item){
  else if(item.id==='ring'){ringEquipped=!ringEquipped;st.stam=Math.min(st.stam,ringEquipped?110:100);}
  else if(item.id==='lift-emblem'||item.id.startsWith('half-')||item.id==='corridor-key'){inventoryMessage='Этот предмет используется в определённом месте';updatePotion();return;}
  else if(item.id==='wood'){inventoryMessage='Древесина пока не имеет способа применения';updatePotion();return;}
- else if(item.id==='spilled-potion'){craftedInventory[item.id]--;inventoryMessage='Пустой флакон. Никакого эффекта.';}
+ else if(item.id==='battle-tonic'){craftedInventory[item.id]--;nextBattleDamageMultiplier=1.5;inventoryMessage='Следующая битва: урон увеличен на 50%';}else if(item.id==='spilled-potion'){craftedInventory[item.id]--;inventoryMessage='Пустой флакон. Никакого эффекта.';}
  else {inventoryMessage='Использовать этот предмет сейчас нельзя';updatePotion();return;}
  updatePlayerHud(0);updatePotion();
 }
