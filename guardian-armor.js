@@ -36,7 +36,10 @@ async function mountCodexArmor({previewRoot,joints,armorParts}){
   return {source,target,obj};
  });
  // Keep the old procedural armor as a fallback until the replacement is ready.
- for(const old of armorParts)old.obj.visible=false;
+ for(const old of armorParts){
+  old.obj.visible=false;
+  if(previewRoot)corresponding(previewRoot,old.obj).visible=false;
+ }
  armorParts.length=0;
  for(const {source,target,obj} of prepared){
   target.add(obj);
