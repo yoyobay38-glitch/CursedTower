@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мёртвый стражник — The Cursed Tower</title>
+<link rel="stylesheet" href="skeleton-viewer.css?v=173">
+</head>
+<body>
+<header><h1>Мёртвый стражник</h1><a href="cursedtower.html">Открыть игру</a></header>
+<main>
+  <section class="workspace" aria-label="Осмотр модели">
+    <div id="viewport" tabindex="0" aria-label="Поворот модели перетаскиванием, масштаб колёсиком">
+      <div class="angles">
+        <button type="button" data-view="front">Спереди</button>
+        <button type="button" data-view="side">Сбоку</button>
+        <button type="button" data-view="back">Сзади</button>
+        <button type="button" data-view="grip">Хват меча</button>
+      </div>
+      <div id="status" role="status">Загрузка модели…</div>
+    </div>
+    <figure id="referencePanel" hidden><img id="reference" alt="Загруженный референс"><figcaption>Референс</figcaption></figure>
+  </section>
+  <aside>
+    <fieldset><legend>Освещение</legend>
+      <label for="lighting">Схема</label>
+      <select id="lighting"><option value="torch">Подземелье</option><option value="neutral">Нейтральная</option><option value="rim">Контровая</option></select>
+    </fieldset>
+    <fieldset><legend>Анимация</legend>
+      <label for="clip">Последовательность</label>
+      <select id="clip"><option value="idle">Боевая стойка</option><option value="seated">Сидячая поза</option><option value="wake">Пробуждение и подъём</option><option value="strike">Атака</option><option value="fall">Падение</option></select>
+      <div class="time-controls">
+        <button id="back" type="button" aria-label="Кадр назад">−1 кадр</button>
+        <button id="play" type="button">Пуск</button>
+        <button id="next" type="button" aria-label="Кадр вперёд">+1 кадр</button>
+      </div>
+      <label for="clock">Время <output id="time">0,00 с</output></label>
+      <input id="clock" type="range" min="0" max="1" step="0.001" value="0">
+      <label for="speed">Скорость</label>
+      <select id="speed"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option><option value=".125">0,125×</option></select>
+    </fieldset>
+    <details open><summary>Доспехи</summary><div id="plates"></div></details>
+    <label class="reference-upload">Референс <input id="referenceFile" type="file" accept="image/*"></label>
+  </aside>
+</main>
+<script src="vendor/three-r128.min.js"></script>
+<script src="vendor/GLTFLoader-r128.js"></script>
+<script src="skeleton-model.js?v=173"></script>
+<script src="skeleton-viewer.js?v=173"></script>
+</body>
+</html>
