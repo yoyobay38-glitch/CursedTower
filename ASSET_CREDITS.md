@@ -5,7 +5,7 @@
 | `assets/visual/crypt.webp` | Оригинальный фон катакомб, созданный в OpenAI ImageGen для The Cursed Tower. |
 | `assets/visual/knight.webp` | Оригинальный атлас деталей рыцаря-скелета, созданный в OpenAI ImageGen для The Cursed Tower. |
 | `assets/visual/{steel,guard,wrap,glove}.webp` | Оригинальные текстуры стали, бронзы и кожи, созданные в OpenAI ImageGen для The Cursed Tower. |
-| `assets/models/guardian/` | Модель, исходная геометрия черепа и кистей и 23 анимации SkeletonGuardian от G4G Assets, лицензия Game Asset License 1.0. Адаптированы для использования в составе The Cursed Tower. Меч, щит и дополнительные наручи перенесены из ресурсов проекта. |
+| `assets/models/guardian-anatomy.js` | Геометрия черепа и кистей из SkeletonGuardian от G4G Assets, лицензия Game Asset License 1.0. Адаптирована к суставам и материалу костей The Cursed Tower. |
 
 Новые изображения созданы специально для проекта без импорта материалов из других игр. Их использование, включая коммерческое, регулируется условиями OpenAI об output. [Условия использования OpenAI](https://openai.com/policies/terms-of-use/)
 

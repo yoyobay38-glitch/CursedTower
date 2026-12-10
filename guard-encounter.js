@@ -532,7 +532,6 @@ function resolveGuardStrike(){
       say('ПАРИРОВАНИЕ',1.25);
       guardLesson=null;
     }else{
-      guardianPresentation?.noteBlock();
       playBlock();burst(impact,22,new THREE.Vector3(0,1,0));
       say(lesson?.attempts===1?'БЛОК · Для парирования нажми перед контактом':'БЛОК',1.45);
     }
