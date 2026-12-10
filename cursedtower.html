@@ -1009,10 +1009,10 @@ if(guardianView!=='original'){
  }
  installAnatomy(node=>node,esw);
  installAnatomy(node=>corresponding(rig.model,node),rig.held);
+ mountCodexArmor({previewRoot:rig.model,joints:{torso,hips,head,right,left,knightLegs},armorParts})
+  .then(count=>console.info('Codex armor mounted:',count,'separate plates'))
+  .catch(error=>{console.error(error);$('err').textContent='Ошибка доспехов: '+error.message;});
 }
-mountCodexArmor({previewRoot:rig.model,joints:{torso,hips,head,right,left,knightLegs},armorParts})
- .then(count=>console.info('Codex armor mounted:',count,'separate plates'))
- .catch(error=>{console.error(error);$('err').textContent='Ошибка доспехов: '+error.message;});
 
 function initAudioMix(){
  audioMix={master:hitAudio.createGain(),combat:hitAudio.createGain(),
