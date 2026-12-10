@@ -1038,21 +1038,26 @@ for(let i=0;i<7;i++){
 
 const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.16,.19);
 const doorBoards=[];
-const boardMats=[doorWood,doorWoodDark,doorWoodLight,doorWood,doorWoodDark,doorWoodLight,doorWood,doorWoodDark];
-for(let i=0;i<8;i++){
- const x=-1.26+i*.36;
- const board=block(barricadeDoor,x,0,0,.345,2.24,.13,boardMats[i]);
- board.rotation.z=(i%3-1)*.008;
+const boardMats=[doorWoodDark,doorWood,doorWoodLight,doorWoodDark,doorWood,doorWoodLight,doorWood,doorWoodDark,doorWoodLight];
+// Narrow, individually uneven vertical planks leave the pointed stone arch visible around the door.
+for(let i=0;i<9;i++){
+ const x=-1.16+i*.29;
+ const height=1.78+([.10,.02,.16,.04,.13,0,.09,.03,.12][i]);
+ const y=-.015+([-.025,.015,-.01,.025,-.02,.01,-.015,.02,-.02][i]);
+ const board=block(barricadeDoor,x,y,0,.275,height,.115,boardMats[i]);
+ board.rotation.z=(i%3-1)*.009;
  doorBoards.push(board);
- for(const y of [-.93,.93])part(new T.SphereGeometry(.027,7,6),doorIron,x,y,.079,barricadeDoor);
+ for(const py of [-height*.39,height*.39])part(new T.SphereGeometry(.025,7,6),doorIron,x,y+py,.072,barricadeDoor);
 }
-// Rough, overlapping cross-braces like the hand-built barricade in the reference.
-const braceA=block(barricadeDoor,-.02,-.02,.13,2.98,.20,.16,doorWoodDark);
-braceA.rotation.z=.72;
-const braceB=block(barricadeDoor,.02,-.02,.15,2.88,.18,.17,doorWoodLight);
-braceB.rotation.z=-.66;
-const braceC=block(barricadeDoor,-.04,.66,.14,2.55,.14,.13,doorWoodDark);
-braceC.rotation.z=.20;
+// A few battered crosspieces and two fallen-looking diagonal braces, not a neat giant X.
+const braceA=block(barricadeDoor,-.08,-.02,.12,2.48,.145,.12,doorWoodDark);
+braceA.rotation.z=.69;
+const braceB=block(barricadeDoor,.12,-.12,.145,2.20,.13,.12,doorWoodLight);
+braceB.rotation.z=-.73;
+const braceC=block(barricadeDoor,-.22,.48,.13,1.72,.12,.11,doorWoodDark);
+braceC.rotation.z=.10;
+const braceD=block(barricadeDoor,.50,-.58,.13,1.18,.11,.10,doorWood);
+braceD.rotation.z=-.08;
 for(const x of [-1.10,-.38,.38,1.10]){
  for(const y of [-.68,.68])part(new T.SphereGeometry(.035,7,6),doorIron,x,y,.245,barricadeDoor);
 }
