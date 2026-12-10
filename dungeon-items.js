@@ -1,8 +1,6 @@
 'use strict';
 
 const items = [
- {id:'half-left',title:'Левая половина эмблемы',description:'Часть эмблемы лифта',category:'quest',model:'emblem',amount:()=>Number(cellEmblemFound&&!emblemFound&&!emblemInserted)},
- {id:'half-right',title:'Правая половина эмблемы',description:'Часть эмблемы лифта',category:'quest',model:'emblem',amount:()=>Number(guardEmblemFound&&!emblemFound&&!emblemInserted)},
   {id: 'potion', title: 'Зелье лечения', description: '+45 здоровья', category: 'use',
     icon: '🧪', model: 'potion', amount: () => potions, stack: true, use: () => drink()},
   {id: 'corridor-key', title: 'Ключ коридора', description: 'Ключ от решётки приёмной',
@@ -20,40 +18,30 @@ const items = [
     category: 'mat', model: 'wood', amount: () => resources, stack: true}
 ];
 
-
-let inventorySelected=null, inventoryParts=null, inventoryMessage='', inventoryTest=false;
-const inventoryRecipes=[{parts:['half-left','half-right'],result:'lift-emblem',apply:()=>{emblemFound=true;}}];
-function inventoryGrant(id){
- switch(id){case 'potion':potions++;break;case 'wood':resources++;break;case 'corridor-key':corridorKey=true;break;case 'ring':ringFound=true;break;case 'half-left':cellEmblemFound=true;break;case 'half-right':guardEmblemFound=true;break;case 'lift-emblem':cellEmblemFound=guardEmblemFound=emblemFound=true;break;}
- inventoryMessage='Предмет добавлен';updatePotion();
-}
-function inventoryIcon(item){
- const paths={potion:'<path d="M38 18H62V38L77 65Q85 90 50 90Q15 90 23 65L38 38Z" fill="#a32d36" stroke="#e5bda4" stroke-width="3"/><rect x="35" y="9" width="30" height="15" rx="3" fill="#aa8251"/>',key:'<circle cx="30" cy="30" r="17" fill="none" stroke="#d8b36c" stroke-width="10"/><path d="M43 43L80 80M65 65L77 53M75 75L87 63" stroke="#d8b36c" stroke-width="9"/>',ring:'<ellipse cx="50" cy="54" rx="29" ry="32" fill="none" stroke="#cba45e" stroke-width="12"/><path d="M35 24L50 12L65 24L50 39Z" fill="#638575" stroke="#e2c37b" stroke-width="3"/>',wood:'<rect x="20" y="30" width="65" height="40" rx="9" fill="#88623c" stroke="#b99360" stroke-width="3"/><ellipse cx="22" cy="50" rx="13" ry="20" fill="#c2a176" stroke="#694829" stroke-width="4"/><path d="M39 39H76M39 51H76M39 62H76" stroke="#533a24" stroke-width="3"/>',emblem:'<circle cx="50" cy="50" r="40" fill="#99713a" stroke="#e0b66d" stroke-width="3"/><circle cx="50" cy="50" r="28" fill="none" stroke="#51391e" stroke-width="6"/><path d="M50 24L72 50L50 76L28 50Z" fill="#624523" stroke="#d7b16b" stroke-width="2"/>'};
- let p=paths[item.model]||paths.wood;
- if(item.id==='half-left'||item.id==='half-right')p='<svg viewBox="0 0 100 100" x="'+(item.id==='half-left'?20:-20)+'" width="100" height="100"><defs><clipPath id="half-'+item.id+'"><rect x="'+(item.id==='half-left'?0:50)+'" width="50" height="100"/></clipPath></defs><g clip-path="url(#half-'+item.id+')">'+p+'</g></svg>';
- return '<svg viewBox="0 0 100 100" aria-hidden="true">'+p+'</svg>';
-}
-function updatePotion(){
- const owned=items.filter(i=>i.amount()>0);
- $('bagCount').textContent=owned.length;
- const panel=$('bagPanel'),grid=$('bagSlots');
- if(!document.getElementById('inventoryDetails'))return;
- if(!owned.some(i=>i.id===inventorySelected)){inventorySelected=owned[0]?.id||null;inventoryParts=null;}
- const current=owned.find(i=>i.id===inventorySelected);
- const visible=owned.filter(i=>bagCategory==='all'||i.category===bagCategory);
- grid.replaceChildren();
- for(let n=0;n<Math.max(20,visible.length);n++){
- const item=visible[n],b=document.createElement('button');b.className='inventory-slot';
- if(item){b.title=item.title;b.setAttribute('aria-label',item.title);b.innerHTML=inventoryIcon(item)+(item.stack?'<span>×'+item.amount()+'</span>':'')+(item.equipped?.()?'<small>✓</small>':'');b.classList.toggle('selected',item.id===inventorySelected||!!inventoryParts?.includes(item.id));b.onclick=()=>{inventoryMessage='';if(inventoryParts){if(item.id!==inventorySelected){inventoryParts=inventoryParts.includes(item.id)?inventoryParts.filter(x=>x!==item.id):[...inventoryParts,item.id];}}else inventorySelected=item.id;updatePotion();};}else b.disabled=true;
- grid.appendChild(b);
- }
- $('inventoryCapacity').textContent=owned.length+' / 20';
- const d=$('inventoryDetails');d.replaceChildren();
- const button=(label,fn,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=fn;d.appendChild(b);};
- const line=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;d.appendChild(el);};
- if(inventoryTest){line('h2','Выдача предметов');for(const i of items)button('+ '+i.title,()=>inventoryGrant(i.id));button('Назад',()=>{inventoryTest=false;updatePotion();});}
- else if(current&&inventoryParts){line('h2','Объединение');const tray=document.createElement('div');tray.className='inventory-combine';for(const id of [current.id,...inventoryParts]){const i=items.find(x=>x.id===id),b=document.createElement('button');b.innerHTML=inventoryIcon(i);b.title=i.title;b.disabled=id===current.id;b.onclick=()=>{inventoryParts=inventoryParts.filter(x=>x!==id);updatePotion();};tray.appendChild(b);}d.appendChild(tray);line('p','Выберите дополнительные предметы в рюкзаке.');button('Соединить',()=>{const ids=[current.id,...inventoryParts].sort().join('|');const recipe=inventoryRecipes.find(r=>r.parts.slice().sort().join('|')===ids&&r.parts.every(id=>items.find(i=>i.id===id).amount()>0));if(recipe){recipe.apply();inventorySelected=recipe.result;inventoryParts=null;inventoryMessage='Эмблема восстановлена';dungeonSound('pickup');}else inventoryMessage='Эти предметы нельзя объединить';updatePotion();},!inventoryParts.length);button('Отменить',()=>{inventoryParts=null;inventoryMessage='';updatePotion();});}
- else if(current){const art=document.createElement('div');art.className='inventory-art';art.innerHTML=inventoryIcon(current);d.appendChild(art);line('h2',current.title);line('p',current.description);line('p','Количество: '+current.amount());button(current.equipped?.()?'Снять':'Использовать',()=>{current.use();updatePotion();},!current.use);button('Объединить',()=>{inventoryParts=[];inventoryMessage='';updatePotion();});button('Выбросить',()=>{if(current.id==='potion')potions--;else if(current.id==='wood')resources--;else if(current.id==='ring'){ringFound=ringEquipped=false;st.stam=Math.min(st.stam,100);}updatePotion();},current.category==='quest');}
- else line('p','Рюкзак пуст');
- if(inventoryMessage)line('p',inventoryMessage);
+function updatePotion() {
+  $('bagCount').textContent = potions;
+  const slots = [];
+  for (const item of items) {
+    const count = item.amount();
+    if (!count || bagCategory !== 'all' && item.category !== bagCategory) continue;
+    const slot = document.createElement('button');
+    slot.id = 'item-' + item.id;
+    slot.className = 'inventory-slot';
+    slot.textContent = [item.icon, item.title, item.stack ? '×' + count : '', item.equipped?.() ? '✓' : '']
+      .filter(Boolean).join(' ');
+    slot.title = item.description + ' · ПКМ — осмотр';
+    slot.onclick = item.use || (() => inspectItem(item));
+    slot.oncontextmenu = event => {
+      event.preventDefault();
+      inspectItem(item);
+    };
+    slots.push(slot);
+  }
+  if (!slots.length) {
+    const empty = document.createElement('p');
+    empty.className = 'inventory-empty';
+    empty.textContent = 'Здесь пока пусто';
+    slots.push(empty);
+  }
+  $('bagSlots').replaceChildren(...slots);
 }
