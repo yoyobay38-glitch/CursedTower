@@ -11,6 +11,7 @@ const ratSmooth = u => {u=cl(u,0,1);return u*u*(3-2*u);};
 const ratMix = (a,b,u) => a+(b-a)*u;
 
 function beginRat() {
+  if(window.TowerVerticalMusic)TowerVerticalMusic.enterCombat();
   loadSwing();
   loadBlock();
   const cell=rooms[room],model=cell.ratModel;
@@ -325,6 +326,7 @@ function tryHitRat(){
 }
 
 function endRat(){
+  if(window.TowerVerticalMusic)TowerVerticalMusic.exitCombat();
   const b=ratBattle;
   const parent=b.cell.group;
   const mount=new THREE.Group();
