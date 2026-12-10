@@ -760,7 +760,14 @@ for(let i=0;i<4;i++){
   block(w,mid,.12,.17,span,.24,.14,edgeMat);
  }
 
-if(r.id===1&&(i===0||i===1)){if(i===0)masonry(-4,.9/(r.width/8));else masonry(0,4);continue;}
+if(r.id===1&&(i===0||i===1)){
+ // Close the accidental wrap-around void beside the relief. The curved
+ // masonry already forms the corner; complete both adjoining wall runs
+ // so the vestibule cannot open into a dead, unintended side passage.
+ if(i===0)masonry(-4,4);
+ else masonry(-4,4);
+ continue;
+}
 if(neighbor||entrance){
  masonry(-4,-wide/2);masonry(wide/2,4);
  const opening=entrance?Math.min(r.height-.12,2.85):(cell||cellIds.has(neighbor?.id))?CELL_OPENING_HEIGHT:2.25;
