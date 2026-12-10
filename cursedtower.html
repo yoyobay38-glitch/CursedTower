@@ -74,7 +74,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  <button class="start-choice" id="continueSave" style="display:none;width:min(680px,92vw);margin:8px auto">Продолжить<small>Загрузить последнее сохранение у камина</small></button>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 191 · 11.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 192 · 11.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="vendor/GLTFLoader-r128.js?v=174"></script>
 <script src="guardian-armor.js?v=191"></script>
@@ -638,33 +638,57 @@ function moveEmblem(id){if(emblemBusy||id<0||emblemSolved)return;const disk=room
 function block(parent,x,y,z,w,h,d,mat){const o=part(sharedBox,mat,x,y,z,parent);o.scale.set(w,h,d);o.receiveShadow=true;o.castShadow=w<2&&h<2.8&&d>.08;return o}
 
 const goldenPickupAuras=[];
+const mothRay=new T.Raycaster();
+function mothVisible(o){for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;}
 function addGoldenPickupAura(target){
  if(!target||target.userData.goldenPickupAura)return;
- const aura=new T.Group();aura.name='golden-pickup-aura';aura.position.y=.30;target.add(aura);
- const gold=new T.MeshBasicMaterial({color:0xffd56b,transparent:true,opacity:.72,depthWrite:false});
- const soft=new T.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:.9,depthWrite:false});
- const halo=part(new T.TorusGeometry(.24,.012,6,32),gold,0,0,0,aura);halo.rotation.x=Math.PI/2;
- const halo2=part(new T.TorusGeometry(.34,.006,5,32),gold,0,.035,0,aura);halo2.rotation.x=Math.PI/2;
- const glow=new T.PointLight(0xffc653,.42,2.1,2);glow.position.set(0,.10,0);aura.add(glow);
+ const aura=new T.Group();aura.name='golden-pickup-aura';target.add(aura);
+ const gold=new T.MeshBasicMaterial({color:0xffd36b,side:T.DoubleSide,transparent:true,opacity:.85,depthWrite:false});
+ const core=new T.MeshBasicMaterial({color:0xfff1b5});
+ const wingGeo=new T.PlaneGeometry(.035,.024);
  const motes=[];
- for(let i=0;i<5;i++){
-  const mote=part(new T.OctahedronGeometry(.025+(i%2)*.012,0),i%2?soft:gold,0,0,0,aura);
-  motes.push({mesh:mote,phase:i*Math.PI*2/5,radius:.28+(i%2)*.09,speed:1.0+(i%3)*.22,height:.10+(i%3)*.10});
+ for(let i=0;i<6;i++){
+  const mesh=new T.Group();aura.add(mesh);mesh.visible=false;
+  const body=new T.Mesh(new T.SphereGeometry(.009,6,4),core);mesh.add(body);
+  const wings=[-1,1].map(side=>{const pivot=new T.Group();mesh.add(pivot);const wing=new T.Mesh(wingGeo,gold);wing.position.x=side*.018;pivot.add(wing);return pivot;});
+  motes.push({mesh,wings,phase:i*2.399,speed:.7+i*.09,pos:null});
  }
- target.userData.goldenPickupAura={aura,halo,halo2,glow,motes};
- goldenPickupAuras.push(target.userData.goldenPickupAura);
+ const data={target,aura,motes,last:0};target.userData.goldenPickupAura=true;goldenPickupAuras.push(data);
 }
 function updateGoldenPickupAuras(time){
+ if(!exploring||!dungeon.visible)return;
+ dungeon.updateMatrixWorld(true);
+ const obstacles=[];
+ dungeon.traverse(o=>{if(!o.isMesh||!mothVisible(o)||!o.material||[].concat(o.material).every(m=>!m.visible||m.transparent&&m.opacity<.65))return;
+ for(let p=o;p;p=p.parent)if(p.name==='golden-pickup-aura')return;
+ if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+ if(o.geometry.boundingBox)obstacles.push({mesh:o,box:o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(.035)});
+ });
  for(const data of goldenPickupAuras){
-  const t=time;
-  data.aura.rotation.y=t*.45;
-  data.halo.material.opacity=.52+.18*Math.sin(t*2.7);
-  data.halo2.rotation.z=-t*.32;
-  data.glow.intensity=.32+.16*(.5+.5*Math.sin(t*4.1));
-  for(const mote of data.motes){
-   const angle=mote.phase+t*mote.speed;
-   mote.mesh.position.set(Math.cos(angle)*mote.radius,mote.height+Math.sin(t*2.2+mote.phase)*.055,Math.sin(angle)*mote.radius);
-   mote.mesh.rotation.set(t*1.4+mote.phase,t*1.1,t*.8);
+  const {target,aura,motes}=data;
+  if(!mothVisible(target)){aura.visible=false;for(const m of motes)m.pos=null;continue;}
+  const center=target.getWorldPosition(new T.Vector3());
+  if(center.distanceTo(camera.position)>9){aura.visible=false;continue;}
+  aura.visible=true;
+  const bounds=new T.Box3();
+  target.traverse(o=>{if(!o.isMesh||!mothVisible(o)||!o.material||[].concat(o.material).every(m=>!m.visible))return;for(let p=o;p&&p!==target;p=p.parent)if(p===aura)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();if(o.geometry.boundingBox)bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));});
+  if(!bounds.isEmpty())bounds.getCenter(center);
+  const size=bounds.isEmpty()?new T.Vector3(.15,.15,.15):bounds.getSize(new T.Vector3());
+  const nearby=obstacles.filter(o=>o.box.distanceToPoint(center)<2);
+  const free=p=>!nearby.some(o=>o.box.containsPoint(p));
+  const clear=(a,b)=>{if(!free(b))return false;const d=b.clone().sub(a),len=d.length();if(len<.0001)return true;mothRay.set(a,d.normalize());mothRay.far=len+.035;return !nearby.some(o=>mothRay.ray.intersectsBox(o.box)&&mothRay.intersectObject(o.mesh,false).length>0);};
+  const dt=Math.min(.05,Math.max(0,time-data.last));data.last=time;
+  for(const m of motes){
+   const angle=time*m.speed+m.phase;
+   const desired=center.clone().add(new T.Vector3(Math.cos(angle)*(size.x*.5+.19+.05*Math.sin(time*1.7+m.phase)),size.y*.5+.13+.12*Math.sin(time*1.9+m.phase),Math.sin(angle)*(size.z*.5+.19)));
+   if(!m.pos||!free(m.pos)){m.pos=null;for(let k=0;k<16;k++){const a=angle+k*2.399;const p=center.clone().add(new T.Vector3(Math.cos(a)*(size.x*.5+.22),size.y*.5+.10+(k%4)*.09,Math.sin(a)*(size.z*.5+.22)));if(free(p)){m.pos=p;break;}}}
+   if(!m.pos){m.mesh.visible=false;continue;}
+   const step=desired.clone().sub(m.pos);if(step.length()>.45*dt)step.setLength(.45*dt);
+   const next=m.pos.clone().add(step);
+   if(clear(m.pos,next))m.pos.copy(next);
+   else for(const offset of [new T.Vector3(-step.z,0,step.x),new T.Vector3(step.z,0,-step.x),new T.Vector3(0,.35*dt,0)]){const p=m.pos.clone().add(offset);if(clear(m.pos,p)){m.pos.copy(p);break;}}
+   m.mesh.visible=true;m.mesh.position.copy(aura.worldToLocal(m.pos.clone()));m.mesh.rotation.y=-angle;
+   const flap=Math.sin(time*37+m.phase)*.95;m.wings[0].rotation.y=flap;m.wings[1].rotation.y=-flap;
   }
  }
 }
@@ -1001,6 +1025,7 @@ installGuardPreview();
 const guardianView=new URLSearchParams(location.search).get('guardian-view');
 if(guardianView!=='original'){
  const rig=rooms[15].guardRig;
+ addGoldenPickupAura(rig.emblem);
  const skullMaterial=boneMat.clone();skullMaterial.vertexColors=true;enemy.mats.push(skullMaterial);
  function installAnatomy(node,weapon){
   const arm=source=>({elbow:node(source.elbow),palm:node(source.palm),fingers:source.fingers.map(node)});
