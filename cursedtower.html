@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 170 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 171 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -997,8 +997,32 @@ for(let i=0;i<rooms.length;i++){
  // Fixed iron jambs bridge the recessed masonry and the swinging leaf.
  const jambWidth=.085;
  for(const side of [-1,1])block(gate,side*(span/2+jambWidth/2),height/2+GATE_CLEARANCE,direction*.10,jambWidth,height+.04,.46,iron);
+ if(i===16){
+  const agedBronze=M(0x655039,.72,.64),darkForge=M(0x302c28,.68,.76);
+  const stroke=(pts,radius=.018,mat=darkForge)=>{
+   const curve=new T.CatmullRomCurve3(pts.map(([x,y])=>new T.Vector3(x*span,y*height,0)));
+   part(new T.TubeGeometry(curve,Math.max(12,pts.length*5),radius,7,false),mat,0,0,0,hinge);
+  };
+  for(const x of [.035,.965])block(hinge,x*span,height/2,0,.075,height,.075,darkForge);
+  for(const y of [.035,.965])block(hinge,span/2,y*height,0,span,.075,.075,darkForge);
+  for(const x of [.25,.5,.75])block(hinge,x*span,height/2,0,.028,height-.12,.045,darkForge);
+  for(const y of [.18,.5,.82]){
+   for(const side of [-1,1]){
+    const mirror=x=>.5+side*x;
+    stroke([[mirror(.44),y-.15],[mirror(.30),y-.09],[mirror(.12),y],[mirror(.30),y+.09],[mirror(.44),y+.15]],.024);
+    for(const sign of [-1,1]){
+     const pts=[];for(let k=0;k<=20;k++){const t=k/20,ang=t*Math.PI*1.65,rad=.12*(1-t)+.018;pts.push([mirror(.29+rad*Math.cos(ang)),y+sign*(.065+rad*.72*Math.sin(ang))]);}
+     stroke(pts,.017);
+    }
+   }
+   const ring=part(new T.TorusGeometry(.085,.018,8,24),agedBronze,span/2,y*height,0,hinge);
+   const boss=part(new T.OctahedronGeometry(.044),agedBronze,span/2,y*height,0,hinge);
+  }
+  for(const x of [.12,.88])for(const y of [.075,.925])part(new T.SphereGeometry(.035,8,6),agedBronze,x*span,y*height,0,hinge);
+ }else{
  for(let k=0;k<=Math.ceil(span/.15);k++)block(hinge,.035+k*(span-.07)/Math.ceil(span/.15),height/2+GATE_CLEARANCE,0,.055,height,.055,iron);
  for(const y of [.05,.65,height-.66,height-.09])block(hinge,span/2,y,0,span,.065,.065,iron);
+ }
  const lock=new T.Group();hinge.add(lock);lock.position.set(span-.12,1.05,-direction*.105);
  part(new T.TorusGeometry(.065,.018,6,12),iron,0,.09,0,lock);
  block(lock,0,0,0,.14,.15,.09,M(0x806039,.65,.65));
