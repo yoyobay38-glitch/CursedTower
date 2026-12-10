@@ -633,6 +633,7 @@ function highlightEmblem(id){if(id===emblemHover)return;emblemHover=id;const dis
 function moveEmblem(id){if(emblemBusy||id<0||emblemSolved)return;const disk=rooms[16].emblemDisk;emblemBusy=true;highlightEmblem(-1);const start=performance.now(),duration=id===2?420:900,old=emblemAngle*Math.PI/2,face=id<2?emblemFaces[id]*Math.PI:0;const smooth=t=>t*t*(3-2*t);function animate(now){const t=Math.min(1,(now-start)/duration);if(id===2)disk.rotation.z=old+Math.PI/2*smooth(t);else{const h=disk.userData.halves[id];h.position.z=.13*(t<.25?smooth(t/.25):t>.75?smooth((1-t)/.25):1);h.rotation.y=face+Math.PI*smooth(Math.max(0,Math.min(1,(t-.25)/.5)));}if(t<1){requestAnimationFrame(animate);return;}if(id===2)emblemAngle=(emblemAngle+1)%4;else emblemFaces[id]^=1;syncEmblem(disk);emblemBusy=false;if(emblemAngle===0&&emblemFaces[0]===0&&emblemFaces[1]===1){emblemSolved=true;dungeonSound('creak',disk);say('Механизм разблокирован',3);}}requestAnimationFrame(animate);}
 function block(parent,x,y,z,w,h,d,mat){const o=part(sharedBox,mat,x,y,z,parent);o.scale.set(w,h,d);o.receiveShadow=true;o.castShadow=w<2&&h<2.8&&d>.08;return o}
 
+const goldenPickupAuras=[];
 function addGoldenPickupAura(target){
  if(!target||target.userData.goldenPickupAura)return;
  const aura=new T.Group();aura.name='golden-pickup-aura';aura.position.y=.30;target.add(aura);
@@ -647,22 +648,19 @@ function addGoldenPickupAura(target){
   motes.push({mesh:mote,phase:i*Math.PI*2/5,radius:.28+(i%2)*.09,speed:1.0+(i%3)*.22,height:.10+(i%3)*.10});
  }
  target.userData.goldenPickupAura={aura,halo,halo2,glow,motes};
+ goldenPickupAuras.push(target.userData.goldenPickupAura);
 }
 function updateGoldenPickupAuras(time){
- for(const roomData of rooms){
-  const roots=roomData.group?.children||[];
-  for(const root of roots){
-   const data=root.userData?.goldenPickupAura;if(!data)continue;
-   const t=time;
-   data.aura.rotation.y=t*.45;
-   data.halo.material.opacity=.52+.18*Math.sin(t*2.7);
-   data.halo2.rotation.z=-t*.32;
-   data.glow.intensity=.32+.16*(.5+.5*Math.sin(t*4.1));
-   for(const mote of data.motes){
-    const a=mote.phase+t*mote.speed;
-    mote.mesh.position.set(Math.cos(a)*mote.radius,mote.height+Math.sin(t*2.2+mote.phase)*.055,Math.sin(a)*mote.radius);
-    mote.mesh.rotation.set(t*1.4+mote.phase,t*1.1,t*.8);
-   }
+ for(const data of goldenPickupAuras){
+  const t=time;
+  data.aura.rotation.y=t*.45;
+  data.halo.material.opacity=.52+.18*Math.sin(t*2.7);
+  data.halo2.rotation.z=-t*.32;
+  data.glow.intensity=.32+.16*(.5+.5*Math.sin(t*4.1));
+  for(const mote of data.motes){
+   const angle=mote.phase+t*mote.speed;
+   mote.mesh.position.set(Math.cos(angle)*mote.radius,mote.height+Math.sin(t*2.2+mote.phase)*.055,Math.sin(angle)*mote.radius);
+   mote.mesh.rotation.set(t*1.4+mote.phase,t*1.1,t*.8);
   }
  }
 }
