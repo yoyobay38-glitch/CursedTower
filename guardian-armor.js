@@ -1,8 +1,8 @@
 'use strict';
 
-async function mountCodexArmor({previewRoot,joints,armorParts}){
+async function mountCodexArmor({previewRoot,previewJoints,joints,armorParts}){
  const loader=new THREE.GLTFLoader();
- const chunkPaths=Array.from({length:9},(_,i)=>'assets/models/dead-guard-b64/part-'+String(i).padStart(2,'0')+'.txt?v=188');
+ const chunkPaths=Array.from({length:9},(_,i)=>'assets/models/dead-guard-b64/part-'+String(i).padStart(2,'0')+'.txt?v=190');
  const encodedParts=await Promise.all(chunkPaths.map(async path=>{
   const response=await fetch(path);
   if(!response.ok)throw new Error('Не удалось загрузить часть модели: '+path+' · HTTP '+response.status);
@@ -53,8 +53,16 @@ async function mountCodexArmor({previewRoot,joints,armorParts}){
   armorParts.push({id:source.name,obj,parent:target,p:obj.position.clone(),
    q:obj.quaternion.clone(),s:obj.scale.clone(),off:false});
   if(previewRoot){
-   const previewTarget=corresponding(previewRoot,target);
-   previewTarget.add(obj.clone(true));
+   const previewTarget=previewJoints?.[targetName] || corresponding(previewRoot,target);
+   if(!previewTarget)throw new Error('Не найдена кость превью для детали '+source.name);
+   const previewObj=source.clone(true);
+   previewObj.position.copy(source.position);
+   previewObj.quaternion.copy(source.quaternion);
+   previewObj.scale.copy(source.scale);
+   previewObj.updateMatrix();
+   previewObj.userData.codexArmor=true;
+   previewObj.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;}});
+   previewTarget.add(previewObj);
   }
  }
  return prepared.length;
