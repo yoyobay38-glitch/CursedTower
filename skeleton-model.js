@@ -69,8 +69,9 @@ function setGuardHand(hand,weapon,fingers,grip){
   }
 }
 
-const soleEnvelope=[[-.048,-.034,-.061],[.048,-.034,-.061],
-  [-.061,-.034,.078],[.061,-.034,.078],[-.036,-.034,.201],[.036,-.034,.201],[0,-.034,.225]];
+const soleEnvelope=[[-.048,-.034,-.065],[.048,-.034,-.065],
+  [-.061,-.034,.073],[.061,-.034,.073],[-.054,-.034,.209],[.054,-.034,.209],
+  [-.015,-.034,.247],[.015,-.034,.247]];
 const legHip=new THREE.Vector3(),legKnee=new THREE.Vector3(),legAnkle=new THREE.Vector3();
 const authoredHip=new THREE.Vector3();
 const legAim=new THREE.Vector3(),legBend=new THREE.Vector3(),legTarget=new THREE.Vector3();

@@ -444,8 +444,15 @@ def skull():
       (.065,.099,.114,-.013),(.088,.101,.112,-.014),(.112,.098,.104,-.017),
       (.134,.091,.095,-.018),(.154,.077,.077,-.016),(.171,.051,.054,-.015),
       (.182,.021,.028,-.014),(.186,.002,.005,-.013)]
+    rings=[]
+    for j,(b,c) in enumerate(zip(profile,profile[1:])):
+        rings.append(b)
+        if b[0]>=.088:
+            a,d=profile[j-1],profile[min(len(profile)-1,j+2)]
+            rings.append(tuple((-a[k]+9*b[k]+9*c[k]-d[k])/16 for k in range(4)))
+    rings.append(profile[-1])
     points=[];uv=[]
-    for j,(y,rx,rz,zc) in enumerate(profile):
+    for j,(y,rx,rz,zc) in enumerate(rings):
         for i in range(72):
             theta=TAU*i/72
             c=m.cos(theta)
@@ -455,11 +462,11 @@ def skull():
             glabella=.014*m.exp(-((y-.017)/.042)**2)*max(0,c)**21
             temple=.010*m.exp(-((y-.029)/.034)**2)*m.exp(-((abs(x)-.093)/.012)**2)
             zz=zc+rz*c+brow+cheek+glabella-temple
-            points.append((x,y+.0012*m.sin(theta)*(j<13),zz))
-            uv.append((i/72,j/(len(profile)-1)))
+            points.append((x,y+.0012*m.sin(theta)*(y<.135),zz))
+            uv.append((i/72,j/(len(rings)-1)))
     count=72
     faces=[tuple(reversed(range(count))),tuple(range(len(points)-count,len(points)))]
-    for j in range(len(profile)-1):
+    for j in range(len(rings)-1):
         for i in range(count):
             k=j*count+i;l=j*count+(i+1)%count
             faces.append((k,l,l+count,k+count))
@@ -664,9 +671,10 @@ def armor_limbs():
 def sabaton(n):
     group=f'Armor_Foot_{n}_Sabaton'
     # Successive lames telescope from the instep to the long pointed toe.
-    stacks=[(-.060,.049,.058,.035),(-.018,.057,.065,.031),(.026,.059,.058,.019),
-      (.073,.062,.050,.011),(.112,.060,.042,.002),(.148,.056,.034,-.005),
-      (.181,.049,.024,-.009),(.203,.034,.016,-.012),(.225,.012,.006,-.014)]
+    stacks=[(-.065,.049,.058,.035),(-.018,.057,.065,.031),(.026,.059,.058,.019),
+      (.073,.062,.050,.011),(.112,.060,.042,.002),(.149,.058,.034,-.005),
+      (.181,.056,.030,-.006),(.209,.055,.027,-.008),(.226,.047,.022,-.011),
+      (.242,.027,.012,-.013),(.247,.015,.004,-.015)]
     base=[]
     for z,w,_,_ in stacks:
         base.extend([(-w*.96,-.032,z),(w*.96,-.032,z),(w,-.011,z),(-w,-.011,z)])
@@ -679,10 +687,10 @@ def sabaton(n):
     sole=mesh(group,'Continuous sabaton sole and welt',base,faces,oxide)
     reverse_if_needed(sole);bevel(sole,.0018)
     def cross(z,w,height,center):
-        tip=min(.006,max(0,.220-z)*.25)
-        return [(-w,-.014,z),(-w*.97,.003+min(center,0),z),
-            (-w*.72,center+height*.48,z-tip),(0,center+height*.79,z-tip*1.9),
-            (w*.72,center+height*.48,z-tip),(w*.97,.003+min(center,0),z),(w,-.014,z)]
+        tip=min(.006,max(0,.247-z)*.25)
+        return [(-w,-.021,z),(-w*.97,.003+min(center,0),z),
+            (-w*.82,center+height*.58,z-tip),(0,center+height*.79,z-tip*1.9),
+            (w*.82,center+height*.58,z-tip),(w*.97,.003+min(center,0),z),(w,-.021,z)]
     for i,(front,rear) in enumerate(zip(stacks[1:],stacks)):
         a=cross(*rear);b=cross(*front)
         backoff=.016 if i>0 else .001
@@ -695,7 +703,7 @@ def sabaton(n):
             faces.extend([(k,k+1,k+n+1,k+n),(k+2*n,k+3*n,k+3*n+1,k+2*n+1),
                           (k,k+2*n,k+2*n+1,k+1),(k+n,k+n+1,k+3*n+1,k+3*n)])
         for k in [0,n-1]:faces.append((k,k+n,k+3*n,k+2*n))
-        obj=mesh(group,'Telescoping pointed lame '+str(i),v,faces,edge if i==7 else steel)
+        obj=mesh(group,'Telescoping pointed lame '+str(i),v,faces,edge if i>=8 else steel)
         reverse_if_needed(obj);bevel(obj,.0014)
         if 1<=i<=6:
             for x in [-1,1]:

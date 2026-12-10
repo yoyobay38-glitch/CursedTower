@@ -86,7 +86,7 @@ el('next').onclick=()=>{setPlayback(false);setTime(clipTime+1/60);};
 const views={front:[.025,.045,3.70,'full'],side:[Math.PI*.5,.08,3.70,'full'],
  angle:[Math.PI/4,.08,3.70,'full'],back:[Math.PI,.11,3.70,'full'],grip:[.22,.22,.54,'grip']};
 const details={full:[3.70,.05],head:[.86,.13],chest:[1.03,.09],
- shoulders:[1.23,.14],grip:[.54,.22],freeHand:[.48,.12],feet:[1.07,.18]};
+ shoulders:[1.29,.18],grip:[.54,.22],freeHand:[.43,.12],feet:[1.00,.23]};
 for(const button of document.querySelectorAll('[data-view]')){
   button.onclick=()=>{
     [azimuth,elevation,distance,focusDetail]=views[button.dataset.view];
@@ -202,19 +202,19 @@ function render(now){
     model.root.updateMatrixWorld(true);
     if(focusDetail==='head')model.head.localToWorld(target.set(0,.022,.033));
     else if(focusDetail==='chest')model.torso.localToWorld(target.set(0,.35,.13));
-    else if(focusDetail==='shoulders')model.torso.localToWorld(target.set(0,.53,.02));
+    else if(focusDetail==='shoulders')model.torso.localToWorld(target.set(0,.60,.072));
     else if(focusDetail==='grip')model.right.hand.localToWorld(target.set(0,.016,.014));
-    else if(focusDetail==='freeHand')model.left.elbow.localToWorld(target.set(.003,-.349,.027));
+    else if(focusDetail==='freeHand')model.left.elbow.localToWorld(target.set(.012,-.355,.030));
     else if(focusDetail==='feet'){
-      model.legs[0].footMesh.localToWorld(armPoint.set(0,-.015,.066));
-      model.legs[1].footMesh.localToWorld(armLook.set(0,-.015,.066));
+      model.legs[0].footMesh.localToWorld(armPoint.set(0,.017,.095));
+      model.legs[1].footMesh.localToWorld(armLook.set(0,.017,.095));
       target.copy(armPoint).lerp(armLook,.5);
     }else {
       const base=model.root.position;
       target.set(base.x,.52+.50*model.hips.position.y,base.z);
     }
   }
-  viewOffset.setFromSphericalCoords(distance,Math.PI/2-elevation,azimuth);
+  viewOffset.setFromSphericalCoords(distance/Math.min(1,camera.aspect/.86),Math.PI/2-elevation,azimuth);
   camera.position.copy(target).add(viewOffset);
   camera.lookAt(target);
   viewRenderer.render(preview,camera);
