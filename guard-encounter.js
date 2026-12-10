@@ -241,7 +241,13 @@ function tickGuardAwakening(dt){
     const doorDir=flatDir(doorTarget),emblemDir=flatDir(emblem);
     const doorPos=startPos.clone().addScaledVector(doorDir,Math.min(.42,Math.max(0,doorTarget.distanceTo(startPos)-.85)));
     const emblemPos=startPos.clone().addScaledVector(emblemDir,Math.min(door?.68:.40,Math.max(0,emblem.distanceTo(startPos)-.82)));
-    const smooth=guardEase;
+    // Camera inertia: a tiny dead-start, acceleration, controlled overshoot, then spring settling.
+    const smooth=(value)=>{
+      const t=cl((value-.07)/.93,0,1);
+      const raw=1-Math.exp(-6*t)*(Math.cos(8*t)+.75*Math.sin(8*t));
+      const end=1-Math.exp(-6)*(Math.cos(8)+.75*Math.sin(8));
+      return raw/end;
+    };
     const dropAt=door?.90:.42;
     const fallDuration=Math.sqrt(Math.max(.01,emblem.y-.055)/4.9);
     const fallEnd=dropAt+fallDuration;
