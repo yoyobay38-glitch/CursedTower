@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 187 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 188 · 10.12.2026</div>
 <script>var emblemFound=false;</script>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=126"></script>
@@ -423,6 +423,12 @@ addEventListener('mouseup',e=>{if(e.button===2)releaseGuard()});addEventListener
 addEventListener('contextmenu',e=>e.preventDefault());
 let turnTarget=null,touchLook=null,suppressTouchClick=false,lookPitch=0,pitchTarget=0,explorationPress=false,pressedTarget=null;
 let lastMouseX=null,edgeVelocity=0,edgeY=0,ambientClock=0,hoverClock=0;
+const markerRing=new T.RingGeometry(.15,.19,20);
+const markerArrow=new T.ConeGeometry(.15,.34,3);
+const markerClick=new T.CircleGeometry(.50,14);
+const markerInk=new T.MeshBasicMaterial({color:0xe4c17a,transparent:true,opacity:.48,side:T.DoubleSide});
+const markerMask=new T.MeshBasicMaterial({visible:false,side:T.DoubleSide});
+
 function startTestLocation(mode){
  $('start').style.display='none';
  $('en').style.display='none';
@@ -1355,11 +1361,6 @@ var toolsPanel=document.createElement('div');toolsPanel.style.cssText='position:
 function openChest(){if(looted||!exploring||travel||!rooms[room].chest||!cleared.has(room))return;looted=true;chestGroup.visible=false;potions++;updatePotion();say('Получено зелье лечения',2);$('lootPopup').style.display='block';setTimeout(()=>$('lootPopup').style.display='none',2600);refreshNav();}
 const hoverLabel=document.createElement('div');hoverLabel.style.cssText='position:fixed;pointer-events:none;z-index:24;display:none;background:#211b16e8;color:#f1d7a4;padding:6px 10px;border:1px solid #827052';document.body.appendChild(hoverLabel);function mapHeading(){const r=rooms[room];return 'translate('+r.x+' '+r.z+') rotate('+(-heading*180/Math.PI)+')';}
 function drawMap(){const known=i=>visited.has(i)||rooms[i].links.some(j=>visited.has(j));$('map').innerHTML='<svg width="190" height="132" viewBox="-27 -16 31 20">'+rooms.map((a,i)=>known(i)?'<rect x="'+(a.x-a.width/2+.06)+'" y="'+(a.z-a.depth/2+.06)+'" width="'+(a.width-.12)+'" height="'+(a.depth-.12)+'"  fill="'+(i===room?'#8f7747':visited.has(i)?'#51483c':'#24221e')+'" stroke="#8e8067" stroke-width=".25"/>'+(a.locked?'<text x="'+a.x+'" y="'+(a.z+.8)+'" text-anchor="middle" fill="#b98a65" font-size="2.4">×</text>':''):'').join('')+'<path id="mapHeading" transform="'+mapHeading()+'" d="M0 -.85 L.55 .6 L0 .3 L-.55 .6Z" fill="#fff1ba"/></svg>';}
-const markerRing=new T.RingGeometry(.15,.19,20);
-const markerArrow=new T.ConeGeometry(.15,.34,3);
-const markerClick=new T.CircleGeometry(.50,14);
-const markerInk=new T.MeshBasicMaterial({color:0xe4c17a,transparent:true,opacity:.48,side:T.DoubleSide});
-const markerMask=new T.MeshBasicMaterial({visible:false,side:T.DoubleSide});
 function refreshNav(){
  const r=rooms[room];
  $('roomTitle').textContent='Этаж −1 · '+r.name;
