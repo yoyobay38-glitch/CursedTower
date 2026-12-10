@@ -1,20 +1,19 @@
-/* Cursed Tower — vertical music layers (build 143)
- * Files are kept in repository root: Ambient.wav, Drums.wav, Vocal1.wav.
+/* Cursed Tower — vertical music layers (build 144)
+ * Active layers: Ambient.wav and Drums.wav. The vocal file is not loaded.
  * AudioContext is supplied by the game's existing audio unlock flow.
  */
 (() => {
   const URLS = {
     ambient: 'Ambient.wav',
-    drums: 'Drums.wav',
-    vocals: 'Vocal1.wav'
+    drums: 'Drums.wav'
   };
   const BPM = 78;
   const BAR = 60 / BPM * 4;
   const FADE = 0.65;
   let ctx = null, buffers = {}, gains = {}, sources = {};
   let loading = null, exploring = false, combat = false;
-  const volumes = { ambient: 0.24, drums: 0.58, vocals: 0.34 };
-  const enabled = { ambient: true, drums: true, vocals: true };
+  const volumes = { ambient: 0.24, drums: 0.58 };
+  const enabled = { ambient: true, drums: true };
 
   async function attach(context) {
     if (ctx && ctx !== context) return;
@@ -66,9 +65,7 @@
     loading.then(() => {
       const when = ctx.currentTime + 0.03;
       startLayer('ambient', when);
-      startLayer('vocals', when);
       fade('ambient', enabled.ambient ? volumes.ambient : 0, when);
-      fade('vocals', enabled.vocals ? volumes.vocals : 0, when);
     }).catch(() => {});
   }
   function enterCombat() {
@@ -86,13 +83,7 @@
     loading.then(() => {
       const when = nextBar();
       fade('drums', 0, when);
-      fade('vocals', 0, when);
       const old = sources.drums;
-      const oldVocals = sources.vocals;
-      if (oldVocals) {
-        sources.vocals = null;
-        try { oldVocals.stop(when + FADE + 0.08); } catch (_) {}
-      }
       if (old) {
         sources.drums = null;
         try { old.stop(when + FADE + 0.08); } catch (_) {}
@@ -112,5 +103,5 @@
     setVolume(name, volumes[name]);
   }
   window.TowerVerticalMusic = { attach, startExplore, enterCombat, exitCombat, setVolume, setEnabled,
-    get status() { return { loaded: !!(buffers.ambient && buffers.drums && buffers.vocals), exploring, combat, bpm: BPM }; } };
+    get status() { return { loaded: !!(buffers.ambient && buffers.drums), exploring, combat, bpm: BPM }; } };
 })();
