@@ -125,6 +125,7 @@
     gain.gain.setValueAtTime(0, when);
     gain.gain.linearRampToValueAtTime(1, when + CFG.fades.ambient);
     source.connect(gain).connect(S.buses.ambient);
+    source.onended = () => { source.disconnect(); gain.disconnect(); };
     source.start(when);
     S.sources.ambient = source; S.gains.ambient = gain; S.clock = when;
   }
@@ -138,6 +139,7 @@
       gain.gain.setValueAtTime(0, when);
       gain.gain.linearRampToValueAtTime(1, when + CFG.fades.combatIn);
       source.connect(gain).connect(S.buses.drums);
+      source.onended = () => { source.disconnect(); gain.disconnect(); };
       source.start(when);
       S.sources.drums = source; S.gains.drums = gain;
     }
@@ -152,6 +154,7 @@
       source.start(when, Math.min(CFG.trim.vocals, source.buffer.duration - .05));
       source.onended = () => {
         if (S.sources.vocals === source) { delete S.sources.vocals; delete S.gains.vocals; }
+        source.disconnect(); gain.disconnect();
       };
       S.sources.vocals = source; S.gains.vocals = gain;
     }
