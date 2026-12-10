@@ -782,6 +782,34 @@ if(neighbor||entrance){
 }else masonry(-4,4);
 }
 
+// A short partition closes the accidental pocket between the curved relief
+// and the enlarged guardroom-side wall. It runs from the relief's tangent
+// point (x=3m, z=0) to the south wall of the vestibule; the doorway stays clear.
+if(r.id===1){
+ const sx=r.width/8, sz=r.depth/8;
+ const dividerX=3.0/sx;
+ const dividerStart=-.10/sz, dividerEnd=2.18/sz;
+ const dividerLength=dividerEnd-dividerStart;
+ const dividerZ=(dividerStart+dividerEnd)/2;
+ block(g,dividerX,r.height/2,dividerZ,.25/sx,r.height,dividerLength,edgeMat);
+ for(let row=0;row<Math.ceil(r.height/.6);row++){
+  const y=row*.6+.285, h=Math.min(.56,r.height-row*.6-.025);
+  if(h<=0)continue;
+  let cursor=dividerStart+.02-(row%2)*.22;
+  let stoneIndex=0;
+  while(cursor<dividerEnd-.02){
+   const seed=7711+row*97+stoneIndex*31;
+   const len=Math.min(.78+environmentRandom(seed)*.35,dividerEnd-.02-cursor);
+   if(len>.08){
+    const stone=block(g,dividerX,y,cursor+len/2,.29/sx,h,len-.025,wallMat);
+    ageMasonry(stone,seed);
+    stone.rotation.y=(environmentRandom(seed+13)-.5)*.025;
+   }
+   cursor+=len;stoneIndex++;
+  }
+ }
+}
+
 if(corridor){for(const z of [-3.6,3.6])block(g,0,.09,z,8,.18,.28,edgeMat);}
 if(r.name==='Приёмная'||r.name==='Пост охраны'){for(let i=0;i<2;i++){const barrel=new T.Group();g.add(barrel);barrel.position.set(r.id===0?-3.15:-3.05,0,r.id===0?2.55-i*.95:2.8-i*1.15);for(let k=0;k<10;k++){const a=k*Math.PI/5;const plank=block(barrel,Math.sin(a)*.28,.4,Math.cos(a)*.28,.17,.8,.075,wood);plank.rotation.y=a;}for(const y of [.18,.62])part(new T.CylinderGeometry(.33,.33,.06,10),iron,0,y,0,barrel);interactables.push({obj:barrel,room:rooms.indexOf(r),label:'Разбить бочку',action:()=>breakProp(barrel)});}const crate=new T.Group();g.add(crate);crate.position.set(r.id===6?-1.55:-2.6,0,r.id===6?3.05:2.5);for(let k=0;k<4;k++)block(crate,0,.12+k*.19,0,.8,.17,.8,wood);interactables.push({obj:crate,room:rooms.indexOf(r),label:'Разбить ящик',action:()=>breakProp(crate)});}
 if(r.name==='Лифт'){const socket=new T.Group();g.add(socket);socket.position.set(0,1.35,-3.65);socket.scale.set(8/r.width,1,8/r.depth);part(new T.CylinderGeometry(.29,.29,.10,16),iron,0,0,0,socket).rotation.x=Math.PI/2;
