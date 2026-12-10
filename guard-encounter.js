@@ -243,7 +243,7 @@ function tickGuardAwakening(dt){
     const emblemPos=startPos.clone().addScaledVector(emblemDir,Math.min(door?.68:.40,Math.max(0,emblem.distanceTo(startPos)-.82)));
     const smooth=guardEase;
     const dropAt=door?.90:.42;
-    const fallDuration=g.dropStart?Math.sqrt(Math.max(.01,g.dropStart.y-.055)/4.9):.42;
+    const fallDuration=Math.sqrt(Math.max(.01,emblem.y-.055)/4.9);
     const fallEnd=dropAt+fallDuration;
     const centerDuration=.78;
     const pauseDuration=.72;
@@ -302,8 +302,15 @@ function tickGuardAwakening(dt){
     const aim=lookTarget.clone().sub(camera.position);
     const targetYaw=Math.atan2(-aim.x,-aim.z);
     const targetPitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
-    const yaw=g.yaw+Math.atan2(Math.sin(targetYaw-g.yaw),Math.cos(targetYaw-g.yaw));
-    camera.rotation.set(targetPitch,yaw,0,'YXZ');
+    let orient;
+    if(door){
+      orient=g.pre<.62?smooth(g.pre/.62):g.pre<fallEnd?1:smooth((g.pre-fallEnd)/centerDuration);
+    }else{
+      orient=g.pre<fallEnd?0:smooth((g.pre-fallEnd)/centerDuration);
+    }
+    const yaw=g.yaw+Math.atan2(Math.sin(targetYaw-g.yaw),Math.cos(targetYaw-g.yaw))*orient;
+    const pitch=guardLerp(g.pitch,targetPitch,orient);
+    camera.rotation.set(pitch,yaw,0,'YXZ');
 
     if(g.pre>=dropAt&&!g.dropped){
       g.dropped=true;dungeon.updateMatrixWorld(true);dungeon.attach(g.rig.emblem);
