@@ -60,7 +60,7 @@ function restoreDungeonSave(respawn=false){
     heading=Number.isFinite(data.heading)?data.heading:0;
     travel=null;exploring=false;ratBattle=null;guardAwakening=null;descending=0;
     st.started=false;st.trk=null;st.buffer=0;st.freeze=0;st.lunge=0;st.kick.x=st.kick.y=st.kick.vx=st.kick.vy=0;
-    guarding=guardHeld=false;finisher=null;gesture=null;enemy.dead=0;enemy.hp=100;
+    guarding=guardHeld=false;finisher=null;gesture=null;enemy.dead=0;enemy.hp=100;enemy.flash=0;enemy.fl=0;enemyClock=0;guardStagger=0;finalSlow=0;finishUsed=false;
     if(typeof restoreParts==='function')restoreParts();
     st.hp=respawn?100:Math.max(1,Math.min(100,Number(data.hp)||100));
     st.stam=respawn?100:Math.max(0,Math.min(110,Number(data.stam)||100));
