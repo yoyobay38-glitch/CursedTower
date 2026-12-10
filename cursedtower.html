@@ -56,10 +56,28 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
 #storyDialog .talkChoices button{width:100%;min-width:0;text-align:left;background:#17140fdf;border:0;border-left:2px solid #a68b55;font-size:clamp(13px,1.5vw,18px)}
 #storyDialog .talkChoices button:hover{background:#51412a}
 @media(max-width:600px){#storyDialog .talkChoices{top:22%;width:43vw;right:3%}#storyDialog.prisoner-talk h3{bottom:20%}#storyDialog.prisoner-talk p{bottom:4%;left:5%;width:90%}}
+</style><style>
+#bagPanel{position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-width:0!important;transform:none!important;margin:0!important;box-sizing:border-box!important;z-index:90!important;background:linear-gradient(120deg,#2d2118f7,#17110df7);color:#f1dfbd;padding:clamp(16px,3vw,48px);overflow:auto;font:clamp(16px,1.3vw,23px) Georgia,serif;backdrop-filter:blur(9px)}
+#bagPanel header{display:flex;align-items:center;gap:16px;border-bottom:1px solid #a5824c;padding-bottom:12px;margin-bottom:20px}#bagPanel h1{font-size:clamp(30px,4vw,64px);color:#e8bd72;margin:0;flex:1}#bagPanel button{background:#302014;color:#f1dfbd;border:1px solid #b58b4e;padding:12px;font:inherit;cursor:pointer}#bagPanel button:disabled{opacity:.45;cursor:default}
+#inventoryBody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,3vw,48px);height:calc(100% - 105px);min-height:0}
+#inventoryCategories{display:none!important}
+#bagSlots{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-auto-rows: minmax(0,auto);align-content:start;gap:12px;overflow-y:auto;min-height:0;min-width:0;padding:8px 16px 8px 4px;scrollbar-color:#c49b55 #20150d}
+#bagSlots .inventory-slot{aspect-ratio:1;min-height:0;position:relative;padding:8px;opacity:1;background:#21160f;border:2px solid #987342}#bagSlots .inventory-slot.selected{border-color:#ffe1a0;box-shadow:inset 0 0 22px #c9974677}#bagSlots svg{display:block;width:100%;height:100%}#bagSlots span,#bagSlots small{position:absolute;bottom:5px;right:8px;font-weight:bold;text-shadow:0 2px 4px black}
+#inventoryDetails{display:flex;flex-direction:column;gap:12px;background:#38271999;border:1px solid #94703e;padding:clamp(12px,2vw,32px);overflow:auto;min-width:0;min-height:0}#inventoryDetails h2{color:#e9bf79;font-size:clamp(24px,2.5vw,40px);margin:0}#inventoryDetails p{margin:5px 0;line-height:1.45}#inventoryDetails .inventory-art{height:clamp(100px,30vh,320px);text-align:center;flex-shrink:0}#inventoryDetails svg{height:100%;max-width:100%}.inventory-combine{display:flex;flex-wrap:wrap;gap:8px}.inventory-combine button{width:100px;height:100px}.inventory-combine button:disabled{opacity:1}#inventoryDetails .inventory-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}#inventoryDetails .inventory-actions button{flex:1;min-width:90px}
+@media(max-width:650px){#bagPanel{padding:10px}#bagPanel header{gap:6px;margin-bottom:8px}#bagPanel header button{padding:6px}#inventoryBody{gap:8px;height:calc(100% - 65px)}#bagSlots{gap:5px;padding:3px}#inventoryDetails{padding:8px;gap:6px}#inventoryDetails button{padding:8px}#inventoryDetails .inventory-art{height:18vh}}
+</style><style>
+#bagPanel{inset:10vh 12.5vw!important;width:75vw!important;height:80vh!important;padding:clamp(16px,2vw,32px)!important;background:linear-gradient(120deg,#302218ed,#1b130de8)!important;box-shadow:0 0 0 100vmax #0003,0 12px 55px #0009;border:2px solid #a7834d;backdrop-filter:blur(12px);overflow:hidden!important}
+body:has(#bagPanel[style*="display: block"]) > canvas{filter:blur(5px)}
+#bagPanel header{margin-bottom:12px}#bagPanel h1{font-size:clamp(26px,3vw,48px)}#inventoryBody{height:calc(100% - 80px);grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+#bagSlots{grid-auto-rows:max-content!important;align-items:start;align-content:start;gap:10px;overflow-x:hidden}
+#bagSlots .inventory-slot{width:100%;height:auto!important;aspect-ratio:1!important;min-height:0!important;max-height:none!important;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:10px!important}
+#bagSlots .inventory-slot svg{width:100%;height:auto;max-height:100%;aspect-ratio:1;flex-shrink:1}
+#inventoryDetails{font-size:clamp(17px,1.5vw,24px);gap:12px}#inventoryDetails .inventory-art{height:clamp(85px,23vh,240px)}#inventoryDetails h2{font-size:clamp(23px,2.4vw,36px)}#inventoryDetails .inventory-actions{margin-top:12px}#inventoryDetails .inventory-actions button{min-height:48px;font-size:clamp(15px,1.3vw,22px);padding:10px 6px}
+@media(max-width:700px){#bagPanel{inset:5vh 3vw!important;width:94vw!important;height:90vh!important;padding:10px!important}#inventoryBody{gap:8px;height:calc(100% - 65px)}#bagSlots{gap:5px}#bagSlots .inventory-slot{padding:4px!important}}
 </style></head><body>
 <div id="en" aria-live="polite"><span id="enemyName">Мёртвый стражник</span><div class="bar"><i id="eh" style="width:100%"></i></div></div>
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
-<div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Сумка [I]" style="display:none"><svg width="35" height="35" viewBox="0 0 40 40"><path d="M14 5Q20 1 26 5L24 12Q36 18 35 31Q34 37 20 37Q6 37 5 31Q4 18 16 12Z" fill="#89603b" stroke="#e0b77b" stroke-width="2"/><path d="M13 12H27M10 24Q20 30 30 24" fill="none" stroke="#d3a46b" stroke-width="2"/></svg><span id="bagCount">0</span></button><div id="bagPanel" style="display:none;position:fixed;right:24px;bottom:90px;z-index:30;background:#211b16f5;border:1px solid #a68b55;padding:18px;color:#e5d4b5;width:248px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">Сумка <button id="bagClose">×</button></div><div id="bagSlots" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px"></div><small>Нажми на зелье, чтобы восстановить 45 HP.</small></div>
+<div id="msg"></div><div id="lootPopup" style="display:none;position:fixed;top:24%;left:50%;transform:translateX(-50%);z-index:25;background:#211b16ee;border:1px solid #a68b55;padding:16px 30px;text-align:center;pointer-events:none"><svg width="48" height="62" viewBox="0 0 48 62"><path d="M17 7H31V20L41 40Q45 57 24 57Q3 57 7 40L17 20Z" fill="#9b272b" stroke="#e0b69c" stroke-width="2"/><rect x="15" y="3" width="18" height="9" rx="2" fill="#98734c"/><path d="M12 41Q24 35 36 41" fill="none" stroke="#ef7770"/></svg><div>Зелье лечения</div><small>+45 HP</small></div><div id="explore" style="display:none"><div id="roomTitle"></div><div id="map"></div><div id="nav"></div></div><button id="potion" title="Рюкзак [I]" style="display:none"><svg width="48" height="48" viewBox="0 0 48 48"><path d="M18 12V8Q24 1 30 8V12" fill="none" stroke="#d6ad70" stroke-width="3"/><rect x="8" y="10" width="32" height="34" rx="8" fill="#795331" stroke="#d6ad70" stroke-width="2"/><path d="M9 15Q24 25 39 15L35 29H13Z" fill="#a47b49" stroke="#d6ad70"/><rect x="19" y="22" width="10" height="8" rx="1" fill="#c7a36b"/></svg><span id="bagCount">0</span></button><div id="bagPanel" role="dialog" aria-label="Инвентарь" style="display:none"><header><h1>Инвентарь</h1><span id="inventoryCapacity"></span><button id="inventoryTest">Тесты</button><button id="bagClose" aria-label="Закрыть">×</button></header><div id="inventoryBody"><div id="inventoryCategories"></div><div id="bagSlots"></div><div id="inventoryDetails"></div></div></div>
 <div id="start">
  <h1>CURSEDTOWER</h1>
  <div class="start-subtitle">Тестовое меню · выбор точки появления</div>
@@ -74,21 +92,23 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  <button class="start-choice" id="continueSave" style="display:none;width:min(680px,92vw);margin:8px auto">Продолжить<small>Загрузить последнее сохранение у камина</small></button>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 188 · 11.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 215 · 11.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
+<script src="vendor/GLTFLoader-r128.js?v=174"></script>
+<script src="guardian-armor.js?v=191"></script>
 <script src="assets/models/guardian-anatomy.js?v=187"></script>
 <script src="guardian-anatomy.js?v=187"></script>
 <script src="guardian-comparison.js?v=187"></script>
 <script src="floor-one.js?v=186"></script>
-<script src="dungeon-render.js?v=127"></script>
+<script src="dungeon-render.js?v=201"></script>
 <script src="dungeon-materials.js?v=127"></script>
 <script src="dungeon-environment.js?v=186"></script>
 <script src="dungeon-interaction.js?v=125"></script>
-<script src="guard-encounter.js?v=187"></script>
+<script src="guard-encounter.js?v=202"></script>
 <script src="rat-encounter.js?v=147"></script>
-<script src="dungeon-settings.js?v=127"></script>
-<script src="dungeon-items.js?v=125"></script>
-<script src="dungeon-save.js?v=186"></script>
+<script src="dungeon-settings.js?v=201"></script>
+<script src="dungeon-items.js?v=215"></script>
+<script src="dungeon-save.js?v=207"></script>
 
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -475,7 +495,7 @@ function tryHit(){if(!st.started)return;if(ratBattle){tryHitRat();return;}const 
  for(let q=0.5;q<=1.001;q+=0.125){tmp.set(0,0,S.hilt+S.blade*q);sword.localToWorld(tmp);
   const dx=tmp.x-enemy.root.position.x,dz=tmp.z-enemy.root.position.z;
   if(tmp.y>0.1&&tmp.y<1.9&&Math.hypot(dx,dz)<CFG.enemy.radius){k.hit=true;skeletonHitSound();const v=st.cur.v;knockArmor(tmp.clone(),v);
-   enemy.hp=Math.max(0,enemy.hp-CFG.slash.damage);enemy.flash=1;enemy.fv+=cl(v.x*1.8,-9,9)||-3;st.freeze=CFG.fx.hitstop;st.drag=CFG.slash.drag;   // клинок «вязнет» в цели
+   enemy.hp=Math.max(0,enemy.hp-CFG.slash.damage*activeBattleDamageMultiplier);enemy.flash=1;enemy.fv+=cl(v.x*1.8,-9,9)||-3;st.freeze=CFG.fx.hitstop;st.drag=CFG.slash.drag;   // клинок «вязнет» в цели
    st.kick.vx+=cl(v.x*0.3,-1.5,1.5);st.kick.vy+=cl(v.y*0.3,-1.5,1.5);burst(tmp.clone(),24,v.clone().normalize());$('eh').style.width=enemy.hp+'%';
    if(enemy.hp<=12&&!finishUsed){enemy.hp=Math.max(1,enemy.hp);$('eh').style.width=enemy.hp+'%';beginFinisher()}else if(!enemy.hp){enemy.dead=0.001;say('ПОБЕДА',3.5)}break}}}
 /* ================= ГЛАВНЫЙ ЦИКЛ ================= */
@@ -533,8 +553,9 @@ function updatePlayerHud(dt){
  if(st.msgT>0&&(st.msgT-=dt)<=0)$('msg').style.opacity=0;
 }
 function frame(now){
+ perfFrameStart=performance.now();
  requestAnimationFrame(frame);
- const elapsed=cl((now-last)/1000,0,.15);
+ const elapsed=cl((now-last)/1000,0,.15)*($('bagPanel').style.display==='none'?1:.15);
  last=now;
  if(document.hidden)return;
  if(exploring||!st.started&&!ratBattle&&$('start').style.display!=='none'){
@@ -605,7 +626,7 @@ function tickCombat(dt){
  updateDungeon(realDt);
 }
 
-let corridorKey=false,secretHits=0,ringFound=false,ringEquipped=false,resources=0,descending=0,lookSpeed=preferences.sensitivity,kickWall=0;const rubble=[];const interactables=[],gates=[];
+let corridorKey=false,secretHits=0,ringFound=false,ringEquipped=false,resources=0,cheeseCount=0,poisonCount=0,poisonedCheeseCount=0,cheeseLooted=false,poisonLooted=false,descending=0,lookSpeed=preferences.sensitivity,kickWall=0;const rubble=[];let thrownItems=[],ratPoisonedDead=false;let cheeseDropVx=0,cheeseDropVy=0,cheeseDropVz=0,cheeseDropSettling=false;const interactables=[],gates=[];
 const dungeon=new T.Group();scene.add(dungeon);dungeon.visible=false;
 const wallMat=M(0x747672,0,.98),floorMat=M(0x6a6b63,0,1),edgeMat=M(0x3f403a,0,.98),wood=M(0x725942,0,.94),iron=M(0x716b64,.19,.91);
 dressDungeonMaterial(wallMat,'stone',.30);
@@ -636,33 +657,88 @@ function moveEmblem(id){if(emblemBusy||id<0||emblemSolved)return;const disk=room
 function block(parent,x,y,z,w,h,d,mat){const o=part(sharedBox,mat,x,y,z,parent);o.scale.set(w,h,d);o.receiveShadow=true;o.castShadow=w<2&&h<2.8&&d>.08;return o}
 
 const goldenPickupAuras=[];
+const mothRay=new T.Raycaster();
+function mothVisible(o){for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;}
 function addGoldenPickupAura(target){
  if(!target||target.userData.goldenPickupAura)return;
- const aura=new T.Group();aura.name='golden-pickup-aura';aura.position.y=.30;target.add(aura);
- const gold=new T.MeshBasicMaterial({color:0xffd56b,transparent:true,opacity:.72,depthWrite:false});
- const soft=new T.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:.9,depthWrite:false});
- const halo=part(new T.TorusGeometry(.24,.012,6,32),gold,0,0,0,aura);halo.rotation.x=Math.PI/2;
- const halo2=part(new T.TorusGeometry(.34,.006,5,32),gold,0,.035,0,aura);halo2.rotation.x=Math.PI/2;
- const glow=new T.PointLight(0xffc653,.42,2.1,2);glow.position.set(0,.10,0);aura.add(glow);
- const motes=[];
- for(let i=0;i<5;i++){
-  const mote=part(new T.OctahedronGeometry(.025+(i%2)*.012,0),i%2?soft:gold,0,0,0,aura);
-  motes.push({mesh:mote,phase:i*Math.PI*2/5,radius:.28+(i%2)*.09,speed:1.0+(i%3)*.22,height:.10+(i%3)*.10});
+ const aura=new T.Group();aura.name='golden-pickup-aura';target.add(aura);
+ const gold=new T.MeshBasicMaterial({color:0xffd36b,side:T.DoubleSide,transparent:true,opacity:.85,depthWrite:false});
+ const core=new T.MeshBasicMaterial({color:0xfff1b5});
+ const wingGeo=new T.PlaneGeometry(.035,.024);
+ // Soft additive halo shared by all fireflies; it reads as warm light rather than a hard particle.
+ if(!window.__goldenMothGlowTexture){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+  const ctx=canvas.getContext('2d'),grad=ctx.createRadialGradient(32,32,1,32,32,32);
+  grad.addColorStop(0,'rgba(255,250,205,1)');grad.addColorStop(.16,'rgba(255,218,112,.82)');
+  grad.addColorStop(.42,'rgba(255,174,48,.30)');grad.addColorStop(1,'rgba(255,150,20,0)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,64,64);
+  window.__goldenMothGlowTexture=new T.CanvasTexture(canvas);
  }
- target.userData.goldenPickupAura={aura,halo,halo2,glow,motes};
- goldenPickupAuras.push(target.userData.goldenPickupAura);
+ const glowMat=new T.SpriteMaterial({map:window.__goldenMothGlowTexture,color:0xffd36b,transparent:true,opacity:.78,blending:T.AdditiveBlending,depthWrite:false,toneMapped:false});
+ const motes=[];
+ for(let i=0;i<6;i++){
+  const mesh=new T.Group();aura.add(mesh);mesh.visible=false;
+  const glow=new T.Sprite(glowMat);glow.scale.set(.24,.24,1);glow.position.z=-.004;mesh.add(glow);
+  const body=new T.Mesh(new T.SphereGeometry(.009,6,4),core);mesh.add(body);
+  const wings=[-1,1].map(side=>{const pivot=new T.Group();mesh.add(pivot);const wing=new T.Mesh(wingGeo,gold);wing.position.x=side*.018;pivot.add(wing);return pivot;});
+  motes.push({mesh,wings,glow,phase:i*2.399,speed:.7+i*.09,pos:null});
+ }
+ const data={target,aura,motes,last:0};target.userData.goldenPickupAura=true;goldenPickupAuras.push(data);
+}
+let mothObstacles=[],mothObstaclesAt=-Infinity,mothObstaclesKey='',mothCacheStamp=0;
+const mothCenter=new T.Vector3(),mothStep=new T.Vector3(),mothNext=new T.Vector3(),mothDir=new T.Vector3(),mothProbe=new T.Vector3();
+function refreshMothObstacles(){
+ const stamp=performance.now();
+ if(mothObstaclesKey===visibilityKey&&stamp-mothObstaclesAt<250)return;
+ mothObstaclesKey=visibilityKey;mothObstaclesAt=stamp;mothCacheStamp++;
+ dungeon.updateMatrixWorld(true);
+ const obstacles=[];
+ dungeon.traverse(o=>{if(!o.isMesh||!mothVisible(o)||!o.material||[].concat(o.material).every(m=>!m.visible||m.transparent&&m.opacity<.65))return;
+ for(let p=o;p;p=p.parent)if(p.name==='golden-pickup-aura')return;
+ if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();
+ if(o.geometry.boundingBox)obstacles.push({mesh:o,box:o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld).expandByScalar(.035)});
+ });
+ mothObstacles=obstacles;
+}
+function refreshAuraBounds(data){
+ const {target,aura}=data;
+ if(data.stamp===mothCacheStamp)return;
+ data.stamp=mothCacheStamp;
+ const bounds=new T.Box3();
+ target.traverse(o=>{if(!o.isMesh||!mothVisible(o)||!o.material||[].concat(o.material).every(m=>!m.visible))return;for(let p=o;p&&p!==target;p=p.parent)if(p===aura)return;if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();if(o.geometry.boundingBox)bounds.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));});
+ data.center=data.center||new T.Vector3();data.size=data.size||new T.Vector3();
+ target.getWorldPosition(data.center);
+ if(!bounds.isEmpty())bounds.getCenter(data.center);
+ if(bounds.isEmpty())data.size.set(.15,.15,.15);else bounds.getSize(data.size);
+ data.nearby=mothObstacles.filter(o=>o.box.distanceToPoint(data.center)<2);
 }
 function updateGoldenPickupAuras(time){
+ if(!exploring||!dungeon.visible)return;
  for(const data of goldenPickupAuras){
-  const t=time;
-  data.aura.rotation.y=t*.45;
-  data.halo.material.opacity=.52+.18*Math.sin(t*2.7);
-  data.halo2.rotation.z=-t*.32;
-  data.glow.intensity=.32+.16*(.5+.5*Math.sin(t*4.1));
-  for(const mote of data.motes){
-   const angle=mote.phase+t*mote.speed;
-   mote.mesh.position.set(Math.cos(angle)*mote.radius,mote.height+Math.sin(t*2.2+mote.phase)*.055,Math.sin(angle)*mote.radius);
-   mote.mesh.rotation.set(t*1.4+mote.phase,t*1.1,t*.8);
+  const {target,aura,motes}=data;
+  if(!mothVisible(target)){aura.visible=false;for(const m of motes)m.pos=null;continue;}
+  target.getWorldPosition(mothCenter);
+  if(mothCenter.distanceTo(camera.position)>9){aura.visible=false;continue;}
+  aura.visible=true;
+  refreshMothObstacles();refreshAuraBounds(data);
+  const center=data.center,size=data.size,nearby=data.nearby;
+  const free=p=>{for(let i=0;i<nearby.length;i++)if(nearby[i].box.containsPoint(p))return false;return true;};
+  const clear=(a,b)=>{if(!free(b))return false;mothDir.copy(b).sub(a);const len=mothDir.length();if(len<.0001)return true;mothRay.set(a,mothDir.normalize());mothRay.far=len+.035;for(let i=0;i<nearby.length;i++){const o=nearby[i];if(mothRay.ray.intersectsBox(o.box)&&mothRay.intersectObject(o.mesh,false).length>0)return false;}return true;};
+  const dt=Math.min(.05,Math.max(0,time-data.last));data.last=time;
+  for(const m of motes){
+   const angle=time*m.speed+m.phase;
+   mothProbe.set(center.x+Math.cos(angle)*(size.x*.5+.19+.05*Math.sin(time*1.7+m.phase)),center.y+size.y*.5+.13+.12*Math.sin(time*1.9+m.phase),center.z+Math.sin(angle)*(size.z*.5+.19));
+   const desired=mothProbe;
+   if(!m.pos||!free(m.pos)){m.pos=null;for(let k=0;k<16;k++){const a=angle+k*2.399;const p=new T.Vector3(center.x+Math.cos(a)*(size.x*.5+.22),center.y+size.y*.5+.10+(k%4)*.09,center.z+Math.sin(a)*(size.z*.5+.22));if(free(p)){m.pos=p;break;}}}
+   if(!m.pos){m.mesh.visible=false;continue;}
+   mothStep.copy(desired).sub(m.pos);if(mothStep.length()>.45*dt)mothStep.setLength(.45*dt);
+   mothNext.copy(m.pos).add(mothStep);
+   if(clear(m.pos,mothNext))m.pos.copy(mothNext);
+   else{const sx=mothStep.x,sz=mothStep.z;for(let n=0;n<3;n++){if(n===0)mothProbe.set(m.pos.x-sz,m.pos.y,m.pos.z+sx);else if(n===1)mothProbe.set(m.pos.x+sz,m.pos.y,m.pos.z-sx);else mothProbe.set(m.pos.x,m.pos.y+.35*dt,m.pos.z);if(clear(m.pos,mothProbe)){m.pos.copy(mothProbe);break;}}}
+   m.mesh.visible=true;m.mesh.position.copy(m.pos);aura.worldToLocal(m.mesh.position);m.mesh.rotation.y=-angle;
+   const flap=Math.sin(time*37+m.phase)*.95;m.wings[0].rotation.y=flap;m.wings[1].rotation.y=-flap;
+   const shimmer=.88+.22*Math.sin(time*5.2+m.phase*1.7);
+   m.glow.scale.setScalar(.24*shimmer);
   }
  }
 }
@@ -782,16 +858,16 @@ if(neighbor||entrance){
 }else masonry(-4,4);
 }
 
-// A short partition closes the accidental pocket between the curved relief
-// and the enlarged guardroom-side wall. It runs from the relief's tangent
-// point (x=3m, z=0) to the south wall of the vestibule; the doorway stays clear.
+// Close the unused wedge beside the bas-relief, as in the approved floor-plan sketch.
+// This partition starts at the end of the curved relief (local x=3m, z=0)
+// and meets the enlarged vestibule wall (z=2.18m), leaving the guardroom doorway clear.
 if(r.id===1){
  const sx=r.width/8, sz=r.depth/8;
  const dividerX=3.0/sx;
- const dividerStart=-.10/sz, dividerEnd=2.18/sz;
+ const dividerStart=-.04/sz, dividerEnd=2.18/sz;
  const dividerLength=dividerEnd-dividerStart;
  const dividerZ=(dividerStart+dividerEnd)/2;
- block(g,dividerX,r.height/2,dividerZ,.25/sx,r.height,dividerLength,edgeMat);
+ block(g,dividerX,r.height/2,dividerZ,.30/sx,r.height,dividerLength,edgeMat);
  for(let row=0;row<Math.ceil(r.height/.6);row++){
   const y=row*.6+.285, h=Math.min(.56,r.height-row*.6-.025);
   if(h<=0)continue;
@@ -801,17 +877,32 @@ if(r.id===1){
    const seed=7711+row*97+stoneIndex*31;
    const len=Math.min(.78+environmentRandom(seed)*.35,dividerEnd-.02-cursor);
    if(len>.08){
-    const stone=block(g,dividerX,y,cursor+len/2,.29/sx,h,len-.025,wallMat);
+    const stone=block(g,dividerX,y,cursor+len/2,.34/sx,h,len-.025,wallMat);
     ageMasonry(stone,seed);
     stone.rotation.y=(environmentRandom(seed+13)-.5)*.025;
    }
    cursor+=len;stoneIndex++;
   }
  }
+ // Extend the top masonry course slightly into the vault and the footing
+ // slightly below the floor plane, eliminating the dark hairline seams.
+ const capY=r.height+.035, capH=.34;
+ let capCursor=dividerStart+.01;
+ let capIndex=0;
+ while(capCursor<dividerEnd-.01){
+  const seed=9901+capIndex*43;
+  const len=Math.min(.92+environmentRandom(seed)*.24,dividerEnd-.01-capCursor);
+  if(len>.08){
+   const cap=block(g,dividerX,capY,capCursor+len/2,.34/sx,capH,len-.018,wallMat);
+   ageMasonry(cap,seed);
+  }
+  capCursor+=len;capIndex++;
+ }
+ block(g,dividerX,.025,dividerZ,.32/sx,.16,dividerLength+.025,edgeMat);
 }
 
 if(corridor){for(const z of [-3.6,3.6])block(g,0,.09,z,8,.18,.28,edgeMat);}
-if(r.name==='Приёмная'||r.name==='Пост охраны'){for(let i=0;i<2;i++){const barrel=new T.Group();g.add(barrel);barrel.position.set(r.id===0?-3.15:-3.05,0,r.id===0?2.55-i*.95:2.8-i*1.15);for(let k=0;k<10;k++){const a=k*Math.PI/5;const plank=block(barrel,Math.sin(a)*.28,.4,Math.cos(a)*.28,.17,.8,.075,wood);plank.rotation.y=a;}for(const y of [.18,.62])part(new T.CylinderGeometry(.33,.33,.06,10),iron,0,y,0,barrel);interactables.push({obj:barrel,room:rooms.indexOf(r),label:'Разбить бочку',action:()=>breakProp(barrel)});}const crate=new T.Group();g.add(crate);crate.position.set(r.id===6?-1.55:-2.6,0,r.id===6?3.05:2.5);for(let k=0;k<4;k++)block(crate,0,.12+k*.19,0,.8,.17,.8,wood);interactables.push({obj:crate,room:rooms.indexOf(r),label:'Разбить ящик',action:()=>breakProp(crate)});}
+if(r.name==='Приёмная'||r.name==='Пост охраны'){for(let i=0;i<2;i++){const barrel=new T.Group();g.add(barrel);barrel.userData.cheeseContainer=r.id===0;barrel.position.set(r.id===0?-3.15:-3.05,0,r.id===0?2.55-i*.95:2.8-i*1.15);for(let k=0;k<10;k++){const a=k*Math.PI/5;const plank=block(barrel,Math.sin(a)*.28,.4,Math.cos(a)*.28,.17,.8,.075,wood);plank.rotation.y=a;}for(const y of [.18,.62])part(new T.CylinderGeometry(.33,.33,.06,10),iron,0,y,0,barrel);interactables.push({obj:barrel,room:rooms.indexOf(r),label:'Разбить бочку',action:()=>breakProp(barrel)});}const crate=new T.Group();g.add(crate);crate.userData.cheeseContainer=false;crate.position.set(r.id===6?-1.55:-2.6,0,r.id===6?3.05:2.5);for(let k=0;k<4;k++)block(crate,0,.12+k*.19,0,.8,.17,.8,wood);interactables.push({obj:crate,room:rooms.indexOf(r),label:'Разбить ящик',action:()=>breakProp(crate)});}
 if(r.name==='Лифт'){const socket=new T.Group();g.add(socket);socket.position.set(0,1.35,-3.65);socket.scale.set(8/r.width,1,8/r.depth);part(new T.CylinderGeometry(.29,.29,.10,16),iron,0,0,0,socket).rotation.x=Math.PI/2;
  const rim=part(new T.TorusGeometry(.244,.019,6,18),iron,0,0,.069,socket);rim.rotation.z=.12;
  for(const x of [-.19,.19])for(const y of [-.19,.19])part(new T.IcosahedronGeometry(.025,0),iron,x,y,.055,socket);
@@ -819,6 +910,8 @@ if(r.name==='Лифт'){const socket=new T.Group();g.add(socket);socket.position
 const lamp=new T.PointLight(0xffbd72,1.85,9);lamp.castShadow=false;lamp.shadow.mapSize.set(512,512);lamp.shadow.camera.near=.15;lamp.shadow.camera.far=9;lamp.shadow.bias=-.002;lamp.position.set(-2.8,2.3,-2.8);g.add(lamp);r.lamp=lamp;if(r.locked||r.rat){for(let k=0;k<5;k++){const stain=part(new T.CircleGeometry(.13+k*.035,7),M(0x4c211a,0,.94),1.6+Math.sin(k*4)*.3,.012+k*.001,-1.7+Math.cos(k*3)*.35,g);stain.rotation.x=-Math.PI/2;}}const webPoints=[];for(let k=0;k<6;k++){const x=-3.85+k*.18,y=2.95-k*.13;webPoints.push(-3.85,2.95,-3.82,x,y,-3.82);if(k>0)webPoints.push(x,y,-3.82,x-.18,y+.13,-3.82);}const web=new T.LineSegments(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(webPoints,3)),new T.LineBasicMaterial({color:0xb1a58b,transparent:true,opacity:.32}));g.add(web);if(!cell){r.flame=dungeonLamp(g,r);r.lamp.position.copy(r.flame.position).add(new T.Vector3(.13,.22,.07));}else{r.lamp.visible=false;r.lamp.intensity=0;}
 dressDungeonLighting(r);
 dressCorridor(r);
+if(r.id===0){const cheese=new T.Group();g.add(cheese);cheese.position.set(-1.5,.14,2);const shape=new T.Shape();shape.moveTo(-.18,-.13);shape.lineTo(.18,-.13);shape.lineTo(.12,.15);shape.closePath();const wedge=part(new T.ExtrudeGeometry(shape,{depth:.14,bevelEnabled:false}),M(0xe6b84b,0,.8),0,0,0,cheese);wedge.rotation.x=-Math.PI/2;for(const [x,z] of [[-.08,.03],[.07,-.04],[.1,.06]])part(new T.SphereGeometry(.025,8,6),M(0x946024,0,.9),x,.145,z,cheese);r.cheesePickup=cheese;addGoldenPickupAura(cheese);cheese.visible=false;interactables.push({obj:cheese,room:0,label:'Подобрать сыр',action:()=>{if(cheeseLooted)return;cheeseLooted=true;cheeseCount++;cheese.visible=false;dungeonSound('pickup');updatePotion();say('Получен сыр',2);}});}
+if(r.id===15){const vial=new T.Group();g.add(vial);vial.position.set(2.6,.16,2.3);const glass=M(0x557b38,.15,.35);part(new T.SphereGeometry(.13,12,10),glass,0,0,0,vial);part(new T.CylinderGeometry(.045,.055,.13,10),glass,0,.13,0,vial);part(new T.CylinderGeometry(.055,.055,.05,10),wood,0,.21,0,vial);r.poisonPickup=vial;addGoldenPickupAura(vial);interactables.push({obj:vial,room:15,label:'Подобрать яд',action:()=>{if(poisonLooted)return;poisonLooted=true;poisonCount++;vial.visible=false;dungeonSound('pickup');updatePotion();say('Получен флакон яда',2);}});}
 if(r.id===4||r.id===5){for(let k=0;k<8;k++){const stain=part(new T.CircleGeometry(.10+(k%3)*.045,9),M(0x421b16,0,.92),-2.7+k*.65,.014,Math.sin(k*2)*.7,g);stain.rotation.x=-Math.PI/2;stain.scale.set(1.6,.65,1);}}if(cell){
  const bed=new T.Group();g.add(bed);
  bed.position.set(2.83,0,-1.35);bed.scale.set(1.38*3.15/4,1,2.1*4.9/6.1);
@@ -917,7 +1010,7 @@ if(r.npc){
  armsRig.push({side,shoulder,elbow,wrist,upper,fore,cuff,hand,finger});
  }
  r.prisonerArms=armsRig;r.prisonerPoint=0;
- if(r.secretBrick){const brick=r.secretBrick,wall=r.secretWall;const med=new T.Group();wall.add(med);med.position.set(r.secretCenter,.9,-.16);makeEmblemHalf(med,-1);addGoldenPickupAura(med);med.visible=false;block(wall,r.secretCenter,.9,-.39,brick.scale.x,.6,.12,edgeMat);let hits=0;interactables.push({obj:brick,room:r.id,label:'Пнуть расшатанный камень',action:()=>{if(kickWall>0)return;kickWall=.32;dungeonSound('impact',brick);burst(brick.getWorldPosition(new T.Vector3()),12,new T.Vector3(-1,.4,0));if(++hits>=3){prisonerPointing=false;brick.visible=false;med.visible=true;say('Обнаружен тайник',2);}else brick.rotation.z+=.045;}});interactables.push({obj:med,room:r.id,label:'Половина эмблемы',action:()=>{cellEmblemFound=true;emblemFound=guardEmblemFound;med.visible=false;updatePotion();dungeonSound('pickup');say(emblemFound?'Эмблема собрана':'Получена половина эмблемы',2);}});}
+ if(r.secretBrick){const brick=r.secretBrick,wall=r.secretWall;const med=new T.Group();wall.add(med);med.position.set(r.secretCenter,.61,-.16);makeEmblemHalf(med,-1);addGoldenPickupAura(med);med.visible=false;block(wall,r.secretCenter,.9,-.39,brick.scale.x,.6,.12,edgeMat);let hits=0;interactables.push({obj:brick,room:r.id,label:'Пнуть расшатанный камень',action:()=>{if(kickWall>0)return;kickWall=.32;dungeonSound('impact',brick);burst(brick.getWorldPosition(new T.Vector3()),12,new T.Vector3(-1,.4,0));if(++hits>=3){prisonerPointing=false;brick.visible=false;med.visible=true;say('Обнаружен тайник',2);}else brick.rotation.z+=.045;}});interactables.push({obj:med,room:r.id,label:'Половина эмблемы',action:()=>{cellEmblemFound=true;med.visible=false;updatePotion();dungeonSound('pickup');say('Получена половина эмблемы',2);}});}
  interactables.push({obj:man,room:r.id,label:'Поговорить',action:()=>prisonerTalk()});
 }
 
@@ -1020,13 +1113,55 @@ if(r.chest){const secret=new T.Group();r.secretWall.add(secret);secret.position.
  part(new T.CylinderGeometry(.041,.041,.045,8),cork,0,.31,0,chestGroup);}
 }
 let propBreakCooldown=0;
-function breakProp(obj){if(propBreakCooldown>0||kickWall>0||!obj.visible)return;propBreakCooldown=.32;dungeonSound('impact',obj);const pos=obj.getWorldPosition(new T.Vector3());burst(pos.clone().add(new T.Vector3(0,.4,0)),15,new T.Vector3(0,1,0));for(const o of [...obj.children]){rooms[room].group.attach(o);rubble.push({o,v:new T.Vector3((Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2)});}obj.visible=false;resources++;updatePotion();say('Получено: древесина ×1',1.5);}
+const thrownRay=new T.Raycaster();
+function throwInventoryItem(id){
+ const def={cheese:{color:0xe6b84b},'poisoned-cheese':{color:0xb8a34b},poison:{color:0x668d42},potion:{color:0xa32d36},wood:{color:0x88623c}}[id]||{color:0xb58a4d};
+ const forward=camera.getWorldDirection(new T.Vector3()).normalize();
+ const pos=camera.getWorldPosition(new T.Vector3()).addScaledVector(forward,.72);pos.y-=.12;
+ const group=new T.Group();scene.add(group);group.position.copy(pos);
+ const mat=M(def.color,.05,.82);const geo=id.includes('cheese')?new T.ConeGeometry(.15,.12,3):new T.BoxGeometry(.16,.16,.12);const mesh=new T.Mesh(geo,mat);mesh.rotation.z=id.includes('cheese')?Math.PI/2:0;group.add(mesh);
+ const record={id,group,room,poisoned:id==='poisoned-cheese',velocity:forward.multiplyScalar(2.35).add(new T.Vector3(0,1.05,0)),age:0,trigger:0,consumed:false,settled:false,bounces:1};thrownItems.push(record);
+ interactables.push({obj:group,room,label:'Подобрать '+(id==='poisoned-cheese'?'отравленный сыр':id==='cheese'?'сыр':'предмет'),action:()=>{if(record.consumed)return;record.consumed=true;group.visible=false;if(group.parent)group.parent.remove(group);const index=interactables.findIndex(x=>x.obj===group);if(index>=0)interactables.splice(index,1);if(id==='cheese')cheeseCount++;else if(id==='poisoned-cheese')poisonedCheeseCount++;else if(id==='poison')poisonCount++;else if(id==='potion')potions++;updatePotion();say('Предмет подобран',1.5);}});
+ return record;
+}
+
+function updateThrownItems(dt){
+ const forward=camera.getWorldDirection(new T.Vector3());const player=camera.getWorldPosition(new T.Vector3());
+ for(const item of thrownItems){
+  if(item.consumed)continue;
+  if(!item.settled){
+   const old=item.group.position.clone();item.velocity.y-=5.8*dt;
+   const next=old.clone().addScaledVector(item.velocity,dt);
+   const delta=next.clone().sub(old),length=delta.length();
+   if(length>.0001){
+    thrownRay.set(old,delta.normalize());thrownRay.near=0;thrownRay.far=length+.04;
+    const hits=thrownRay.intersectObjects(dungeon.children,true).filter(hit=>hit.object.visible&&hit.object!==item.group&&!item.group.getObjectById(hit.object.id));
+    if(hits.length){
+     const hit=hits[0];item.group.position.copy(hit.point).addScaledVector(hit.face?.normal||new T.Vector3(0,1,0),.09);
+     if(hit.face&&Math.abs(hit.face.normal.y)<.55&&item.bounces>0){item.velocity.reflect(hit.face.normal).multiplyScalar(.28);item.bounces--;}
+     else{item.velocity.set(0,0,0);item.settled=true;}
+    }else item.group.position.copy(next);
+   }
+   if(item.group.position.y<=.14){item.group.position.y=.14;if(item.bounces>0&&item.velocity.y<-.65){item.velocity.y*=-.22;item.velocity.x*=.55;item.velocity.z*=.55;item.bounces--;}else{item.velocity.set(0,0,0);item.settled=true;}}
+   item.group.rotation.x+=dt*item.velocity.z*2;item.group.rotation.z-=dt*item.velocity.x*2;
+   if(item.age>2.2){item.velocity.set(0,0,0);item.group.position.y=Math.max(.14,item.group.position.y);item.settled=true;}
+  }
+  item.age+=dt;
+  if(item.poisoned&&!item.consumed){
+   const toPlayer=player.clone().sub(item.group.position);const distance=toPlayer.length();const lookingAway=distance>1.8&&forward.dot(toPlayer.normalize())<-.12;const leftRoom=room!==item.room;
+   if(lookingAway||leftRoom)item.trigger+=dt;else item.trigger=0;
+   if(item.trigger>1.0){item.consumed=true;item.group.visible=false;if(item.group.parent)item.group.parent.remove(item.group);const ix=interactables.findIndex(x=>x.obj===item.group);if(ix>=0)interactables.splice(ix,1);const ratRoom=rooms.find(r=>r.rat);if(ratRoom&&!ratPoisonedDead){ratPoisonedDead=true;cleared.add(ratRoom.id);const rat=ratRoom.ratModel;rat.position.set(2.83,.13,1.65);rat.rotation.set(.15,Math.PI,-1.35,'YXZ');rat.visible=true;for(const leg of ratRoom.ratRig.legs){leg.pivot.rotation.x=.25;leg.foot.rotation.x=.15;}ratRoom.ratRig.jaw.rotation.x=.2;ratRoom.ratRig.tailLinks.forEach((link,i)=>link.rotation.y=.08*Math.sin(i));}say('Крыса съела приманку. Из камеры больше не доносится шорох.',3);}
+  }
+ }
+}
+function breakProp(obj){if(propBreakCooldown>0||kickWall>0||!obj.visible)return;propBreakCooldown=.32;dungeonSound('impact',obj);const pos=obj.getWorldPosition(new T.Vector3());burst(pos.clone().add(new T.Vector3(0,.4,0)),15,new T.Vector3(0,1,0));for(const o of [...obj.children]){rooms[room].group.attach(o);rubble.push({o,v:new T.Vector3((Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2)});}obj.visible=false;resources++;if(obj.userData.cheeseContainer&&!cheeseLooted&&!rooms[0].cheesePickup.visible){const drop=rooms[0].cheesePickup;const local=rooms[0].group.worldToLocal(pos.clone());drop.position.set(local.x+.62,.48,local.z+.28);drop.visible=true;cheeseDropVx=.42;cheeseDropVy=1.55;cheeseDropVz=.12;cheeseDropSettling=true;updatePotion();say('Из бочки выпал сыр',2);}else{updatePotion();say('Получено: древесина ×1',1.5);}}
 function corresponding(root,obj){const path=[];while(obj!==enemy.root){path.unshift(obj.parent.children.indexOf(obj));obj=obj.parent;}return path.reduce((p,i)=>p.children[i],root);}
 buildGuardTrail();
 installGuardPreview();
 const guardianView=new URLSearchParams(location.search).get('guardian-view');
 if(guardianView!=='original'){
  const rig=rooms[15].guardRig;
+ addGoldenPickupAura(rig.emblem);
  const skullMaterial=boneMat.clone();skullMaterial.vertexColors=true;enemy.mats.push(skullMaterial);
  function installAnatomy(node,weapon){
   const arm=source=>({elbow:node(source.elbow),palm:node(source.palm),fingers:source.fingers.map(node)});
@@ -1035,7 +1170,24 @@ if(guardianView!=='original'){
  }
  installAnatomy(node=>node,esw);
  installAnatomy(node=>corresponding(rig.model,node),rig.held);
+ Promise.resolve().then(()=>{
+ const previewJoints={
+  Torso:rig.clones.get(torso),Hips:rig.clones.get(hips),Head:rig.clones.get(head),
+  Upper_R:rig.clones.get(right.shoulder),Fore_R:rig.clones.get(right.elbow),
+  Upper_L:rig.clones.get(left.shoulder),Fore_L:rig.clones.get(left.elbow),
+  Thigh_R:rig.clones.get(knightLegs[0].leg),Shin_R:rig.clones.get(knightLegs[0].knee),Foot_R:rig.clones.get(knightLegs[0].foot),
+  Thigh_L:rig.clones.get(knightLegs[1].leg),Shin_L:rig.clones.get(knightLegs[1].knee),Foot_L:rig.clones.get(knightLegs[1].foot)
+ };
+ return mountCodexArmor({previewRoot:rig.model,previewJoints,joints:{torso,hips,head,right,left,knightLegs},armorParts});
+ })
+  .then(count=>console.info('Codex Build 174 armor mounted on live guard and corpse preview:',count,'plates'))
+  .catch(error=>{
+   console.error('Codex armor load failed:',error);
+   const e=$('err');e.textContent='Не удалось загрузить броню Build 174: '+error.message;
+   e.style.cssText='position:fixed;left:12px;bottom:12px;z-index:9999;max-width:70vw;padding:10px 14px;background:#401d18;color:#fff;border:1px solid #d88;border-radius:6px;font:14px system-ui;display:block';
+  });
 }
+
 function initAudioMix(){
  audioMix={master:hitAudio.createGain(),combat:hitAudio.createGain(),
   ambient:hitAudio.createGain(),interface:hitAudio.createGain()};
@@ -1385,7 +1537,7 @@ function refreshNav(){
  }
 }
 let turnTarget=null,touchLook=null,suppressTouchClick=false,lookPitch=0,pitchTarget=0,explorationPress=false,pressedTarget=null;
-let lastMouseX=null,edgeVelocity=0,edgeY=0,ambientClock=0,hoverClock=0;Object.assign($('potion').style,{position:'fixed',left:'50%',right:'auto',bottom:'14px',transform:'translateX(-50%)',zIndex:'35',width:'57px',height:'48px',background:'#211b16ed',border:'1px solid #a68b55',borderRadius:'8px',cursor:'pointer'});Object.assign($('bagPanel').style,{left:'50%',right:'auto',bottom:'75px',transform:'translateX(-50%)',width:'min(340px,85vw)'});document.addEventListener('pointermove',e=>{if(e.target!==renderer.domElement){lastMouseX=null;edgeVelocity=0;}},true);addEventListener('blur',()=>{lastMouseX=null;edgeVelocity=0;turnTarget=null;});addEventListener('visibilitychange',()=>{if(document.hidden){lastMouseX=null;edgeVelocity=0;turnTarget=null;releaseGuard();}last=performance.now();});renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
+let lastMouseX=null,edgeVelocity=0,edgeY=0,ambientClock=0,hoverClock=0;Object.assign($('potion').style,{position:'fixed',left:'50%',right:'auto',bottom:'14px',transform:'translateX(-50%)',zIndex:'35',width:'57px',height:'48px',background:'#211b16ed',border:'1px solid #a68b55',borderRadius:'8px',cursor:'pointer'});Object.assign($('bagPanel').style,{left:'50%',right:'auto',bottom:'75px',transform:'translateX(-50%)',width:'min(340px,85vw)'});document.addEventListener('pointermove',e=>{const rect=renderer.domElement.getBoundingClientRect(),inside=e.clientX>=rect.left&&e.clientX<=rect.right&&e.clientY>=rect.top&&e.clientY<=rect.bottom;const uiOpen=$('bagPanel').style.display!=='none'||dialog.style.display!=='none'||inspectPanel?.style.display==='block';if(inside&&exploring&&!travel&&!uiOpen){lastMouseX=e.clientX;edgeY=e.clientY;}else{lastMouseX=null;edgeVelocity=0;}},true);addEventListener('blur',()=>{lastMouseX=null;edgeVelocity=0;turnTarget=null;});addEventListener('visibilitychange',()=>{if(document.hidden){lastMouseX=null;edgeVelocity=0;turnTarget=null;releaseGuard();}last=performance.now();});renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
 renderer.domElement.addEventListener('pointermove',e=>{if(!exploring||travel||dialog.style.display!=='none'||$('bagPanel').style.display!=='none'||e.pointerType==='touch'){lastMouseX=null;return;}lastMouseX=e.clientX;edgeY=e.clientY;});
 renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -1414,12 +1566,12 @@ renderer.domElement.addEventListener('click',e=>{
  if(startedInExploration&&!dungeonInputBlocked())(pressedTarget||queryDungeon(e.clientX,e.clientY))?.action();
  pressedTarget=null;
 });
-let bagCategory='all';const tabs=document.createElement('div');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px';for(const [id,label] of [['all','Все'],['gear','Экипировка'],['use','Зелья'],['quest','Ключи'],['mat','Ресурсы']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{bagCategory=id;updatePotion();};tabs.appendChild(b);}$('bagPanel').insertBefore(tabs,$('bagSlots'));
+let bagCategory='all';const tabs=document.createElement('div');tabs.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px';for(const [id,label] of [['all','Все'],['gear','Экипировка'],['use','Зелья'],['quest','Ключи'],['mat','Ресурсы']]){const b=document.createElement('button');b.textContent=label;b.onclick=()=>{bagCategory=id;updatePotion();};tabs.appendChild(b);}$('inventoryCategories').appendChild(tabs);$('inventoryTest').onclick=()=>{inventoryTest=!inventoryTest;inventoryParts=null;updatePotion();};
 const inspectPanel=document.createElement('div');inspectPanel.style.cssText='display:none;position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);background:#211b16;border:1px solid #a68b55;padding:16px;z-index:45;color:#e5d4b5;text-align:center';document.body.appendChild(inspectPanel);inspectPanel.onmousedown=e=>e.stopPropagation();let inspectRenderer=null,inspectScene=null,inspectCamera=null,inspectModel=null,inspectDrag=null;
 function inspectItem(item){inspectPanel.replaceChildren();const kind=item.model;const title=document.createElement('div');title.textContent=item.title+' · '+item.description;
  if(inspectModel)inspectModel.traverse(o=>{if(o.isMesh&&o.geometry!==sharedBox)o.geometry.dispose();});inspectPanel.appendChild(title);if(!inspectRenderer){inspectRenderer=new T.WebGLRenderer({antialias:true,alpha:true});inspectRenderer.setSize(240,200);Object.assign(inspectRenderer.domElement.style,{position:'relative',inset:'auto',maxWidth:'100%',margin:'8px auto'});inspectRenderer.domElement.onpointerdown=e=>{inspectDrag={x:e.clientX,y:e.clientY};inspectRenderer.domElement.setPointerCapture(e.pointerId);};inspectRenderer.domElement.onpointermove=e=>{if(inspectDrag&&inspectModel){inspectModel.rotation.y+=(e.clientX-inspectDrag.x)*.012;inspectModel.rotation.x+=(e.clientY-inspectDrag.y)*.012;inspectDrag={x:e.clientX,y:e.clientY};}};for(const event of ['pointerup','pointercancel','lostpointercapture'])inspectRenderer.domElement.addEventListener(event,()=>inspectDrag=null);}inspectPanel.appendChild(inspectRenderer.domElement);inspectScene=new T.Scene();inspectCamera=new T.PerspectiveCamera(38,1.2,.1,20);inspectCamera.position.set(0,.3,3);inspectCamera.lookAt(0,0,0);inspectScene.add(new T.HemisphereLight(0xffe6bd,0x514333,1.6));const light=new T.DirectionalLight(0xffdb9c,2);light.position.set(2,3,4);inspectScene.add(light);inspectModel=new T.Group();inspectScene.add(inspectModel);const gold=M(0xc9a14b,.65,.35);if(kind==='emblem')makeEmblem(inspectModel);else if(kind==='ring')part(new T.TorusGeometry(.38,.09,10,24),gold,0,0,0,inspectModel);else if(kind==='key'){part(new T.TorusGeometry(.18,.05,8,16),gold,-.35,0,0,inspectModel);block(inspectModel,.12,0,0,.65,.09,.09,gold);block(inspectModel,.4,-.12,0,.1,.25,.09,gold);}else if(kind==='potion'){part(new T.SphereGeometry(.32,12,10),M(0xa32a25,.1,.3),0,-.12,0,inspectModel);part(new T.CylinderGeometry(.11,.14,.3,10),M(0xa32a25,.1,.3),0,.22,0,inspectModel);part(new T.CylinderGeometry(.13,.13,.12,10),wood,0,.42,0,inspectModel);}else block(inspectModel,0,0,0,.7,.25,.3,wood);const close=document.createElement('button');close.textContent='Закрыть';close.onclick=()=>inspectPanel.style.display='none';inspectPanel.appendChild(close);inspectPanel.style.display='block';}
-function drink(){if(!potions||!exploring&&!st.started||st.hp>=100||finisher||travel)return;potions--;st.hp=Math.min(100,st.hp+45);updatePotion();say('Здоровье восстановлено',1.5);}
-function toggleBag(){const p=$('bagPanel');p.style.display=p.style.display==='none'?'block':'none';if(p.style.display==='block')releaseGuard();else inspectPanel.style.display='none';lastMouseX=null;edgeVelocity=0;updatePotion();}$('potion').onmousedown=e=>e.stopPropagation();$('potion').onclick=toggleBag;$('bagPanel').onmousedown=e=>e.stopPropagation();$('bagClose').onclick=toggleBag;addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat&&$('potion').style.display!=='none')toggleBag();});addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)drink();
+function drink(){if(!potions||!exploring&&!st.started||st.hp>=100||finisher||travel)return;potions--;st.hp=100;updatePotion();say('Здоровье восстановлено',1.5);}
+function toggleBag(){const p=$('bagPanel');p.style.display=p.style.display==='none'?'block':'none';if(p.style.display==='block')releaseGuard();else {inspectPanel.style.display='none';inventoryParts=null;inventoryTest=false;inventoryMessage='';}lastMouseX=null;edgeVelocity=0;updatePotion();}$('potion').onmousedown=e=>e.stopPropagation();$('potion').onclick=toggleBag;$('bagPanel').onmousedown=e=>e.stopPropagation();$('bagClose').onclick=toggleBag;addEventListener('keydown',e=>{if(e.code==='KeyI'&&!e.repeat&&$('potion').style.display!=='none')toggleBag();});addEventListener('keydown',e=>{if(e.code==='KeyQ'&&!e.repeat)drink();
  if(dungeonInputBlocked())return;
  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){
   const quarter=Math.PI/2;
@@ -1431,7 +1583,7 @@ function toggleBag(){const p=$('bagPanel');p.style.display=p.style.display==='no
  }});
 function enterDungeon(){view.position.set(0,0,0);view.rotation.set(0,0,0);toolsPanel.style.display='flex';lastMouseX=null;exploring=true;document.body.classList.remove('in-combat');st.started=false;enemy.root.visible=false;view.visible=false;oldArena.forEach(o=>o.visible=false);dungeon.rotation.y=0;dungeon.position.set(0,0,0);dungeon.visible=true;$('en').style.display='none';$('explore').style.display='block';$('potion').style.display='block';visited.add(room);updatePotion();refreshNav();}
 function openGate(d){if(d.open)return;if(d.i===16&&room===15&&!cleared.has(15)){beginGuardAwakening('door');return;}if(rooms[d.i].locked){say('Замок заперт. Нужна отмычка',2);return;}if(d.i===1&&!corridorKey){say('Нужен ключ',2);return;}d.open=true;d.lock.visible=false;dungeonSound('creak',d.gate);}function goRoom(j){if(travel||!exploring)return;if(!rooms[room].links.includes(j)||ratBattle||guardAwakening||descending)return;if(room===6&&j===15&&!collapseOpen){say('Сначала отодвинь шкаф',1.5);return;}if(room===15&&j===16&&!cleared.has(room)){beginGuardAwakening('door');return;}const door=gates.find(d=>!gatePassable(d)&&(d.i===room&&d.j===j||d.j===room&&d.i===j));if(door){say('Сначала открой дверь',1.5);return;}if(rooms[j].locked){say('Замок заперт. Нужна отмычка',2);return;}if(j===1&&room===0&&!corridorKey){say('Нужен ключ от коридора',2);return;}lastMouseX=null;turnTarget=null;pitchTarget=0;const a=rooms[room].rat&&cleared.has(room)?{...rooms[room],z:rooms[room].z-.9}:rooms[room],b=rooms[j];const destination=b.rat&&!cleared.has(j)?{...b,z:b.z-.9}:b;travel={j,t:0,crawl:false,from:a,to:destination,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
-function beginEncounter(){if(!exploring||travel||cleared.has(room))return;loadSwing();loadBlock();$('enemyName').textContent=enemyTypes.skeleton.name;toolsPanel.style.display='none';document.body.classList.add('in-combat');exploring=false;$('bagPanel').style.display='none';edgeVelocity=0;const preview=rooms[room].guardRig;if(preview)preview.model.visible=false;markers.clear();dungeon.visible=true;dungeon.position.set(-rooms[room].x,0,-rooms[room].z);camera.position.set(0,CFG.eye,0);camera.updateMatrixWorld(true);oldArena.forEach(o=>o.visible=false);heading=0;enemy.root.visible=true;view.visible=true;st.started=true;enemyClock=0;enemy.hp=enemyTypes.skeleton.hp;enemy.dead=0;finishUsed=false;st.trk=null;st.buffer=0;st.lunge=0;enemy.root.position.set(0,0,-CFG.enemyDist);$('eh').style.width='100%';$('en').style.display='block';$('explore').style.display='none';syncAudioMix();startGuardLesson();}
+function beginEncounter(){if(!exploring||travel||cleared.has(room))return;loadSwing();loadBlock();$('enemyName').textContent=enemyTypes.skeleton.name;toolsPanel.style.display='none';document.body.classList.add('in-combat');exploring=false;$('bagPanel').style.display='none';edgeVelocity=0;const preview=rooms[room].guardRig;if(preview)preview.model.visible=false;markers.clear();dungeon.visible=true;dungeon.position.set(-rooms[room].x,0,-rooms[room].z);camera.position.set(0,CFG.eye,0);camera.updateMatrixWorld(true);oldArena.forEach(o=>o.visible=false);heading=0;enemy.root.visible=true;view.visible=true;st.started=true;enemyClock=0;enemy.hp=enemyTypes.skeleton.hp;enemy.dead=0;activeBattleDamageMultiplier=nextBattleDamageMultiplier;nextBattleDamageMultiplier=1;finishUsed=false;st.trk=null;st.buffer=0;st.lunge=0;enemy.root.position.set(0,0,-CFG.enemyDist);$('eh').style.width='100%';$('en').style.display='block';$('explore').style.display='none';syncAudioMix();startGuardLesson();}
 function endEncounter(){
  resetGuardLesson();
  const r=rooms[room];
@@ -1501,12 +1653,12 @@ function updateDungeon(dt){
   rr.lamp.intensity+=(target-rr.lamp.intensity)*(1-Math.exp(-dt*1.6));
   rr.lamp.visible=rr.lamp.intensity>.009&&(prisonerLit||!rr.rat&&!rr.npc);
  }
-if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listener,p=camera.position,f=listenerForward;camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}propBreakCooldown=Math.max(0,propBreakCooldown-dt);kickWall=Math.max(0,kickWall-dt);kickLeg.visible=false;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}syncRoomVisibility();
+if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listener,p=camera.position,f=listenerForward;camera.getWorldDirection(f);if(l.positionX){l.positionX.value=p.x;l.positionY.value=p.y;l.positionZ.value=p.z;l.forwardX.value=f.x;l.forwardY.value=f.y;l.forwardZ.value=f.z;l.upX.value=0;l.upY.value=1;l.upZ.value=0;}}if(inspectPanel.style.display==='block'&&inspectRenderer){if(!inspectDrag)inspectModel.rotation.y+=dt*.45;inspectRenderer.render(inspectScene,inspectCamera);}propBreakCooldown=Math.max(0,propBreakCooldown-dt);kickWall=Math.max(0,kickWall-dt);kickLeg.visible=false;if(kickLeg.visible){const u=Math.sin(Math.PI*kickWall/.32);kickLeg.position.set(.22,-.66+u*.36,-.28-u*.48);kickLeg.rotation.x=-u*1.1;}syncRoomVisibility();cullRoomLamps();
  const ambientTarget=inScene?.33:room<=1?.37:room===7?.44:.36;
  dungeonAmbient.intensity+=(ambientTarget-dungeonAmbient.intensity)*(1-Math.exp(-dt*4));
  dungeonAmbient.color.lerp(inScene?scriptedHemi:envHemi,1-Math.exp(-dt*3));
  dungeonAmbient.groundColor.lerp(inScene?scriptedGround:envGround,1-Math.exp(-dt*3));
- if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';tickDoorBoards(dt);for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
+ if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';tickDoorBoards(dt);for(let i=rubble.length-1;i>=0;i--){const f=rubble[i];f.age=(f.age||0)+dt;if(f.age>=4.2){f.o.visible=false;if(f.o.parent)f.o.parent.remove(f.o);for(const entry of f.fadeMats||[])entry.material.dispose();rubble.splice(i,1);continue;}if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}if(f.age>=2.8){if(!f.fadeMats){f.fadeMats=[];f.o.traverse(n=>{if(!n.isMesh||!n.material)return;n.material=Array.isArray(n.material)?n.material.map(m=>{const c=m.clone();c.transparent=true;c.depthWrite=false;f.fadeMats.push({material:c,opacity:m.opacity??1});return c;}):(()=>{const c=n.material.clone();c.transparent=true;c.depthWrite=false;f.fadeMats.push({material:c,opacity:n.material.opacity??1});return c;})();});}const fade=1-(f.age-2.8)/1.4;for(const entry of f.fadeMats)entry.material.opacity=entry.opacity*Math.max(0,fade);}}if(cheeseDropSettling&&rooms[0].cheesePickup?.visible){const drop=rooms[0].cheesePickup;drop.position.x+=cheeseDropVx*dt;drop.position.z+=cheeseDropVz*dt;drop.position.y+=cheeseDropVy*dt;cheeseDropVy-=6.5*dt;if(drop.position.y<=.14){drop.position.y=.14;cheeseDropVx=cheeseDropVy=cheeseDropVz=0;cheeseDropSettling=false;}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
  descending+=dt;
  const cabin=rooms[room];
  dungeon.position.y=Math.min(3,descending*.7);
