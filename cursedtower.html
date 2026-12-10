@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 162 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 163 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -1091,38 +1091,44 @@ for(let i=0;i<7;i++){
 }
 
 const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.16*gothicScaleY,.19);barricadeDoor.scale.set(gothicScaleX,gothicScaleY,1);
-const doorBoards=[];
+const doorBoards=[],fallenDoorBoards=[];
 const boardMats=[doorWoodDark,doorWood,doorWoodLight,doorWoodDark,doorWood,doorWoodLight,doorWood,doorWoodDark,doorWoodLight];
-// Narrow, individually uneven vertical planks leave the pointed stone arch visible around the door.
+// Match the inner quadratic arch exactly, with narrow seams and chipped ends.
+const topAt=px=>{const t=Math.sqrt(Math.max(0,1-Math.abs(px)/1.43));return 2.02+1.28*t-.14*t*t;};
 for(let i=0;i<9;i++){
- const x=-1.16+i*.29;
- const topAt=(px)=>{const t=1-Math.sqrt(Math.min(1,Math.abs(px)/1.43));return 2.02+1.28*t-.14*t*t;};
- const bottom=.045, leftX=x-.1375,rightX=x+.1375;
- const shape=new T.Shape();shape.moveTo(-.1375,bottom-1.16);shape.lineTo(.1375,bottom-1.16);
- for(let j=0;j<=8;j++){const px=rightX-(rightX-leftX)*j/8;shape.lineTo(px-x,topAt(px)-1.16-.035);}
+ const x=(i-4)*.315,half=.153,bottom=.035;
+ const shape=new T.Shape();
+ shape.moveTo(-half,bottom);shape.lineTo(half,bottom);
+ for(let j=0;j<=16;j++){
+  const px=half-j*2*half/16;
+  let top=topAt(x+px)-.025;
+  if(i===3||i===6)top-=(i===3?.32:.22)*(0.65+.35*Math.sin(j*2.1)**2);
+  shape.lineTo(px,top);
+ }
+ if(i===2){shape.lineTo(-half,1.18);shape.lineTo(-half+.10,.99);shape.lineTo(-half,.83);}
  shape.closePath();
- const board=part(new T.ExtrudeGeometry(shape,{depth:.115,bevelEnabled:false}),boardMats[i],x,0,-.0575,barricadeDoor);
- const height=topAt(x)-bottom,y=(topAt(x)+bottom)/2-1.16;
+ const board=part(new T.ExtrudeGeometry(shape,{depth:.105,bevelEnabled:false}),boardMats[i],x,-1.16,-.0525,barricadeDoor);
+ // Center geometry on its own pivot so the plank falls flat without protruding.
+ board.geometry.computeBoundingBox();const center=board.geometry.boundingBox.getCenter(new T.Vector3());
+ board.geometry.translate(-center.x,-center.y,-center.z);board.position.add(center);
  doorBoards.push(board);
- for(const py of [-height*.39,height*.39])part(new T.SphereGeometry(.025,7,6),doorIron,x,y+py,.072,barricadeDoor);
 }
-// A few battered crosspieces and two fallen-looking diagonal braces, not a neat giant X.
-const braceA=block(barricadeDoor,-.08,-.02,.12,2.48,.145,.12,doorWoodDark);
-braceA.rotation.z=.69;
-const braceB=block(barricadeDoor,.12,-.12,.145,2.20,.13,.12,doorWoodLight);
-braceB.rotation.z=-.73;
-const braceC=block(barricadeDoor,-.22,.48,.13,1.72,.12,.11,doorWoodDark);
-braceC.rotation.z=.10;
-const braceD=block(barricadeDoor,.50,-.58,.13,1.18,.11,.10,doorWood);
-braceD.rotation.z=-.08;
-for(const x of [-1.10,-.38,.38,1.10]){
- for(const y of [-.68,.68])part(new T.SphereGeometry(.035,7,6),doorIron,x,y,.245,barricadeDoor);
+function dropDoorBoard(i){
+ const o=doorBoards[i];if(!o||o.parent!==barricadeDoor)return;
+ collapse.attach(o);
+ const from=o.position.clone(),q=o.quaternion.clone();
+ const side=i%2?1:-1;
+ const to=new T.Vector3(side*(.38+Math.floor(i/2)*.24),.065+(i%3)*.025,.85+(i%3)*.24);
+ const endQ=new T.Quaternion().setFromEuler(new T.Euler(Math.PI/2,0,side*(.22+i*.11),'YXZ'));
+ fallenDoorBoards.push({o,from,q,to,endQ,t:0,d:.65+(i%3)*.10});
 }
-// A few black iron nail straps, deliberately irregular and battered.
-for(const y of [-.82,.82]){
- const strap=block(barricadeDoor,0,y,.205,2.70,.065,.045,doorIron);
- strap.rotation.z=y>0?.015:-.025;
- for(let i=0;i<9;i++)part(new T.SphereGeometry(.025,7,6),doorWoodLight,-1.18+i*.295,y,.238,barricadeDoor);
+function tickDoorBoards(dt){
+ for(const f of fallenDoorBoards){
+  if(f.t>=f.d)continue;
+  f.t=Math.min(f.d,f.t+dt);const u=f.t/f.d;
+  f.o.position.copy(f.from).lerp(f.to,u);f.o.position.y+=.16*Math.sin(Math.PI*u);
+  f.o.quaternion.copy(f.q).slerp(f.endQ,u);
+ }
 }
 
 // Broken boards are already scattered around the threshold before the player touches the door.
@@ -1162,18 +1168,12 @@ interactables.push(barricadeTarget={obj:barricadeDoor,room:6,label:'Вылома
  dungeonSound('impact',barricadeDoor);
  burst(impact,doorHits>=3?34:16,new T.Vector3(0,.18,1));
  if(doorHits<3){
-  const loosen=doorHits===1?.018:.052;
-  doorBoards.forEach((board,i)=>{board.rotation.z+=(i%2?1:-1)*loosen*(1+(i%3)*.16);});
-  barricadeDoor.rotation.z+=(doorHits===1?.012:-.018);
+  for(const i of (doorHits===1?[4]:[3,5]))dropDoorBoard(i);
   barricadeTarget.label='Выломать дверь · '+doorHits+'/3';
-  say(doorHits===1?'Доски затрещали. Нужно ударить ещё':'Крепления почти вырваны. Последний удар!',1.8);
   return;
  }
  collapseOpen=true;
- for(const o of [...barricadeDoor.children]){
-  collapseRoom.group.attach(o);
-  rubble.push({o,v:new T.Vector3((Math.random()-.5)*2.8,.9+Math.random()*1.8,1.0+Math.random()*2.2)});
- }
+ for(let i=0;i<doorBoards.length;i++)dropDoorBoard(i);
  barricadeDoor.visible=false;
  burst(impact,46,new T.Vector3(0,.35,1));
  dungeonSound('creak',doorFrame);
@@ -1333,7 +1333,7 @@ if(hitAudio&&hitAudio.listener&&(exploring||st.started)){const l=hitAudio.listen
  dungeonAmbient.intensity+=(ambientTarget-dungeonAmbient.intensity)*(1-Math.exp(-dt*4));
  dungeonAmbient.color.lerp(inScene?scriptedHemi:envHemi,1-Math.exp(-dt*3));
  dungeonAmbient.groundColor.lerp(inScene?scriptedGround:envGround,1-Math.exp(-dt*3));
- if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
+ if(lastMouseX===null||dungeonInputBlocked())hoverLabel.style.display='none';tickDoorBoards(dt);for(const f of rubble){if(f.o.position.y>.13||f.v.y>0){f.v.y-=7*dt;f.o.position.addScaledVector(f.v,dt);f.o.rotation.z+=dt*2;if(f.o.position.y<.13){f.o.position.y=.13;f.v.set(0,0,0);}}}for(const r of rooms){if(r.group.visible&&r.man)r.man.scale.y=1+.012*Math.sin(st.time*2);}if(descending){
  descending+=dt;
  const cabin=rooms[room];
  dungeon.position.y=Math.min(3,descending*.7);
