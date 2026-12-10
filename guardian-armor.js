@@ -2,8 +2,16 @@
 
 async function mountCodexArmor({previewRoot,joints,armorParts}){
  const loader=new THREE.GLTFLoader();
- const assetUrl='https://raw.githubusercontent.com/yoyobay38-glitch/CursedTower/codex/skeleton-redesign/assets/models/dead-guard.glb';
- const gltf=await loader.loadAsync(assetUrl);
+ const chunkPaths=Array.from({length:9},(_,i)=>'assets/models/dead-guard-b64/part-'+String(i).padStart(2,'0')+'.txt?v=174');
+ const encodedParts=await Promise.all(chunkPaths.map(async path=>{
+  const response=await fetch(path);
+  if(!response.ok)throw new Error('Не удалось загрузить часть модели: '+path+' · HTTP '+response.status);
+  return (await response.text()).trim();
+ }));
+ const binary=atob(encodedParts.join(''));
+ const bytes=new Uint8Array(binary.length);
+ for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+ const gltf=await new Promise((resolve,reject)=>loader.parse(bytes.buffer,'',resolve,reject));
  const parts={
   Torso:joints.torso,Hips:joints.hips,Head:joints.head,
   Upper_R:joints.right.shoulder,Fore_R:joints.right.elbow,
