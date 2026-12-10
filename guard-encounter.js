@@ -247,7 +247,7 @@ function tickGuardAwakening(dt){
       const t=cl((value-.12)/.88,0,1);
       return t*t*t*(t*(t*6-15)+10);
     };
-    const dropAt=door?.90:.78;
+    const dropAt=door?2.2:.78;
     const fallDuration=Math.sqrt(Math.max(.01,emblem.y-.055)/4.9);
     const fallEnd=dropAt+fallDuration;
     const centerDuration=2.25;
