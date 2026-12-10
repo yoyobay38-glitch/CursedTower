@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 165 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 166 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -1093,35 +1093,41 @@ for(let i=0;i<7;i++){
 const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.16*gothicScaleY,.065);barricadeDoor.scale.set(gothicScaleX,gothicScaleY,1);
 const doorBoards=[],fallenDoorBoards=[];
 const boardMats=[doorWoodDark,doorWood,doorWoodLight,doorWoodDark,doorWood,doorWoodLight,doorWood,doorWoodDark,doorWoodLight];
-// Fit timber behind the masonry lip; irregular seams only between courses.
-const halfAt=y=>{
- if(y<=2.02)return 1.43;
- const t=Math.max(0,Math.min(1,(1.28-Math.sqrt(Math.max(0,1.28*1.28-.56*(y-2.02))))/.28));
- return 1.43*(1-t*t);
-};
-const seam=(i,u)=>.012*Math.sin(u*6.283+i*1.7)*Math.sin(Math.PI*u)+.009*Math.sin(u*15+i)*Math.sin(Math.PI*u);
+// Vertical oak planks fitted behind the pointed masonry lip.
+const topAt=x=>{const t=Math.sqrt(Math.max(0,1-Math.abs(x)/1.43));return 2.02+1.28*t-.14*t*t;};
 for(let i=0;i<9;i++){
- const bottom=i===0?-.025:i*.351+.008,top=i===8?3.22:(i+1)*.351-.008;
- const edge=y=>Math.max(.075,halfAt(y)+.075);
+ const x=(i-4)*.335,half=.161+(i===0||i===8?.075:0);
  const shape=new T.Shape();
- for(let j=0;j<=24;j++){
-  const u=j/24,y=bottom+(i===0?0:seam(i,u));
-  const x=(2*u-1)*edge(y);
-  if(j===0)shape.moveTo(x,y);else shape.lineTo(x,y);
- }
- for(let j=1;j<=24;j++){const y=bottom+(top-bottom)*j/24;shape.lineTo(edge(y),y);}
- for(let j=1;j<=24;j++){
-  const u=1-j/24,y=top+(i===8?0:seam(i+1,u))-(i===4||i===6?.035*Math.pow(Math.sin(Math.PI*u),12):0);
-  shape.lineTo((2*u-1)*edge(y),y);
- }
- for(let j=1;j<=24;j++){const y=top-(top-bottom)*j/24;shape.lineTo(-edge(y),y);}
+ const edge=(side,u)=>side*half+.009*Math.sin(u*13+i)*Math.sin(Math.PI*u);
+ shape.moveTo(-half,-.025);shape.lineTo(half,-.025);
+ for(let j=1;j<=20;j++){const u=j/20,px=edge(1,u);shape.lineTo(px,-.025+u*(topAt(x+px)+.075+.025));}
+ for(let j=1;j<=24;j++){const px=half-2*half*j/24;shape.lineTo(px,topAt(x+px)+.075);}
+ for(let j=19;j>=0;j--){const u=j/20,px=edge(-1,u);shape.lineTo(px,-.025+u*(topAt(x+px)+.1));}
  shape.closePath();
- const mat=boardMats[i].clone();
- if(mat.map){mat.map=mat.map.clone();mat.map.center.set(.5,.5);mat.map.rotation+=Math.PI/2;mat.map.needsUpdate=true;}
- const board=part(new T.ExtrudeGeometry(shape,{depth:.105,bevelEnabled:false}),mat,0,-1.16,-.0525,barricadeDoor);
+ const board=part(new T.ExtrudeGeometry(shape,{depth:.105,bevelEnabled:false}),boardMats[i],x,-1.16,-.0525,barricadeDoor);
  board.geometry.computeBoundingBox();const center=board.geometry.boundingBox.getCenter(new T.Vector3());
  board.geometry.translate(-center.x,-center.y,-center.z);board.position.add(center);
  doorBoards.push(board);
+}
+// Forged ornamental hinge straps, split into plank-local pieces so they fall with the timber.
+const forged=doorIron.clone();forged.color.setHex(0x292724);forged.roughness=.86;
+function ironStroke(points,radius){
+ for(let j=1;j<points.length;j++){
+  const a=new T.Vector3(points[j-1][0],points[j-1][1]-1.16,.078),b=new T.Vector3(points[j][0],points[j][1]-1.16,.078);
+  const mid=a.clone().add(b).multiplyScalar(.5),i=Math.max(0,Math.min(8,Math.round(mid.x/.335)+4));
+  const mesh=new T.Mesh(new T.CylinderGeometry(radius,radius,a.distanceTo(b)+.012,7),forged);
+  barricadeDoor.add(mesh);mesh.position.copy(mid);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),b.sub(a).normalize());
+  barricadeDoor.updateMatrixWorld(true);doorBoards[i].attach(mesh);
+ }
+}
+for(const side of [-1,1])for(const y of [.65,1.65]){
+ const pts=(arr)=>arr.map(([x,h])=>[side*x,y+h]);
+ ironStroke(pts([[1.35,0],[.95,0],[.55,0],[.43,.045],[.55,.09]]),.035);
+ for(const sign of [-1,1]){
+  const p=[];for(let j=0;j<=28;j++){const t=j/28,ang=t*Math.PI*1.8,rad=.22*(1-t)+.035;p.push([side*(.94+rad*Math.cos(ang)),y+sign*(.23+rad*Math.sin(ang))]);}
+  ironStroke(pts([[1.23,0],[1.12,sign*.19],[.94,sign*.23]]),.022);ironStroke(p,.022);
+  ironStroke(pts([[.78,0],[.69,sign*.13],[.57,sign*.17],[.49,sign*.12]]),.018);
+ }
 }
 function dropDoorBoard(i){
  const o=doorBoards[i];if(!o||o.parent!==barricadeDoor)return;
