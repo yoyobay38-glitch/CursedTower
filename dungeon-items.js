@@ -1,9 +1,10 @@
 'use strict';
 
+const craftedInventory={};
 const items = [
  {id:'cheese',title:'Сыр',description:'Кусок сыра, найденный в караульной.',category:'mat',model:'cheese',amount:()=>cheeseCount,stack:true},
  {id:'poison',title:'Яд',description:'Флакон неизвестного яда.',category:'mat',model:'poison',amount:()=>poisonCount,stack:true},
- {id:'poisoned-cheese',title:'Отравленный сыр',description:'Приманка, пропитанная ядом. Не предназначена для еды.',category:'quest',model:'poisoned-cheese',amount:()=>poisonedCheeseCount,stack:true},
+ {id:'poisoned-cheese',title:'Отравленный сыр',description:'Сыр, пропитанный ядом. Опасно есть.',category:'use',model:'poisoned-cheese',amount:()=>poisonedCheeseCount,stack:true},
  {id:'half-left',title:'Левая половина эмблемы',description:'Часть эмблемы лифта',category:'quest',model:'emblem',amount:()=>Number(cellEmblemFound&&!emblemFound&&!emblemInserted)},
  {id:'half-right',title:'Правая половина эмблемы',description:'Часть эмблемы лифта',category:'quest',model:'emblem',amount:()=>Number(guardEmblemFound&&!emblemFound&&!emblemInserted)},
   {id: 'potion', title: 'Зелье лечения', description: '+45 здоровья', category: 'use',
@@ -25,7 +26,33 @@ const items = [
 
 
 let inventorySelected=null, inventoryParts=null, inventoryMessage='', inventoryTest=false;
-const inventoryRecipes=[{parts:['cheese','poison'],result:'poisoned-cheese',apply:()=>{cheeseCount--;poisonCount--;poisonedCheeseCount++;}},{parts:['half-left','half-right'],result:'lift-emblem',apply:()=>{emblemFound=true;}}];
+const inventoryRecipes=[
+ {parts:['cheese','poison'],result:'poisoned-cheese',apply:()=>{cheeseCount--;poisonCount--;poisonedCheeseCount++;}},
+ {parts:['half-left','half-right'],result:'lift-emblem',apply:()=>{emblemFound=true;}},
+ {parts:['potion','poison'],result:'toxic-potion',apply:()=>{potions--;poisonCount--;craftedInventory['toxic-potion']=(craftedInventory['toxic-potion']||0)+1;}},
+ {parts:['corridor-key','potion'],result:'spilled-potion',apply:()=>{potions--;corridorKey=false;craftedInventory['spilled-potion']=(craftedInventory['spilled-potion']||0)+1;}}
+];
+const craftedDefs={
+ 'toxic-potion':{title:'Отравленное зелье',description:'Смертельная смесь яда и лечебного зелья.',model:'poison',category:'use'},
+ 'spilled-potion':{title:'Пустой флакон',description:'Зелье пролилось при попытке смешать его с ключом. Эффекта нет.',model:'potion',category:'mat'},
+ 'mystery-mix':{title:'Странная смесь',description:'Неизвестный результат смешивания двух предметов.',model:'poison',category:'use'}
+};
+function addCraftedItem(id){const def=craftedDefs[id]||craftedDefs['mystery-mix'];if(!items.some(x=>x.id===id))items.push({id,title:def.title,description:def.description,model:def.model,category:def.category,amount:()=>craftedInventory[id]||0,stack:true});craftedInventory[id]=(craftedInventory[id]||0)+1;}
+function useInventoryItem(item){
+ if(item.id==='poison'||item.id==='poisoned-cheese'||item.id==='toxic-potion'){
+  if(item.id==='poison')poisonCount--;else if(item.id==='poisoned-cheese')poisonedCheeseCount--;else craftedInventory[item.id]--;
+  updatePotion();say('ТЫ ОТРАВЛЕН',2);damagePlayer(999);return;
+ }
+ if(item.id==='cheese'){if(st.hp>=100){inventoryMessage='Здоровье уже полное';updatePotion();return;}cheeseCount--;st.hp=Math.min(100,st.hp+18);say('Сыр восстановил немного здоровья',1.8);}
+ else if(item.id==='potion'){if(st.hp>=100){inventoryMessage='Здоровье уже полное';updatePotion();return;}potions--;st.hp=100;say('Здоровье полностью восстановлено',1.8);}
+ else if(item.id==='ring'){ringEquipped=!ringEquipped;st.stam=Math.min(st.stam,ringEquipped?110:100);}
+ else if(item.id==='lift-emblem'||item.id.startsWith('half-')||item.id==='corridor-key'){inventoryMessage='Этот предмет используется в определённом месте';updatePotion();return;}
+ else if(item.id==='wood'){inventoryMessage='Древесина пока не имеет способа применения';updatePotion();return;}
+ else if(item.id==='spilled-potion'){craftedInventory[item.id]--;inventoryMessage='Пустой флакон. Никакого эффекта.';}
+ else {inventoryMessage='Использовать этот предмет сейчас нельзя';updatePotion();return;}
+ updatePlayerHud(0);updatePotion();
+}
+
 function inventoryGrant(id){
  switch(id){case 'cheese':cheeseCount++;break;case 'poison':poisonCount++;break;case 'poisoned-cheese':poisonedCheeseCount++;break;case 'potion':potions++;break;case 'wood':resources++;break;case 'corridor-key':corridorKey=true;break;case 'ring':ringFound=true;break;case 'half-left':case 'half-right':if(emblemInserted){inventoryMessage='Эмблема уже установлена в лифт';updatePotion();return;}if(emblemFound){emblemFound=false;cellEmblemFound=false;guardEmblemFound=false;}if(id==='half-left')cellEmblemFound=true;else guardEmblemFound=true;break;case 'lift-emblem':inventoryMessage='Целую эмблему необходимо собрать вручную';updatePotion();return;}
  inventoryMessage='Предмет добавлен';updatePotion();
@@ -58,8 +85,8 @@ function updatePotion(){
  const button=(label,fn,disabled=false)=>{const b=document.createElement('button');b.textContent=label;b.disabled=disabled;b.onclick=fn;d.appendChild(b);};
  const line=(tag,value)=>{const el=document.createElement(tag);el.textContent=value;d.appendChild(el);};
  if(inventoryTest){line('h2','Выдача предметов');for(const i of items.filter(i=>i.id!=='lift-emblem'))button('+ '+i.title,()=>inventoryGrant(i.id));button('Назад',()=>{inventoryTest=false;updatePotion();});}
- else if(current&&inventoryParts){line('h2','Объединение');const tray=document.createElement('div');tray.className='inventory-combine';for(const id of [current.id,...inventoryParts]){const i=items.find(x=>x.id===id),b=document.createElement('button');b.innerHTML=inventoryIcon(i);b.title=i.title;b.disabled=id===current.id;b.onclick=()=>{inventoryParts=inventoryParts.filter(x=>x!==id);updatePotion();};tray.appendChild(b);}d.appendChild(tray);line('p','Выберите дополнительные предметы в рюкзаке.');button('Соединить',()=>{const ids=[current.id,...inventoryParts].sort().join('|');const recipe=inventoryRecipes.find(r=>r.parts.slice().sort().join('|')===ids&&r.parts.every(id=>items.find(i=>i.id===id).amount()>0));if(recipe){recipe.apply();inventorySelected=recipe.result;inventoryParts=null;inventoryMessage='Получено: '+items.find(i=>i.id===recipe.result).title;dungeonSound('pickup');}else inventoryMessage='Эти предметы нельзя объединить';updatePotion();},!inventoryParts.length);button('Отменить',()=>{inventoryParts=null;inventoryMessage='';updatePotion();});}
- else if(current){const art=document.createElement('div');art.className='inventory-art';art.innerHTML=inventoryIcon(current);d.appendChild(art);line('h2',current.title);line('p',current.description);line('p','Количество: '+current.amount());button(current.equipped?.()?'Снять':'Использовать',()=>{current.use();updatePotion();},!current.use);button('Объединить',()=>{inventoryParts=[];inventoryMessage='';updatePotion();});button('Выбросить',()=>{if(current.id==='potion')potions--;else if(current.id==='wood')resources--;else if(current.id==='cheese')cheeseCount--;else if(current.id==='poison')poisonCount--;else if(current.id==='ring'){ringFound=ringEquipped=false;st.stam=Math.min(st.stam,100);}updatePotion();},current.category==='quest');}
+ else if(current&&inventoryParts){line('h2','Объединение');const tray=document.createElement('div');tray.className='inventory-combine';for(const id of [current.id,...inventoryParts]){const i=items.find(x=>x.id===id),b=document.createElement('button');b.innerHTML=inventoryIcon(i);b.title=i.title;b.disabled=id===current.id;b.onclick=()=>{inventoryParts=inventoryParts.filter(x=>x!==id);updatePotion();};tray.appendChild(b);}d.appendChild(tray);line('p','Выберите дополнительные предметы в рюкзаке.');button('Соединить',()=>{const ids=[current.id,...inventoryParts].sort().join('|');const recipe=inventoryRecipes.find(r=>r.parts.slice().sort().join('|')===ids&&r.parts.every(id=>items.find(i=>i.id===id).amount()>0));if(recipe){recipe.apply();inventorySelected=recipe.result;inventoryParts=null;inventoryMessage='Получено: '+items.find(i=>i.id===recipe.result).title;dungeonSound('pickup');}else{const selectedItems=[current.id,...inventoryParts];const ids=selectedItems.slice().sort().join('|');if(selectedItems.length===2&&selectedItems.every(id=>items.find(i=>i.id===id)?.amount()>0)){selectedItems.forEach(id=>{const it=items.find(i=>i.id===id);if(id==='cheese')cheeseCount--;else if(id==='poison')poisonCount--;else if(id==='potion')potions--;else if(id==='wood')resources--;else if(id==='ring')ringFound=ringEquipped=false;else if(id==='corridor-key')corridorKey=false;else if(id==='poisoned-cheese')poisonedCheeseCount--;else if(craftedInventory[id])craftedInventory[id]--;});addCraftedItem('mystery-mix');inventorySelected='mystery-mix';inventoryParts=null;inventoryMessage='Получилась странная смесь';}else inventoryMessage='Эти предметы нельзя объединить';}updatePotion();},!inventoryParts.length);button('Отменить',()=>{inventoryParts=null;inventoryMessage='';updatePotion();});}
+ else if(current){const art=document.createElement('div');art.className='inventory-art';art.innerHTML=inventoryIcon(current);d.appendChild(art);line('h2',current.title);line('p',current.description);line('p','Количество: '+current.amount());button(current.id==='ring'&&current.equipped?.()?'Снять':'Использовать',()=>useInventoryItem(current),false);button('Объединить',()=>{inventoryParts=[];inventoryMessage='';updatePotion();});button('Выбросить',()=>{if(current.id==='potion')potions--;else if(current.id==='wood')resources--;else if(current.id==='cheese')cheeseCount--;else if(current.id==='poison')poisonCount--;else if(current.id==='ring'){ringFound=ringEquipped=false;st.stam=Math.min(st.stam,100);}updatePotion();},current.category==='quest');}
  else line('p','Рюкзак пуст');
  if(current&&!inventoryParts&&!inventoryTest){const actions=document.createElement('div');actions.className='inventory-actions';for(const b of [...d.querySelectorAll(':scope > button')])actions.appendChild(b);d.appendChild(actions);}if(inventoryMessage)line('p',inventoryMessage);
 }
