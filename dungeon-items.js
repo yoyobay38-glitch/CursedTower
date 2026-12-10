@@ -24,7 +24,7 @@ const items = [
 let inventorySelected=null, inventoryParts=null, inventoryMessage='', inventoryTest=false;
 const inventoryRecipes=[{parts:['half-left','half-right'],result:'lift-emblem',apply:()=>{emblemFound=true;}}];
 function inventoryGrant(id){
- switch(id){case 'potion':potions++;break;case 'wood':resources++;break;case 'corridor-key':corridorKey=true;break;case 'ring':ringFound=true;break;case 'half-left':cellEmblemFound=true;break;case 'half-right':guardEmblemFound=true;break;case 'lift-emblem':cellEmblemFound=guardEmblemFound=emblemFound=true;break;}
+ switch(id){case 'potion':potions++;break;case 'wood':resources++;break;case 'corridor-key':corridorKey=true;break;case 'ring':ringFound=true;break;case 'half-left':case 'half-right':if(emblemInserted){inventoryMessage='Эмблема уже установлена в лифт';updatePotion();return;}if(emblemFound){emblemFound=false;cellEmblemFound=false;guardEmblemFound=false;}if(id==='half-left')cellEmblemFound=true;else guardEmblemFound=true;break;case 'lift-emblem':cellEmblemFound=guardEmblemFound=emblemFound=true;break;}
  inventoryMessage='Предмет добавлен';updatePotion();
 }
 function inventoryIcon(item){
