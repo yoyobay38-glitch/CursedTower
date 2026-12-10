@@ -30,7 +30,8 @@ function inventoryGrant(id){
 function inventoryIcon(item){
  const paths={potion:'<path d="M38 18H62V38L77 65Q85 90 50 90Q15 90 23 65L38 38Z" fill="#a32d36" stroke="#e5bda4" stroke-width="3"/><rect x="35" y="9" width="30" height="15" rx="3" fill="#aa8251"/>',key:'<circle cx="30" cy="30" r="17" fill="none" stroke="#d8b36c" stroke-width="10"/><path d="M43 43L80 80M65 65L77 53M75 75L87 63" stroke="#d8b36c" stroke-width="9"/>',ring:'<ellipse cx="50" cy="54" rx="29" ry="32" fill="none" stroke="#cba45e" stroke-width="12"/><path d="M35 24L50 12L65 24L50 39Z" fill="#638575" stroke="#e2c37b" stroke-width="3"/>',wood:'<rect x="20" y="30" width="65" height="40" rx="9" fill="#88623c" stroke="#b99360" stroke-width="3"/><ellipse cx="22" cy="50" rx="13" ry="20" fill="#c2a176" stroke="#694829" stroke-width="4"/><path d="M39 39H76M39 51H76M39 62H76" stroke="#533a24" stroke-width="3"/>',emblem:'<circle cx="50" cy="50" r="40" fill="#99713a" stroke="#e0b66d" stroke-width="3"/><circle cx="50" cy="50" r="28" fill="none" stroke="#51391e" stroke-width="6"/><path d="M50 24L72 50L50 76L28 50Z" fill="#624523" stroke="#d7b16b" stroke-width="2"/>'};
  let p=paths[item.model]||paths.wood;
- if(item.id==='half-left'||item.id==='half-right')p='<svg viewBox="0 0 100 100" x="'+(item.id==='half-left'?20:-20)+'" width="100" height="100"><defs><clipPath id="half-'+item.id+'"><rect x="'+(item.id==='half-left'?0:50)+'" width="50" height="100"/></clipPath></defs><g clip-path="url(#half-'+item.id+')">'+p+'</g></svg>';
+ if(item.id==='half-left')p='<path d="M62 10 A40 40 0 0 0 62 90 L62 10Z" fill="#99713a" stroke="#e0b66d" stroke-width="3"/><path d="M62 23 A27 27 0 0 0 62 77" fill="none" stroke="#51391e" stroke-width="6"/><path d="M62 25L40 50L62 75Z" fill="#624523" stroke="#d7b16b" stroke-width="2"/>';
+ if(item.id==='half-right')p='<path d="M38 10 A40 40 0 0 1 38 90 L38 10Z" fill="#99713a" stroke="#e0b66d" stroke-width="3"/><path d="M38 23 A27 27 0 0 1 38 77" fill="none" stroke="#51391e" stroke-width="6"/><path d="M38 25L60 50L38 75Z" fill="#624523" stroke="#d7b16b" stroke-width="2"/>';
  return '<svg viewBox="0 0 100 100" aria-hidden="true">'+p+'</svg>';
 }
 function updatePotion(){
@@ -44,7 +45,7 @@ function updatePotion(){
  grid.replaceChildren();
  for(let n=0;n<Math.max(21,visible.length);n++){
  const item=visible[n],b=document.createElement('button');b.className='inventory-slot';
- if(item){b.title=item.title;b.setAttribute('aria-label',item.title);b.innerHTML=inventoryIcon(item)+(item.stack?'<span>×'+item.amount()+'</span>':'')+(item.equipped?.()?'<small>✓</small>':'');b.classList.toggle('selected',item.id===inventorySelected||!!inventoryParts?.includes(item.id));b.onclick=()=>{inventoryMessage='';if(inventoryParts){if(item.id!==inventorySelected){inventoryParts=inventoryParts.includes(item.id)?inventoryParts.filter(x=>x!==item.id):[...inventoryParts,item.id];}}else inventorySelected=item.id;updatePotion();};}else b.disabled=true;
+ if(item){b.title=item.title;b.setAttribute('aria-label',item.title);b.innerHTML=inventoryIcon(item)+(item.stack?'<span>×'+item.amount()+'</span>':'')+(item.equipped?.()?'<small>✓</small>':'');if(item.id.startsWith('half-')){const label=document.createElement('small');label.textContent=item.id==='half-left'?'½ Л':'½ П';b.appendChild(label);}b.classList.toggle('selected',item.id===inventorySelected||!!inventoryParts?.includes(item.id));b.onclick=()=>{inventoryMessage='';if(inventoryParts){if(item.id!==inventorySelected){inventoryParts=inventoryParts.includes(item.id)?inventoryParts.filter(x=>x!==item.id):[...inventoryParts,item.id];}}else inventorySelected=item.id;updatePotion();};}else b.disabled=true;
  grid.appendChild(b);
  }
  $('inventoryCapacity').textContent=owned.length+' / 21';
