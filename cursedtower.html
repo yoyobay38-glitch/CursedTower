@@ -74,16 +74,17 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  <button class="start-choice" id="continueSave" style="display:none;width:min(680px,92vw);margin:8px auto">Продолжить<small>Загрузить последнее сохранение у камина</small></button>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 186 · 11.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 187 · 11.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
-<script src="vendor/GLTFLoader-r128.js?v=185"></script>
-<script src="guardian-render.js?v=185"></script>
+<script src="assets/models/guardian-anatomy.js?v=187"></script>
+<script src="guardian-anatomy.js?v=187"></script>
+<script src="guardian-comparison.js?v=187"></script>
 <script src="floor-one.js?v=186"></script>
 <script src="dungeon-render.js?v=127"></script>
 <script src="dungeon-materials.js?v=127"></script>
 <script src="dungeon-environment.js?v=186"></script>
 <script src="dungeon-interaction.js?v=125"></script>
-<script src="guard-encounter.js?v=185"></script>
+<script src="guard-encounter.js?v=187"></script>
 <script src="rat-encounter.js?v=147"></script>
 <script src="dungeon-settings.js?v=127"></script>
 <script src="dungeon-items.js?v=125"></script>
@@ -257,14 +258,16 @@ for(let i=-3;i<=3;i++){
  part(new T.BoxGeometry(.012,.017-(i===2?.007:0),.014),boneMat,i*.017,-.052,z,head);
  part(new T.BoxGeometry(.011,.013,.014),boneMat,i*.016,-.057,z+.004,jaw);
 }
+const oldSkull=head.children.filter(node=>node.isMesh&&!eyes.includes(node));
+const oldMandible=[...jaw.children];
 function eArm(side){const shoulder=new T.Group();shoulder.position.set(side*.255,.56,0);torso.add(shoulder);shoulder.rotation.set(-.3,0,side*.22);bone(shoulder,0,-.15,0,.29,.038);
- const elbow=new T.Group();elbow.position.y=-.3;shoulder.add(elbow);elbow.rotation.x=-.8;bone(elbow,-.025,-.14,0,.26,.025);bone(elbow,.026,-.14,0,.26,.019);part(new T.BoxGeometry(.068,.063,.04),boneMat,0,-.278,0,elbow);
+ const elbow=new T.Group();elbow.position.y=-.3;shoulder.add(elbow);elbow.rotation.x=-.8;bone(elbow,-.025,-.14,0,.26,.025);bone(elbow,.026,-.14,0,.26,.019);const palm=part(new T.BoxGeometry(.068,.063,.04),boneMat,0,-.278,0,elbow);
  const fingers=[];
  for(let i=0;i<4;i++){
   const finger=new T.Group();finger.position.set((i-1.5)*.017,-.304,.008);elbow.add(finger);
   bone(finger,0,-.023,0,.046-i*.004,.007);fingers.push(finger);
  }
- return {shoulder,elbow,fingers}}
+ return {shoulder,elbow,palm,fingers}}
 const right=eArm(-1),left=eArm(1);
 const esw=new T.Group();esw.position.set(0,-.29,0);esw.rotation.x=-1.25;right.elbow.add(esw);
 part(new T.CylinderGeometry(.026,.028,.056,8),armor,0,0,-.057,esw).rotation.x=Math.PI/2;
@@ -323,7 +326,7 @@ for(const parent of [torso,hips,head,right.shoulder,left.shoulder,right.elbow,le
  const bounds=new T.Box3().setFromObject(group); // world bounds recalculated at impact
  armorParts.push({obj:group,parent,p:group.position.clone(),q:group.quaternion.clone(),s:group.scale.clone(),off:false});
 }
-function knockArmor(point,velocity){scene.updateMatrixWorld(true);let best=null,dist=.23;for(const a of armorParts){if(a.off)continue;const box=new T.Box3().setFromObject(a.obj),d=box.distanceToPoint(point);if(d<dist){best=a;dist=d;}}if(!best)return;best.off=true;scene.attach(best.obj);guardianPresentation?.detach(best.obj,guardianSlots.get(best.parent));const v=velocity.clone().normalize().multiplyScalar(1.05);v.y+=.8;v.z+=.25;fallen.push({obj:best.obj,v,spin:(v.x>=0?1:-1)*3.2,armor:true});}
+function knockArmor(point,velocity){scene.updateMatrixWorld(true);let best=null,dist=.23;for(const a of armorParts){if(a.off)continue;const box=new T.Box3().setFromObject(a.obj),d=box.distanceToPoint(point);if(d<dist){best=a;dist=d;}}if(!best)return;best.off=true;scene.attach(best.obj);const v=velocity.clone().normalize().multiplyScalar(1.05);v.y+=.8;v.z+=.25;fallen.push({obj:best.obj,v,spin:(v.x>=0?1:-1)*3.2,armor:true});}
 function warningTexture(rgb){const c=document.createElement('canvas');c.width=768;c.height=192;const x=c.getContext('2d');x.globalCompositeOperation='lighter';function glow(rx,ry,k){x.save();x.translate(384,96);x.scale(rx,ry);const g=x.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'rgba(255,255,255,'+k+')');g.addColorStop(.12,'rgba('+rgb+','+k+')');g.addColorStop(.4,'rgba('+rgb+','+(k*.28)+')');g.addColorStop(1,'rgba('+rgb+',0)');x.fillStyle=g;x.fillRect(-1,-1,2,2);x.restore();}glow(150,90,.55);glow(380,27,.85);glow(380,7,.95);glow(48,30,1);glow(16,12,1);return new T.CanvasTexture(c);}
 const warningBlue=warningTexture('65,150,255'),warningRed=warningTexture('255,45,35');
 const warningFlares=eyes.map(eye=>{const f=new T.Sprite(new T.SpriteMaterial({map:warningBlue,transparent:true,blending:T.AdditiveBlending,depthTest:false,depthWrite:false,toneMapped:false}));f.position.copy(eye.position);f.position.z+=.025;f.visible=false;f.renderOrder=50;head.add(f);return f;});
@@ -503,7 +506,7 @@ function fPoint(e){return [e.clientX/innerWidth*1000,e.clientY/innerHeight*600]}
 finishUI.onpointerdown=e=>{if(!finisher||finisher.strike||e.button!==0)return;e.stopPropagation();gesture={id:e.pointerId,pts:[fPoint(e)]};finishUI.setPointerCapture(e.pointerId)};
 finishUI.onpointermove=e=>{if(!gesture||gesture.id!==e.pointerId)return;const p=fPoint(e),a=gesture.pts[gesture.pts.length-1],d=Math.hypot(p[0]-a[0],p[1]-a[1]);if(d<1)return;const n=Math.ceil(d/3);for(let i=1;i<=n;i++)gesture.pts.push([a[0]+(p[0]-a[0])*i/n,a[1]+(p[1]-a[1])*i/n,0]);drawWound(gesture.pts)};
 finishUI.onpointercancel=()=>{gesture=null;clearWound()};
-function detachKnight(obj,side){scene.updateMatrixWorld(true);scene.attach(obj);guardianPresentation?.detach(obj,0,obj===right.shoulder?1:obj===left.shoulder?2:3);fallen.push({obj,v:new T.Vector3(side*.9,1.3,.25),spin:side*2.7});}
+function detachKnight(obj,side){scene.updateMatrixWorld(true);scene.attach(obj);fallen.push({obj,v:new T.Vector3(side*.9,1.3,.25),spin:side*2.7});}
 finishUI.onpointerup=e=>{if(!gesture||!finisher)return;const pts=gesture.pts.concat([fPoint(e)]);gesture=null;const [x,y,X,Y]=finisher.line,a=pts[0],b=pts[pts.length-1],dx=X-x,dy=Y-y,L=Math.hypot(dx,dy);if(Math.hypot(a[0]-x,a[1]-y)>85||Math.hypot(b[0]-X,b[1]-Y)>85||pts.some(p=>Math.abs((p[0]-x)*dy-(p[1]-y)*dx)/L>65)){ clearWound();return;}
  
  const i=finisher.i;st.trk=buildAttack(A8[[3,5,2][i]],false);st.trk.hit=true;st.drag=0;st.freeze=0;
@@ -546,7 +549,6 @@ function frame(now){
    for(let remaining=elapsed;remaining>.0001&&ratBattle;remaining-=.025)tickCombat(Math.min(.025,remaining));
   }else tickCombat(Math.min(.05,elapsed));
  }
- syncGuardianPresentation(elapsed);
  drawDungeonFrame(now);
 }
 function tickCombat(dt){
@@ -962,22 +964,17 @@ function breakProp(obj){if(propBreakCooldown>0||kickWall>0||!obj.visible)return;
 function corresponding(root,obj){const path=[];while(obj!==enemy.root){path.unshift(obj.parent.children.indexOf(obj));obj=obj.parent;}return path.reduce((p,i)=>p.children[i],root);}
 buildGuardTrail();
 installGuardPreview();
-const guardianSlots=new Map([[torso,1],[hips,2],[head,3],[right.shoulder,4],[left.shoulder,5],
- [right.elbow,6],[left.elbow,7],[knightLegs[1].leg,8],[knightLegs[0].knee,9],[knightLegs[1].knee,10]]);
-const guardianReady=loadGuardianPresentation({
- scene,root:enemy.root,staged:rooms[15].guardRig,slots:guardianSlots,armor:armorParts,
- rootParts:{Hips:hips,Torso:torso,Head:head,Sword:esw,
-   RightArm:right.shoulder,RightForeArm:right.elbow,LeftArm:left.shoulder,LeftForeArm:left.elbow,
-   RightLeg:knightLegs[0].knee,RightFoot:knightLegs[0].foot,
-   LeftLeg:knightLegs[1].knee,LeftFoot:knightLegs[1].foot}
-});
-function syncGuardianPresentation(dt){
- if(!guardianPresentation)return;
- const combat=!ratBattle&&enemy.root.visible;
- const staged=!combat&&dungeon.visible&&rooms[15].guardRig.model.visible&&
-   (room===15||travel?.j===15||travel?.from?.id===15);
- guardianPresentation.sync({combat,staged,legacy:Boolean(finisher||enemy.dead),clock:enemyClock,
-   heavy:heavyEnemy,dt:st.freeze>0?dt*.04:dt,stagger:guardStagger,hit:enemy.flash>.91,flash:enemy.flash,recoil:enemy.fl});
+const guardianView=new URLSearchParams(location.search).get('guardian-view');
+if(guardianView!=='original'){
+ const rig=rooms[15].guardRig;
+ const skullMaterial=boneMat.clone();skullMaterial.vertexColors=true;enemy.mats.push(skullMaterial);
+ function installAnatomy(node,weapon){
+  const arm=source=>({elbow:node(source.elbow),palm:node(source.palm),fingers:source.fingers.map(node)});
+  graftGuardianAnatomy({head:node(head),jaw:node(jaw),oldSkull:oldSkull.map(node),
+   oldMandible:oldMandible.map(node),right:arm(right),left:arm(left),weapon,material:boneMat,skullMaterial});
+ }
+ installAnatomy(node=>node,esw);
+ installAnatomy(node=>corresponding(rig.model,node),rig.held);
 }
 function initAudioMix(){
  audioMix={master:hitAudio.createGain(),combat:hitAudio.createGain(),
@@ -1383,8 +1380,8 @@ function endEncounter(){
  aftermath.position.set(r.x,0,r.z);
  dungeon.add(aftermath);
  r.aftermath=aftermath;
- if(guardianPresentation){guardianPresentation.aftermath(aftermath);}
- else{aftermath.add(enemy.root.clone(true));for(const f of fallen)aftermath.add(f.obj.clone(true));}
+ aftermath.add(enemy.root.clone(true));
+ for(const f of fallen)aftermath.add(f.obj.clone(true));
  restoreParts();
  finishUsed=false;
  enemy.dead=0;
@@ -1513,5 +1510,6 @@ if(doorImpactShake>0){
 }
 $('mapHeading')?.setAttribute('transform',mapHeading());camera.updateMatrixWorld(true);}}
 applyGraphics();
-requestAnimationFrame(frame);
+if(guardianView==='original'||guardianView==='hybrid')startGuardianComparisonView();
+else requestAnimationFrame(frame);
 </script></body></html>
