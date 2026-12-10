@@ -65,6 +65,15 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
 #bagSlots .inventory-slot{aspect-ratio:1;min-height:0;position:relative;padding:8px;opacity:1;background:#21160f;border:2px solid #987342}#bagSlots .inventory-slot.selected{border-color:#ffe1a0;box-shadow:inset 0 0 22px #c9974677}#bagSlots svg{display:block;width:100%;height:100%}#bagSlots span,#bagSlots small{position:absolute;bottom:5px;right:8px;font-weight:bold;text-shadow:0 2px 4px black}
 #inventoryDetails{display:flex;flex-direction:column;gap:12px;background:#38271999;border:1px solid #94703e;padding:clamp(12px,2vw,32px);overflow:auto;min-width:0;min-height:0}#inventoryDetails h2{color:#e9bf79;font-size:clamp(24px,2.5vw,40px);margin:0}#inventoryDetails p{margin:5px 0;line-height:1.45}#inventoryDetails .inventory-art{height:clamp(100px,30vh,320px);text-align:center;flex-shrink:0}#inventoryDetails svg{height:100%;max-width:100%}.inventory-combine{display:flex;flex-wrap:wrap;gap:8px}.inventory-combine button{width:100px;height:100px}.inventory-combine button:disabled{opacity:1}#inventoryDetails .inventory-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto}#inventoryDetails .inventory-actions button{flex:1;min-width:90px}
 @media(max-width:650px){#bagPanel{padding:10px}#bagPanel header{gap:6px;margin-bottom:8px}#bagPanel header button{padding:6px}#inventoryBody{gap:8px;height:calc(100% - 65px)}#bagSlots{gap:5px;padding:3px}#inventoryDetails{padding:8px;gap:6px}#inventoryDetails button{padding:8px}#inventoryDetails .inventory-art{height:18vh}}
+</style><style>
+#bagPanel{inset:10vh 12.5vw!important;width:75vw!important;height:80vh!important;padding:clamp(16px,2vw,32px)!important;background:linear-gradient(120deg,#302218ed,#1b130de8)!important;box-shadow:0 0 0 100vmax #0003,0 12px 55px #0009;border:2px solid #a7834d;backdrop-filter:blur(12px);overflow:hidden!important}
+body:has(#bagPanel[style*="display: block"]) > canvas{filter:blur(5px)}
+#bagPanel header{margin-bottom:12px}#bagPanel h1{font-size:clamp(26px,3vw,48px)}#inventoryBody{height:calc(100% - 80px);grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px}
+#bagSlots{grid-auto-rows:max-content!important;align-items:start;align-content:start;gap:10px;overflow-x:hidden}
+#bagSlots .inventory-slot{width:100%;height:auto!important;aspect-ratio:1!important;min-height:0!important;max-height:none!important;box-sizing:border-box;overflow:hidden;display:flex;align-items:center;justify-content:center;padding:10px!important}
+#bagSlots .inventory-slot svg{width:100%;height:auto;max-height:100%;aspect-ratio:1;flex-shrink:1}
+#inventoryDetails{font-size:clamp(17px,1.5vw,24px);gap:12px}#inventoryDetails .inventory-art{height:clamp(85px,23vh,240px)}#inventoryDetails h2{font-size:clamp(23px,2.4vw,36px)}#inventoryDetails .inventory-actions{margin-top:12px}#inventoryDetails .inventory-actions button{min-height:48px;font-size:clamp(15px,1.3vw,22px);padding:10px 6px}
+@media(max-width:700px){#bagPanel{inset:5vh 3vw!important;width:94vw!important;height:90vh!important;padding:10px!important}#inventoryBody{gap:8px;height:calc(100% - 65px)}#bagSlots{gap:5px}#bagSlots .inventory-slot{padding:4px!important}}
 </style></head><body>
 <div id="en" aria-live="polite"><span id="enemyName">Мёртвый стражник</span><div class="bar"><i id="eh" style="width:100%"></i></div></div>
 <div id="pl"><div class="bar"><i id="hp" style="width:100%"></i></div><div class="bar"><i id="st" style="width:100%"></i></div></div>
@@ -83,7 +92,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  <button class="start-choice" id="continueSave" style="display:none;width:min(680px,92vw);margin:8px auto">Продолжить<small>Загрузить последнее сохранение у камина</small></button>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 202 · 11.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 203 · 11.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="vendor/GLTFLoader-r128.js?v=174"></script>
 <script src="guardian-armor.js?v=191"></script>
@@ -546,9 +555,9 @@ function updatePlayerHud(dt){
 function frame(now){
  perfFrameStart=performance.now();
  requestAnimationFrame(frame);
- const elapsed=cl((now-last)/1000,0,.15);
+ const elapsed=cl((now-last)/1000,0,.15)*($('bagPanel').style.display==='none'?1:.15);
  last=now;
- if(document.hidden||$('bagPanel').style.display!=='none')return;
+ if(document.hidden)return;
  if(exploring||!st.started&&!ratBattle&&$('start').style.display!=='none'){
   st.time+=elapsed;
   updateParticles(elapsed);
