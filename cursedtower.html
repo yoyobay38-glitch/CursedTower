@@ -92,7 +92,7 @@ body:has(#bagPanel[style*="display: block"]) > canvas{filter:blur(5px)}
  <button class="start-choice" id="continueSave" style="display:none;width:min(680px,92vw);margin:8px auto">Продолжить<small>Загрузить последнее сохранение у камина</small></button>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 216 · 11.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 217 · 11.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="vendor/GLTFLoader-r128.js?v=174"></script>
 <script src="guardian-armor.js?v=191"></script>
@@ -107,8 +107,8 @@ body:has(#bagPanel[style*="display: block"]) > canvas{filter:blur(5px)}
 <script src="guard-encounter.js?v=202"></script>
 <script src="rat-encounter.js?v=147"></script>
 <script src="dungeon-settings.js?v=201"></script>
-<script src="dungeon-items.js?v=216"></script>
-<script src="dungeon-save.js?v=216"></script>
+<script src="dungeon-items.js?v=217"></script>
+<script src="dungeon-save.js?v=217"></script>
 
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -626,7 +626,7 @@ function tickCombat(dt){
  updateDungeon(realDt);
 }
 
-let corridorKey=false,secretHits=0,ringFound=false,ringEquipped=false,resources=0,cheeseCount=0,poisonCount=0,poisonedCheeseCount=0,cheeseLooted=false,poisonLooted=false,descending=0,lookSpeed=preferences.sensitivity,kickWall=0;const rubble=[];let thrownItems=[],ratPoisonedDead=false;let cheeseDropVx=0,cheeseDropVy=0,cheeseDropVz=0,cheeseDropSettling=false;const interactables=[],gates=[];
+let corridorKey=false,secretHits=0,ringFound=false,ringEquipped=false,resources=0,cheeseCount=0,poisonCount=0,poisonedCheeseCount=0,cheeseLooted=false,poisonLooted=false,descending=0,lookSpeed=preferences.sensitivity,kickWall=0;const rubble=[];let ratPoisonedDead=false,ratBaitPlaced=false,ratBaitTimer=0,ratBaitRoom=-1;let cheeseDropVx=0,cheeseDropVy=0,cheeseDropVz=0,cheeseDropSettling=false;const interactables=[],gates=[];
 const dungeon=new T.Group();scene.add(dungeon);dungeon.visible=false;
 const wallMat=M(0x747672,0,.98),floorMat=M(0x6a6b63,0,1),edgeMat=M(0x3f403a,0,.98),wood=M(0x725942,0,.94),iron=M(0x716b64,.19,.91);
 dressDungeonMaterial(wallMat,'stone',.30);
@@ -1015,6 +1015,17 @@ if(r.npc){
 }
 
 if(r.rat){
+ const baitStation=new T.Group();g.add(baitStation);baitStation.position.set(1.95,.02,2.25);baitStation.rotation.y=-.25;
+ const trayWood=M(0x62452d,.05,.9),trayIron=M(0x77736a,.35,.72),trayDark=M(0x2d2118,0,1);
+ part(new T.BoxGeometry(.62,.09,.46),trayWood,0,.07,0,baitStation);part(new T.BoxGeometry(.52,.025,.36),trayDark,0,.125,0,baitStation);
+ for(const [x,z] of [[-.27,-.19],[.27,-.19],[-.27,.19],[.27,.19]])part(new T.CylinderGeometry(.035,.045,.12,8),trayIron,x,.02,z,baitStation);
+ for(const [x,z,w,d] of [[0,-.2,.62,.045],[0,.2,.62,.045],[-.29,0,.045,.4],[.29,0,.045,.4]])part(new T.BoxGeometry(w,.075,d),trayWood,x,.17,z,baitStation);
+ const bait=new T.Group();baitStation.add(bait);bait.position.set(0,.22,0);bait.visible=false;
+ const baitMat=M(0xb69b4c,.08,.82),baitShape=new T.Shape();baitShape.moveTo(-.15,-.1);baitShape.lineTo(.15,-.1);baitShape.lineTo(.1,.12);baitShape.closePath();
+ const baitPiece=part(new T.ExtrudeGeometry(baitShape,{depth:.1,bevelEnabled:false}),baitMat,0,0,0,bait);baitPiece.rotation.x=-Math.PI/2;
+ for(const [x,z] of [[-.05,.02],[.06,-.035],[.08,.055]])part(new T.SphereGeometry(.018,7,5),M(0x79924a,0,.9),x,.035,z,bait);
+ r.ratBaitStation=baitStation;r.ratBait=bait;
+ interactables.push({obj:baitStation,room:r.id,label:'Положить приманку',action:()=>{if(ratPoisonedDead){say('Крыса уже мертва',1.8);return;}if(ratBaitPlaced){say('Приманка уже лежит в кормушке',2);return;}if(poisonedCheeseCount<1){say('Нужен отравленный сыр',2);return;}poisonedCheeseCount--;ratBaitPlaced=true;ratBaitTimer=0;ratBaitRoom=r.id;bait.visible=true;updatePotion();dungeonSound('pickup');say('Ты положил отравленный сыр в кормушку',2.5);}});
  const nest=new T.Group();g.add(nest);nest.position.set(2.83,0,1.65);nest.scale.set(8/r.width,1,8/r.depth);
  r.ratNest=[];
  const scraps=[wood,M(0x453526,0,.98),M(0x68543b,0,.98),M(0x89754a,0,.98)];
@@ -1113,47 +1124,7 @@ if(r.chest){const secret=new T.Group();r.secretWall.add(secret);secret.position.
  part(new T.CylinderGeometry(.041,.041,.045,8),cork,0,.31,0,chestGroup);}
 }
 let propBreakCooldown=0;
-const thrownRay=new T.Raycaster();
-function throwInventoryItem(id){
- const def={cheese:{color:0xe6b84b},'poisoned-cheese':{color:0xb8a34b},poison:{color:0x668d42},potion:{color:0xa32d36},wood:{color:0x88623c}}[id]||{color:0xb58a4d};
- const forward=camera.getWorldDirection(new T.Vector3()).normalize();
- const pos=camera.getWorldPosition(new T.Vector3()).addScaledVector(forward,.72);pos.y-=.12;
- const group=new T.Group();scene.add(group);group.position.copy(pos);
- const mat=M(def.color,.05,.82);const geo=id.includes('cheese')?new T.ConeGeometry(.15,.12,3):new T.BoxGeometry(.16,.16,.12);const mesh=new T.Mesh(geo,mat);mesh.rotation.z=id.includes('cheese')?Math.PI/2:0;group.add(mesh);
- const record={id,group,room,poisoned:id==='poisoned-cheese',velocity:forward.multiplyScalar(2.35).add(new T.Vector3(0,1.05,0)),age:0,trigger:0,consumed:false,settled:false,bounces:1};thrownItems.push(record);
- interactables.push({obj:group,room,label:'Подобрать '+(id==='poisoned-cheese'?'отравленный сыр':id==='cheese'?'сыр':'предмет'),action:()=>{if(record.consumed)return;record.consumed=true;group.visible=false;if(group.parent)group.parent.remove(group);const index=interactables.findIndex(x=>x.obj===group);if(index>=0)interactables.splice(index,1);if(id==='cheese')cheeseCount++;else if(id==='poisoned-cheese')poisonedCheeseCount++;else if(id==='poison')poisonCount++;else if(id==='potion')potions++;updatePotion();say('Предмет подобран',1.5);}});
- return record;
-}
-
-function updateThrownItems(dt){
- const forward=camera.getWorldDirection(new T.Vector3());const player=camera.getWorldPosition(new T.Vector3());
- for(const item of thrownItems){
-  if(item.consumed)continue;
-  if(!item.settled){
-   const old=item.group.position.clone();item.velocity.y-=5.8*dt;
-   const next=old.clone().addScaledVector(item.velocity,dt);
-   const delta=next.clone().sub(old),length=delta.length();
-   if(length>.0001){
-    thrownRay.set(old,delta.normalize());thrownRay.near=0;thrownRay.far=length+.04;
-    const hits=thrownRay.intersectObjects(dungeon.children,true).filter(hit=>hit.object.visible&&hit.object!==item.group&&!item.group.getObjectById(hit.object.id));
-    if(hits.length){
-     const hit=hits[0];item.group.position.copy(hit.point).addScaledVector(hit.face?.normal||new T.Vector3(0,1,0),.09);
-     if(hit.face&&Math.abs(hit.face.normal.y)<.55&&item.bounces>0){item.velocity.reflect(hit.face.normal).multiplyScalar(.28);item.bounces--;}
-     else{item.velocity.set(0,0,0);item.settled=true;}
-    }else item.group.position.copy(next);
-   }
-   if(item.group.position.y<=.14){item.group.position.y=.14;if(item.bounces>0&&item.velocity.y<-.65){item.velocity.y*=-.22;item.velocity.x*=.55;item.velocity.z*=.55;item.bounces--;}else{item.velocity.set(0,0,0);item.settled=true;}}
-   item.group.rotation.x+=dt*item.velocity.z*2;item.group.rotation.z-=dt*item.velocity.x*2;
-   if(item.age>2.2){item.velocity.set(0,0,0);item.group.position.y=Math.max(.14,item.group.position.y);item.settled=true;}
-  }
-  item.age+=dt;
-  if(item.poisoned&&!item.consumed){
-   const toPlayer=player.clone().sub(item.group.position);const distance=toPlayer.length();const lookingAway=distance>1.8&&forward.dot(toPlayer.normalize())<-.12;const leftRoom=room!==item.room;
-   if(lookingAway||leftRoom)item.trigger+=dt;else item.trigger=0;
-   if(item.trigger>1.0){item.consumed=true;item.group.visible=false;if(item.group.parent)item.group.parent.remove(item.group);const ix=interactables.findIndex(x=>x.obj===item.group);if(ix>=0)interactables.splice(ix,1);const ratRoom=rooms.find(r=>r.rat);if(ratRoom&&!ratPoisonedDead){ratPoisonedDead=true;cleared.add(ratRoom.id);const rat=ratRoom.ratModel;rat.position.set(2.83,.13,1.65);rat.rotation.set(.15,Math.PI,-1.35,'YXZ');rat.visible=true;for(const leg of ratRoom.ratRig.legs){leg.pivot.rotation.x=.25;leg.foot.rotation.x=.15;}ratRoom.ratRig.jaw.rotation.x=.2;ratRoom.ratRig.tailLinks.forEach((link,i)=>link.rotation.y=.08*Math.sin(i));}say('Крыса съела приманку. Из камеры больше не доносится шорох.',3);}
-  }
- }
-}
+function updateRatBait(dt){if(!ratBaitPlaced||ratPoisonedDead)return;const rr=rooms.find(r=>r.rat);if(!rr)return;const player=camera.getWorldPosition(new T.Vector3()),forward=camera.getWorldDirection(new T.Vector3()),baitWorld=rr.ratBaitStation.getWorldPosition(new T.Vector3()),toPlayer=player.clone().sub(baitWorld),distance=toPlayer.length(),lookingAway=distance>1.5&&forward.dot(toPlayer.normalize())<-.12;if(room!==ratBaitRoom||lookingAway)ratBaitTimer+=dt;else ratBaitTimer=0;if(ratBaitTimer>1.8){ratPoisonedDead=true;cleared.add(rr.id);const rat=rr.ratModel;rat.position.set(2.83,.13,1.65);rat.rotation.set(.15,Math.PI,-1.35,'YXZ');rat.visible=true;for(const leg of rr.ratRig.legs){leg.pivot.rotation.x=.25;leg.foot.rotation.x=.15;}rr.ratRig.jaw.rotation.x=.2;rr.ratRig.tailLinks.forEach((link,i)=>link.rotation.y=.08*Math.sin(i));say('Крыса съела приманку. В гнезде стало тихо.',3);}}
 function breakProp(obj){if(propBreakCooldown>0||kickWall>0||!obj.visible)return;propBreakCooldown=.32;dungeonSound('impact',obj);const pos=obj.getWorldPosition(new T.Vector3());burst(pos.clone().add(new T.Vector3(0,.4,0)),15,new T.Vector3(0,1,0));for(const o of [...obj.children]){rooms[room].group.attach(o);rubble.push({o,v:new T.Vector3((Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2)});}obj.visible=false;resources++;if(obj.userData.cheeseContainer&&!cheeseLooted&&!rooms[0].cheesePickup.visible){const drop=rooms[0].cheesePickup;const local=rooms[0].group.worldToLocal(pos.clone());drop.position.set(local.x+.62,.48,local.z+.28);drop.visible=true;cheeseDropVx=.42;cheeseDropVy=1.55;cheeseDropVz=.12;cheeseDropSettling=true;updatePotion();say('Из бочки выпал сыр',2);}else{updatePotion();say('Получено: древесина ×1',1.5);}}
 function corresponding(root,obj){const path=[];while(obj!==enemy.root){path.unshift(obj.parent.children.indexOf(obj));obj=obj.parent;}return path.reduce((p,i)=>p.children[i],root);}
 buildGuardTrail();
