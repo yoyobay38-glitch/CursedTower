@@ -59,6 +59,7 @@ function beginRat() {
   camera.position.copy(base);
   say('',0);
   $('msg').style.opacity='0';
+  window.cursedMusic?.enterCombat();
 }
 
 function ratStage(stage){
