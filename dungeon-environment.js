@@ -198,11 +198,11 @@ const dutyEntry='Заключённые снова жалуются на шум 
 function dressReception(roomData){
   // Long worktable on the right half of the room. Its short side faces the entrance;
   // a chair and a continuous walking aisle remain between the desk and the right wall.
-  const desk=dungeonFurnitureRoot(roomData,1.05,.92,0);
-  for(const x of [-.49,.49])for(const z of [-2.02,0,2.02]){
+  const desk=dungeonFurnitureRoot(roomData,.65,.92,0);
+  for(const x of [-.60,.60])for(const z of [-2.35,0,2.35]){
     block(desk,x,-.42,z,.075,.84,.075,wood);
   }
-  block(desk,0,0,0,1.24,.14,4.72,wood);
+  block(desk,0,0,0,1.50,.16,5.50,wood);
   for(let i=0;i<5;i++){
     const sheet=block(desk,-.30+Math.sin(i*1.49)*.17,.078,(i%3)*.17-.15,.19,.012,.25,envParchment);
     sheet.rotation.y=i*.72-.29;
@@ -221,7 +221,7 @@ function dressReception(roomData){
   block(desk,.43,.095,.34,.10,.060,.090,envInk);
 
   // Chair is behind the desk, facing the writing surface; space remains behind it to pass.
-  const stool=dungeonFurnitureRoot(roomData,2.00,.20,.12);
+  const stool=dungeonFurnitureRoot(roomData,2.05,.20,.12);
   block(stool,0,.27,0,.43,.085,.43,wood);
   for(const x of [-.16,.16])for(const z of [-.15,.15])block(stool,x,.12,z,.055,.25,.055,wood);
   for(const z of [-.15,.15])block(stool,.17,.47,z,.055,.48,.055,wood);
@@ -229,7 +229,7 @@ function dressReception(roomData){
   block(stool,0,.29,-.17,.43,.065,.065,wood);
 
   // Weapon rack on the left wall, with clearly readable upright weapons.
-  const rack=dungeonFurnitureRoot(roomData,-2.72,0,-2.12);
+  const rack=dungeonFurnitureRoot(roomData,-4.30,0,-2.12);
   block(rack,.08,1.05,0,.20,1.75,1.35,wood);
   for(const y of [.43,1.53])block(rack,.19,y,0,.23,.10,1.42,edgeMat);
   for(let k=0;k<4;k++){
@@ -242,8 +242,8 @@ function dressReception(roomData){
   }
 
   // Two wall-mounted shelves on the right, loaded with papers and ledgers.
-  for(const [z,seed] of [[-1.55,0],[1.55,1]]){
-    const shelf=dungeonFurnitureRoot(roomData,2.65,1.52,z);
+  for(const [z,seed] of [[-2.2,0],[2.2,1]]){
+    const shelf=dungeonFurnitureRoot(roomData,4.55,1.52,z);
     block(shelf,0,0,0,.48,.12,1.72,wood);
     for(const x of [-.17,.17])block(shelf,x,-.22,0,.075,.42,.09,wood);
     for(let k=0;k<6;k++){
