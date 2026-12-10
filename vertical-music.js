@@ -32,7 +32,6 @@
     })).then(() => {
       console.info('[VerticalMusic] Загружены Ambient, Drums, Vocals');
       if (exploring) startLayer('ambient', ctx.currentTime + 0.03);
-      if (exploring) startLayer('vocals', ctx.currentTime + 0.03);
     }).catch(error => {
       loading = null;
       console.error('[VerticalMusic]', error);
@@ -87,7 +86,13 @@
     loading.then(() => {
       const when = nextBar();
       fade('drums', 0, when);
+      fade('vocals', 0, when);
       const old = sources.drums;
+      const oldVocals = sources.vocals;
+      if (oldVocals) {
+        sources.vocals = null;
+        try { oldVocals.stop(when + FADE + 0.08); } catch (_) {}
+      }
       if (old) {
         sources.drums = null;
         try { old.stop(when + FADE + 0.08); } catch (_) {}
@@ -98,7 +103,7 @@
     if (!(name in volumes)) return;
     volumes[name] = Math.max(0, Math.min(1, Number(value)));
     if (!ctx || !gains[name]) return;
-    const active = name === 'ambient' ? exploring : name === 'drums' ? combat : exploring;
+    const active = name === 'ambient' ? exploring : combat;
     fade(name, enabled[name] && active ? volumes[name] : 0);
   }
   function setEnabled(name, value) {
