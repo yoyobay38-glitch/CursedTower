@@ -229,8 +229,8 @@ function poseGuard(rig,reach,look,rise,step,stand){
 const guardLocalRotation=new THREE.Quaternion();
 function tickGuardAwakening(dt){
   const g=guardAwakening, r=g.rig.room;
-  if(g.pre<7.5){
-    g.pre=Math.min(7.5,g.pre+dt);
+  if(g.pre<12.5){
+    g.pre=Math.min(12.5,g.pre+dt);
     const door=g.mode==='door';
     dungeon.updateMatrixWorld(true);
     const emblem=g.rig.emblem.getWorldPosition(new THREE.Vector3());
@@ -244,17 +244,18 @@ function tickGuardAwakening(dt){
     // Camera inertia: a tiny dead-start, acceleration, controlled overshoot, then spring settling.
     const smooth=(value)=>{
       // Slower, weightier camera: longer ease-in, restrained overshoot and a soft settle.
-      const t=cl((value-.14)/.86,0,1);
-      const raw=1-Math.exp(-5.2*t)*(Math.cos(6.4*t)+.68*Math.sin(6.4*t));
-      const end=1-Math.exp(-5.2)*(Math.cos(6.4)+.68*Math.sin(6.4));
+      const t=cl((value-.18)/.82,0,1);
+      // Zero-velocity start, gradual acceleration, gentle damped overshoot and soft settle.
+      const raw=1-Math.exp(-5.4*t)*(Math.cos(7.2*t)+(5.4/7.2)*Math.sin(7.2*t));
+      const end=1-Math.exp(-5.4)*(Math.cos(7.2)+(5.4/7.2)*Math.sin(7.2));
       return raw/end;
     };
     const dropAt=door?.90:.78;
     const fallDuration=Math.sqrt(Math.max(.01,emblem.y-.055)/4.9);
     const fallEnd=dropAt+fallDuration;
-    const centerDuration=1.45;
-    const pauseDuration=1.0;
-    const retreatDuration=2.45;
+    const centerDuration=2.25;
+    const pauseDuration=1.2;
+    const retreatDuration=3.8;
     const centerEnd=fallEnd+centerDuration;
     const retreatStart=centerEnd+pauseDuration;
     const finishAt=retreatStart+retreatDuration;
@@ -262,8 +263,8 @@ function tickGuardAwakening(dt){
 
     if(door){
       // Hold the door composition while the skeleton releases and drops the emblem.
-      if(g.pre<1.35){
-        const u=smooth(g.pre/1.35);
+      if(g.pre<2.2){
+        const u=smooth(g.pre/2.2);
         camPos=startPos.clone().lerp(doorPos,u);
         lookTarget=doorTarget;
       }else if(g.pre<fallEnd){
@@ -283,8 +284,8 @@ function tickGuardAwakening(dt){
       }
     }else{
       // Begin exactly from the current view, reach toward the emblem, then wait for it to land.
-      if(g.pre<.78){
-        const u=smooth(g.pre/.78);
+      if(g.pre<1.35){
+        const u=smooth(g.pre/1.35);
         camPos=startPos.clone().lerp(emblemPos,u);
         lookTarget=startPos.clone().add(new THREE.Vector3(0,0,-1)).lerp(emblem,u*.28);
       }else if(g.pre<fallEnd){
@@ -311,7 +312,7 @@ function tickGuardAwakening(dt){
     const targetPitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
     let orient;
     if(door){
-      orient=g.pre<1.35?smooth(g.pre/1.35):g.pre<fallEnd?1:smooth((g.pre-fallEnd)/centerDuration);
+      orient=g.pre<2.2?smooth(g.pre/2.2):g.pre<fallEnd?1:smooth((g.pre-fallEnd)/centerDuration);
     }else{
       orient=g.pre<fallEnd?0:smooth((g.pre-fallEnd)/centerDuration);
     }
@@ -335,7 +336,7 @@ function tickGuardAwakening(dt){
     }
     if(g.pre>=finishAt){
       g.yaw=camera.rotation.y;g.pitch=camera.rotation.x;
-      g.pre=7.5;
+      g.pre=12.5;
     }
     return;
   }
