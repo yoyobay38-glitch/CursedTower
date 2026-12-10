@@ -41,7 +41,8 @@ const views = {
   head: [.20,.045,.84,'head'], grip: [-.47,.095,.80,'grip'],
 };
 let [yaw,pitch,distance,focus] = views.angle;
-let original, variant, old;
+let original, variant, native, old;
+let animatedModels=[];
 let menu = [], active, activeButton, playing = false, time = 0;
 const markers = {}, defaults = {};
 let drag, needsDraw = true;
@@ -71,7 +72,7 @@ function setPlaying(value) {
 function pose() {
   if (!original) return;
   if (active) {
-    for (const actor of [original,variant]) {
+    for (const actor of animatedModels) {
       actor.action.enabled=true;
       actor.action.paused=false;
       actor.mixer.setTime(time);
@@ -139,7 +140,7 @@ function choose(clip, button) {
   button.setAttribute('aria-current','true');
   byId('current').textContent=clip.name;
   byId('time').max=clip.duration;
-  for (const actor of [original,variant]) {
+  for (const actor of animatedModels) {
     actor.mixer.stopAllAction();
     actor.action=actor.mixer.clipAction(clip.animation);
     actor.action.clampWhenFinished=true;
@@ -153,7 +154,7 @@ function choose(clip, button) {
 function restart() {
   if (!active) return;
   const action = active.animation;
-  for (const actor of [original,variant]) actor.mixer.clipAction(action).reset().play();
+  for (const actor of animatedModels) actor.mixer.clipAction(action).reset().play();
   seek(0);
   setPlaying(true);
 }
@@ -211,7 +212,7 @@ const clayOld = new T.MeshStandardMaterial({color:0x8f8e8b,roughness:.89});
 function options() {
   if (!original) return;
   const checked = id=>byId(id).checked;
-  for (const actor of [original,variant]) {
+  for (const actor of animatedModels) {
     actor.clothing.value.set(+!checked('armor'),+!checked('helmet'),+!checked('armor'));
     for (const {node,original,clay} of actor.meshes) node.material=checked('clay')?clay:original;
     actor.sword.visible=checked('sword');
@@ -229,7 +230,7 @@ function options() {
 for (const id of ['armor','helmet','sword','shield','clay','bones','model']) byId(id).onchange=options;
 
 function renderActor(actor,x,width,height) {
-  for (const another of [original,variant,old]) {
+  for (const another of [...animatedModels,old]) {
     another.scene.visible=another===actor;
     another.skeleton.visible=another===actor&&byId('bones').checked;
   }
@@ -273,7 +274,7 @@ function draw(now) {
     if (next>=active.duration) {
       if (byId('loop').checked) {
         next%=active.duration;
-        for (const actor of [original,variant]) actor.mixer.clipAction(active.animation).reset().play();
+        for (const actor of animatedModels) actor.mixer.clipAction(active.animation).reset().play();
       } else {next=active.duration;setPlaying(false);}
     }
     seek(next);
@@ -287,14 +288,18 @@ function draw(now) {
   if (!needsDraw || !width || !height) return;
   needsDraw=false;
   const mode=byId('model').value;
-  byId('labels').hidden=mode!=='compare';
-  renderer.setScissorTest(mode==='compare');
-  if (mode==='compare') {
+  const comparing=mode==='compare'||mode==='compareParts';
+  byId('labels').hidden=!comparing;
+  renderer.setScissorTest(comparing);
+  if (comparing) {
+    const parts=mode==='compareParts';
+    byId('labels').children[0].textContent=parts?'Build 001':'Оригинал';
+    byId('labels').children[1].textContent=parts?'Череп и кисти Unity':'The Cursed Tower';
     const half=Math.floor(width/2);
-    renderActor(original,0,half,height);
-    renderActor(variant,half,width-half,height);
+    renderActor(parts?variant:original,0,half,height);
+    renderActor(parts?native:variant,half,width-half,height);
   } else {
-    const actor={old,original,variant}[mode];
+    const actor={old,original,variant,native}[mode];
     renderActor(actor,0,width,height);
   }
 }
@@ -326,12 +331,14 @@ function setupLibrary() {
 
 async function initGuardianLab() {
   const stem='.guardian-local/';
-  const meta = await jsonAt(stem+'clips.json');
+  const manifest = await jsonAt(stem+'clips.json');
+  const meta=Array.isArray(manifest)?manifest:manifest.clips;
   const rig=makeGuardRig();
-  const [og, changed, animations, mask, appearance, phases] = await Promise.all([
+  const [og, changed, animations, mask, appearance, phases, unityParts] = await Promise.all([
     loader.loadAsync(stem+'original.glb'),loader.loadAsync(stem+'tower-guardian.glb'),
     loader.loadAsync(stem+'motions.glb'),new T.TextureLoader().loadAsync(stem+'surfaces.png'),
     mountGuardAsset(rig,renderer),jsonAt('guardian-phases.json?v=1'),
+    manifest.nativeParts?loader.loadAsync(stem+'tower-guardian-native.glb'):null,
   ]);
   mask.flipY=false;
   mask.minFilter=T.LinearFilter;
@@ -358,9 +365,16 @@ async function initGuardianLab() {
   } catch {}
   original=indexGuardModel(og,mask);
   variant=indexGuardModel(changed,mask);
+  animatedModels=[original,variant];
+  if (unityParts) {
+    native=indexGuardModel(unityParts,mask);
+    animatedModels.push(native);
+    for (const id of ['native','compareParts']) byId('model').querySelector('option[value='+id+']').hidden=false;
+    byId('model').value='native';
+  }
   old=mountOldLabRig(rig,appearance,original);
-  for (const actor of [original,variant]) mountLabEquipment(actor,rig.weapon);
-  for (const actor of [original,variant,old]) scene.add(actor.scene,actor.skeleton);
+  for (const actor of animatedModels) mountLabEquipment(actor,rig.weapon);
+  for (const actor of [...animatedModels,old]) scene.add(actor.scene,actor.skeleton);
   setupLibrary();options();showTime();
   byId('status').hidden=true;
   requestAnimationFrame(draw);

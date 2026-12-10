@@ -15,6 +15,7 @@ import zipfile
 
 import numpy as np
 from PIL import Image, ImageFilter
+from guardian_native import read_native_parts
 
 
 class Glb:
@@ -277,7 +278,7 @@ def surface_kind(x, y, z, rgb):
     return armor & ~head, helmet, cloth
 
 
-def paint(source, texture, indices, positions, uv):
+def paint(source, texture, indices, positions, uv, native=False):
     original = np.asarray(texture.convert('RGB'), dtype=np.float32)
     pixels = original.copy()
     alpha = np.full(original.shape[:2], 255, dtype=np.uint8)
@@ -323,11 +324,12 @@ def paint(source, texture, indices, positions, uv):
         out[painted_plate] = rgb[painted_plate] * [.38, .43, .65]
         badge = badge_area & chest_badge(x, y)
         out[badge] = [170, 134, 82] + .16 * (rgb[badge] - 112)
-        crack = mark_distance(x, y, [(.047, 1.694), (.058, 1.680), (.052, 1.673), (.067, 1.660), (.079, 1.653)])
-        crack = bone & (z > .053) & (crack < .0021)
-        out[crack] *= [.38, .34, .31]
-        chip = bone & (z > .101) & (np.hypot((x + .015) * 1.3, y - 1.557) < .004)
-        out[chip] *= .53
+        if not native:
+            crack = mark_distance(x, y, [(.047, 1.694), (.058, 1.680), (.052, 1.673), (.067, 1.660), (.079, 1.653)])
+            crack = bone & (z > .053) & (crack < .0021)
+            out[crack] *= [.38, .34, .31]
+            chip = bone & (z > .101) & (np.hypot((x + .015) * 1.3, y - 1.557) < .004)
+            out[chip] *= .53
         scratches = mark_distance(x, y, [(-.262, 1.470), (-.288, 1.452), (-.298, 1.427),
                                          (-.317, 1.415), (-.325, 1.417)])
         scars = metal & (z > .020) & (scratches < .0019)
@@ -359,7 +361,51 @@ def paint(source, texture, indices, positions, uv):
     return Image.fromarray(mask).filter(ImageFilter.MaxFilter(5))
 
 
-def make_variant(model, output):
+def use_unity_parts(model, positions, uv, faces, texture, updated, normal, native):
+    imported, imported_normals, bones = native
+    # One mesh contains both skull and helmet. Keep every shared edge and all
+    # helmet vertices at the previous coordinates to preserve its fit and trim.
+    centers = positions[faces].mean(axis=1)
+    samples = uv[faces].mean(axis=1)
+    tex = np.asarray(texture.convert('RGB'))
+    px = np.clip((samples * [tex.shape[1], tex.shape[0]]).astype(int), 0, [tex.shape[1]-1, tex.shape[0]-1])
+    _, helmet, _ = surface_kind(*centers.T, tex[px[:, 1], px[:, 0]].astype(np.float32))
+    _, welded = np.unique(positions, axis=0, return_inverse=True)
+    face_groups = welded[faces]
+    skull = np.isin(welded, face_groups[(centers[:, 1] > 1.529) & ~helmet])
+    skull &= ~np.isin(welded, face_groups[helmet])
+    updated[skull] = imported[skull]
+    normal[skull] = imported_normals[skull]
+
+    attrs = model.document['meshes'][0]['primitives'][0]['attributes']
+    joints = model.read_array(attrs['JOINTS_0'])
+    weights = model.read_array(attrs['WEIGHTS_0'])
+    bind = model.read_array(model.document['skins'][0]['inverseBindMatrices'])
+    for name in ('LeftHand', 'RightHand'):
+        joint = bones.index(name)
+        hand = np.sum(weights * (joints == joint), axis=1) > .95
+        updated[hand] = imported[hand]
+        normal[hand] = imported_normals[hand]
+        if name == 'RightHand':
+            # The existing sword stays in place. Seat the Unity palm and digits
+            # as one piece, blending the small correction only at the wrist.
+            inverse = bind[joint].reshape(4, 4).T.astype(np.float64)
+            matrix = np.linalg.inv(inverse)
+            local = imported[hand] @ inverse[:3, :3].T + inverse[:3, 3]
+            c, s = math.cos(.2), math.sin(.2)
+            rotation = np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+            pivot = np.array([1.4, 12.2, .3])
+            fitted = (local - pivot) @ rotation.T + pivot + [-1.4, .7, 1.4]
+            blend = np.clip((local[:, 1] - 1.2) / 6., 0, 1)[:, None]
+            blend = blend * blend * (3 - 2 * blend)
+            local += blend * (fitted - local)
+            updated[hand] = local @ matrix[:3, :3].T + matrix[:3, 3]
+            turned = normal[hand] @ (matrix[:3, :3] @ rotation @ inverse[:3, :3]).T
+            turned = normal[hand] + blend * (turned - normal[hand])
+            normal[hand] = turned / np.linalg.norm(turned, axis=1)[:, None]
+
+
+def make_variant(model, output, native=None):
     source = Glb(copy.deepcopy(model.document), model.data)
     primitive = source.document['meshes'][0]['primitives'][0]
     attrs = primitive['attributes']
@@ -367,8 +413,9 @@ def make_variant(model, output):
     uv = source.read_array(attrs['TEXCOORD_0'])
     indices = source.read_array(primitive['indices']).reshape(-1, 3)
     texture = Image.open(io.BytesIO(source.view(source.document['images'][0]['bufferView'])))
-    mask = paint(source, texture, indices, positions, uv)
-    mask.save(output / 'surfaces.png')
+    mask = paint(source, texture, indices, positions, uv, native=native is not None)
+    if native is None:
+        mask.save(output / 'surfaces.png')
 
     # Offsets are in the source mesh's metres. Coincident vertices retain
     # identical offsets across UV seams; the rig and bind data stay byte-identical.
@@ -387,7 +434,6 @@ def make_variant(model, output):
     delta[:, 2] -= .020 * emblem * front
     delta[:, 1] += .018 * np.sin(x * 86) * bell(y, .713, .090) * (abs(x) < .205)
     updated = positions + delta
-    attrs['POSITION'] = source.add_array(updated, bounds=True)
     # Keep the authored smoothing and adjust normals by the change in the area-
     # weighted triangle normals. Contributions at hard edges remain separate.
     normal = source.read_array(attrs['NORMAL'])
@@ -402,23 +448,31 @@ def make_variant(model, output):
         np.add.at(weights, indices[:, i], area)
     normal = normal + shift / np.maximum(weights[:, None], 1e-8)
     normal /= np.maximum(np.linalg.norm(normal, axis=1)[:, None], 1e-8)
+    if native is not None:
+        use_unity_parts(model, positions, uv, indices, texture, updated, normal, native)
+    attrs['POSITION'] = source.add_array(updated, bounds=True)
     attrs['NORMAL'] = source.add_array(normal)
-    source.write(output / 'tower-guardian.glb')
+    source.write(output / ('tower-guardian-native.glb' if native is not None else 'tower-guardian.glb'))
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('model', type=Path, nargs='?', default=Path('SkeletonGuardian.glb'))
     parser.add_argument('animations', type=Path, nargs='?', default=Path('SkeletonGuardian-Combat-Animations.zip'))
+    parser.add_argument('--native', type=Path, help='Unity ZIP with Native and SkeletonGuardian.prefab')
     parser.add_argument('--serve', action='store_true', help='open the stand on a free port on localhost')
     args = parser.parse_args()
     project = Path(__file__).resolve().parents[1]
     output = project / '.guardian-local'
     output.mkdir(exist_ok=True)
     original = Glb.read(args.model)
+    native = read_native_parts(args.native, original) if args.native else None
     clips = convert_clips(args.animations, original, output)
     make_variant(original, output)
-    (output / 'clips.json').write_text(json.dumps(clips, indent=2) + '\n', encoding='utf-8')
+    if native is not None:
+        make_variant(original, output, native)
+    manifest = {'clips': clips, 'nativeParts': native is not None}
+    (output / 'clips.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
     if args.model.resolve() != (output / 'original.glb').resolve():
         (output / 'original.glb').write_bytes(args.model.read_bytes())
     print(f'{len(clips)} clips prepared in {output}')

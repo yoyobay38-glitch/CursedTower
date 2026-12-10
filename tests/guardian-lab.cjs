@@ -17,11 +17,20 @@ async function main() {
     assert.equal(await page.evaluate(()=>guardianLabReady),true,'prepare the Guardian files first');
     const clips = page.locator('[data-clip]');
     assert.equal(await clips.count(),23);
+    const hasNative=await page.evaluate(()=>Boolean(native));
+    if (process.env.CHECK_NATIVE==='1') assert.ok(hasNative,'prepare the Native prefab ZIP first');
 
     await page.getByRole('button',{name:/A097_Left_Slash/}).click();
     await page.waitForFunction(()=>time>.1 && playing);
     await page.locator('#play').click();
     const pausedAt = await page.evaluate(()=>time);
+    if (hasNative) {
+      await page.locator('#model').selectOption('compareParts');
+      await page.waitForFunction(()=>byId('labels').textContent.includes('Череп и кисти Unity'));
+      assert.equal(await page.evaluate(()=>time),pausedAt);
+      await page.locator('#model').selectOption('native');
+      assert.equal(await page.evaluate(()=>time),pausedAt);
+    }
     await page.locator('#model').selectOption('compare');
     await page.locator('#labels').waitFor({state:'visible'});
     assert.equal(await page.evaluate(()=>time),pausedAt);
@@ -95,15 +104,17 @@ async function main() {
           seek(frame/60);
           poses++;
           for (const [name,bone] of original.bones) {
-            const equivalent=variant.bones.get(name);
-            bone.getWorldPosition(pos);equivalent.getWorldPosition(other);
-            worstDifference=Math.max(worstDifference,pos.distanceTo(other));
-            bone.getWorldQuaternion(qA).normalize();equivalent.getWorldQuaternion(qB).normalize();
-            worstDifference=Math.max(worstDifference,qA.angleTo(qB));
+            bone.getWorldPosition(pos);
+            bone.getWorldQuaternion(qA).normalize();
+            for (const actor of animatedModels.slice(1)) {
+              const equivalent=actor.bones.get(name);
+              equivalent.getWorldPosition(other);
+              equivalent.getWorldQuaternion(qB).normalize();
+              worstDifference=Math.max(worstDifference,pos.distanceTo(other),qA.angleTo(qB));
+            }
             if (!pos.toArray().every(Number.isFinite) || !Number.isFinite(worstDifference)) throw Error(clip.name+' / '+name);
           }
-          const actors=[original,variant];
-          for (const actor of actors) {
+          for (const actor of animatedModels) {
             for (const [node,bone,anchor] of [[actor.sword,'RightHand',[2.6,13.4,.4]],[actor.shield,'LeftHand',[-3.1,12.6,.3]]]) {
               if (node.parent!==actor.bones.get(bone)) throw Error('Wrong equipment parent '+clip.name);
               node.getWorldPosition(current);

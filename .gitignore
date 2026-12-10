@@ -1,3 +1,5 @@
 /.guardian-local/
 /SkeletonGuardian.glb
 /SkeletonGuardian-Combat-Animations.zip
+/SkeletonGuardian-Native-Prefab*.zip
+/tools/__pycache__/
