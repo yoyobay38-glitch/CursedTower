@@ -101,14 +101,17 @@ function buildGuardTrail(){
 function installGuardPreview(){
   const room=rooms[15],model=enemy.root.clone(true);
   dungeon.add(model);model.visible=true;
-  const joints=[hips,torso,head,jaw,right.shoulder,right.elbow,left.shoulder,left.elbow,esw,
+  const joints=[hips,torso,head,jaw,right.shoulder,right.elbow,left.shoulder,left.elbow,left.palm,esw,
     ...knightLegs.flatMap(({leg,knee,foot})=>[leg,knee,foot]),...right.fingers,...left.fingers,...eyes];
   const clones=new Map(joints.map(joint=>[joint,corresponding(model,joint)]));
   const held=clones.get(esw);
   const swordRest=held.clone(true);model.add(swordRest);held.visible=false;
   swordRest.position.copy(guardRestGrip);swordRest.quaternion.copy(guardGroundSword);
   part(new THREE.BoxGeometry(.78,1.09,.62),new THREE.MeshBasicMaterial({visible:false}),0,.63,.1,model);
-  const emblem=new THREE.Group();clones.get(left.elbow).add(emblem);emblem.position.set(0,-.31,.045);makeEmblemHalf(emblem,1);emblem.rotation.x=-.5;
+  // Parent the emblem to the actual left palm, not the forearm bone.
+  // Nudge it forward from the fingers so it clears the bench while remaining visibly held.
+  const emblem=new THREE.Group();clones.get(left.palm).add(emblem);
+  emblem.position.set(0,-.025,.105);makeEmblemHalf(emblem,1);emblem.rotation.set(-.42,0,-.10);
   const rig={model,clones,swordRest,held,room,emblem};
   interactables.push({obj:emblem,room:room.id,label:'Половина эмблемы',action:()=>{if(cleared.has(room.id)){guardEmblemFound=true;emblemFound=cellEmblemFound;emblem.visible=false;updatePotion();dungeonSound('pickup');say(emblemFound?'Эмблема собрана':'Получена половина эмблемы',2);}else beginGuardAwakening('emblem');}});
   room.guardRig=rig;
