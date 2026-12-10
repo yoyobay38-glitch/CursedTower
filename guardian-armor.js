@@ -2,7 +2,7 @@
 
 async function mountCodexArmor({previewRoot,joints,armorParts}){
  const loader=new THREE.GLTFLoader();
- const chunkPaths=Array.from({length:9},(_,i)=>'assets/models/dead-guard-b64/part-'+String(i).padStart(2,'0')+'.txt?v=174');
+ const chunkPaths=Array.from({length:9},(_,i)=>'assets/models/dead-guard-b64/part-'+String(i).padStart(2,'0')+'.txt?v=188');
  const encodedParts=await Promise.all(chunkPaths.map(async path=>{
   const response=await fetch(path);
   if(!response.ok)throw new Error('Не удалось загрузить часть модели: '+path+' · HTTP '+response.status);
@@ -28,13 +28,14 @@ async function mountCodexArmor({previewRoot,joints,armorParts}){
   const targetName=source.name.slice(6,source.name.lastIndexOf('_'));
   const target=parts[targetName];
   if(!target)throw new Error('Не найден сустав для детали '+source.name+' ('+targetName+')');
-  // Convert the donor attachment from GLB scene space into the target joint's
-  // local space before reparenting, preserving its exact Build 174 rest pose.
-  source.updateWorldMatrix(true,false);
-  target.updateWorldMatrix(true,false);
+  // The GLB attachment is already authored in its donor bone's local space.
+  // Copy that local transform directly: world-space conversion would include
+  // the battle enemy's scene offset and place armor near the player/camera.
   const obj=source.clone(true);
-  const localMatrix=target.matrixWorld.clone().invert().multiply(source.matrixWorld);
-  localMatrix.decompose(obj.position,obj.quaternion,obj.scale);
+  obj.position.copy(source.position);
+  obj.quaternion.copy(source.quaternion);
+  obj.scale.copy(source.scale);
+  obj.updateMatrix();
   obj.userData.codexArmor=true;
   obj.traverse(mesh=>{
    if(mesh.isMesh){mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;}
