@@ -229,29 +229,71 @@ function poseGuard(rig,reach,look,rise,step,stand){
 const guardLocalRotation=new THREE.Quaternion();
 function tickGuardAwakening(dt){
   const g=guardAwakening, r=g.rig.room;
-  if(g.pre<1.65){
-    g.pre=Math.min(1.65,g.pre+dt);
+  if(g.pre<2.15){
+    const previous=g.pre;
+    g.pre=Math.min(2.15,g.pre+dt);
     const door=g.mode==='door';
-    if(!g.target)g.target=door?new THREE.Vector3(rooms[16].x,CFG.eye,rooms[16].z):g.rig.emblem.getWorldPosition(new THREE.Vector3());
-    const dir=g.target.clone().sub(g.cameraStart);dir.y=0;const dist=dir.length();dir.normalize();
-    const u=guardEase(g.pre/.85),back=guardEase((g.pre-.85)/.80);
-    // Keep the camera planted: preserve the original shot and timing without the sideways dolly toward the right pillar.
-    camera.position.copy(g.cameraStart);
-    camera.position.y=CFG.eye;
-    const yaw=Math.atan2(-dir.x,-dir.z),turn=guardEase(g.pre/.45)*(1-back);
-    camera.rotation.set(guardLerp(g.pitch,door?-.04:-.32,turn),g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw))*turn,0,'YXZ');
-    if(g.pre>=.08&&!g.dropped){
+    dungeon.updateMatrixWorld(true);
+    const emblem=g.rig.emblem.getWorldPosition(new THREE.Vector3());
+    const doorTarget=new THREE.Vector3(rooms[16].x,CFG.eye,rooms[16].z);
+    const skeletonTarget=g.rig.model.position.clone();skeletonTarget.y+=1.05;
+    const startPos=g.cameraStart;
+    const flatDir=(target)=>{const v=target.clone().sub(startPos);v.y=0;return v.lengthSq()>.0001?v.normalize():new THREE.Vector3(0,0,-1);};
+    const doorDir=flatDir(doorTarget),emblemDir=flatDir(emblem);
+    const doorPos=startPos.clone().addScaledVector(doorDir,Math.min(.48,Math.max(0,doorTarget.distanceTo(startPos)-.85)));
+    const emblemPos=startPos.clone().addScaledVector(emblemDir,Math.min(door?.82:.48,Math.max(0,emblem.distanceTo(startPos)-.82)));
+    const smooth=guardEase;
+    let camPos,lookTarget,dropAt;
+    if(door){
+      // Door -> emblem/drop -> pull back while settling on the skeleton.
+      if(g.pre<.52){
+        const u=smooth(g.pre/.52);
+        camPos=startPos.clone().lerp(doorPos,u);
+        lookTarget=doorTarget;
+      }else if(g.pre<1.12){
+        const u=smooth((g.pre-.52)/.60);
+        camPos=doorPos.clone().lerp(emblemPos,u);
+        lookTarget=doorTarget.clone().lerp(emblem,u);
+      }else{
+        const u=smooth((g.pre-1.12)/1.03);
+        camPos=emblemPos.clone().lerp(startPos,u);
+        lookTarget=emblem.clone().lerp(skeletonTarget,u);
+      }
+      dropAt=.78;
+    }else{
+      // A short reach toward the emblem; it drops as the camera arrives, then pull back to the skeleton.
+      if(g.pre<.48){
+        const u=smooth(g.pre/.48);
+        camPos=startPos.clone().lerp(emblemPos,u);
+        lookTarget=emblem;
+      }else{
+        const u=smooth((g.pre-.48)/1.67);
+        camPos=emblemPos.clone().lerp(startPos,u);
+        lookTarget=emblem.clone().lerp(skeletonTarget,u);
+      }
+      dropAt=.36;
+    }
+    camera.position.copy(camPos);
+    const aim=lookTarget.clone().sub(camera.position);
+    const yaw=Math.atan2(-aim.x,-aim.z);
+    const pitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
+    camera.rotation.set(pitch,yaw,0,'YXZ');
+    if(g.pre>=dropAt&&!g.dropped){
       g.dropped=true;dungeon.updateMatrixWorld(true);dungeon.attach(g.rig.emblem);
       g.dropStart=g.rig.emblem.position.clone();g.dropQ=g.rig.emblem.quaternion.clone();
-      g.dropEnd=g.dropStart.clone();g.dropEnd.y=.055;for(const f of left.fingers)g.rig.clones.get(f).rotation.x=.06;
+      g.dropEnd=g.dropStart.clone();g.dropEnd.y=.055;
+      for(const f of left.fingers)g.rig.clones.get(f).rotation.x=.06;
       g.rig.emblem.add(new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.18),new THREE.MeshBasicMaterial({visible:false})));
     }
     if(g.dropped){
-      const t=g.pre-.08,fall=Math.sqrt(Math.max(.01,g.dropStart.y-.055)/4.9),slide=guardEase((t-fall)/.65);
+      const t=g.pre-dropAt,fall=Math.sqrt(Math.max(.01,g.dropStart.y-.055)/4.9),slide=guardEase((t-fall)/.65);
       const p=g.rig.emblem.position;p.copy(g.dropStart).lerp(g.dropEnd,slide);
       p.y=t<fall?Math.max(.055,g.dropStart.y-4.9*t*t):.055+.035*Math.sin(Math.PI*slide);
       g.rig.emblem.quaternion.copy(g.dropQ).slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,.4)),guardEase(t/.65));
       if(t>=fall&&!g.clink){g.clink=true;playGuardSound('plate',g.rig.emblem);}
+    }
+    if(g.pre>=2.15){
+      g.yaw=camera.rotation.y;g.pitch=camera.rotation.x;
     }
     return;
   }
