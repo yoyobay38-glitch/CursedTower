@@ -40,7 +40,7 @@ async function mountCodexArmor({previewRoot,previewJoints,joints,armorParts}){
   obj.traverse(mesh=>{
    if(mesh.isMesh){mesh.castShadow=true;mesh.receiveShadow=true;mesh.frustumCulled=false;}
   });
-  return {source,target,obj};
+  return {source,target,obj,targetName};
  });
  // Keep the old procedural armor as a fallback until the replacement is ready.
  for(const old of armorParts){
@@ -48,7 +48,7 @@ async function mountCodexArmor({previewRoot,previewJoints,joints,armorParts}){
   if(previewRoot)corresponding(previewRoot,old.obj).visible=false;
  }
  armorParts.length=0;
- for(const {source,target,obj} of prepared){
+ for(const {source,target,obj,targetName} of prepared){
   target.add(obj);
   armorParts.push({id:source.name,obj,parent:target,p:obj.position.clone(),
    q:obj.quaternion.clone(),s:obj.scale.clone(),off:false});
