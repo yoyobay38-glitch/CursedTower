@@ -92,7 +92,7 @@ body:has(#bagPanel[style*="display: block"]) > canvas{filter:blur(5px)}
  <button class="start-choice" id="continueSave" style="display:none;width:min(680px,92vw);margin:8px auto">Продолжить<small>Загрузить последнее сохранение у камина</small></button>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 218 · 11.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 219 · 11.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="vendor/GLTFLoader-r128.js?v=174"></script>
 <script src="guardian-armor.js?v=191"></script>
@@ -107,8 +107,8 @@ body:has(#bagPanel[style*="display: block"]) > canvas{filter:blur(5px)}
 <script src="guard-encounter.js?v=202"></script>
 <script src="rat-encounter.js?v=147"></script>
 <script src="dungeon-settings.js?v=201"></script>
-<script src="dungeon-items.js?v=218"></script>
-<script src="dungeon-save.js?v=218"></script>
+<script src="dungeon-items.js?v=219"></script>
+<script src="dungeon-save.js?v=219"></script>
 
 <script>
 onerror=(m,s,l)=>{document.getElementById('err').textContent='Ошибка: '+m+' (строка '+l+')'};
@@ -1015,7 +1015,7 @@ if(r.npc){
 }
 
 if(r.rat){
- const trap=new T.Group();g.add(trap);trap.position.set(1.95,.015,2.25);trap.rotation.y=-.25;
+ const trapRoom=rooms[2];const trap=new T.Group();trapRoom.group.add(trap);trap.position.set(1.25,.015,1.42);trap.rotation.y=-.25;
  const trapWood=M(0x765034,.05,.92),trapIron=M(0xaaa18d,.55,.65),trapDark=M(0x29231b,0,1);
  part(new T.BoxGeometry(.66,.09,.43),trapWood,0,.045,0,trap);part(new T.BoxGeometry(.28,.025,.22),trapDark,0,.102,.035,trap);
  for(const x of [-.29,.29])part(new T.CylinderGeometry(.018,.018,.12,8),trapIron,x,.13,-.12,trap);
@@ -1027,7 +1027,7 @@ if(r.rat){
  const baitPiece=part(new T.ExtrudeGeometry(baitShape,{depth:.08,bevelEnabled:false}),baitMat,0,0,0,bait);baitPiece.rotation.x=-Math.PI/2;
  for(const [x,z] of [[-.04,.02],[.05,-.03]])part(new T.SphereGeometry(.016,7,5),M(0x79924a,0,.9),x,.025,z,bait);
  r.ratTrap=trap;r.ratTrapBar=spring;r.ratBait=bait;
- interactables.push({obj:trap,room:r.id,label:'Положить приманку в мышеловку',action:()=>{if(ratPoisonedDead){say('Крыса уже мертва',1.8);return;}if(ratBaitPlaced){say('Мышеловка уже заряжена',2);return;}if(poisonedCheeseCount<1){say('Нужен отравленный сыр',2);return;}poisonedCheeseCount--;ratBaitPlaced=true;ratBaitTimer=0;ratBaitRoom=r.id;bait.visible=true;updatePotion();dungeonSound('pickup');say('Мышеловка заряжена отравленным сыром',2.5);}});
+ interactables.push({obj:trap,room:trapRoom.id,label:'Осмотреть мышеловку',action:()=>{if(ratPoisonedDead){say('Мышеловка уже сработала',1.8);return;}if(ratBaitPlaced){say('Мышеловка уже заряжена',2);return;}openInventoryForTrap(itemId=>{const item=items.find(x=>x.id===itemId);if(!item||item.amount()<1)return false;consumeInventoryForTrap(itemId);ratBaitPlaced=true;ratBaitTimer=0;ratBaitRoom=trapRoom.id;bait.visible=true;updatePotion();dungeonSound('pickup');say('Ты положил '+item.title.toLowerCase()+' в мышеловку',2.5);return true;});}});
 
  const nest=new T.Group();g.add(nest);nest.position.set(2.83,0,1.65);nest.scale.set(8/r.width,1,8/r.depth);
  r.ratNest=[];
