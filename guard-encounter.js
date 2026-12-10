@@ -102,14 +102,15 @@ function installGuardPreview(){
   const room=rooms[15],model=enemy.root.clone(true);
   dungeon.add(model);model.visible=true;
   const joints=[hips,torso,head,jaw,right.shoulder,right.elbow,left.shoulder,left.elbow,esw,right.hand,right.thumb,guardModel.cloth,
-    ...knightLegs.flatMap(({leg,knee,foot})=>[leg,knee,foot]),...right.fingers,...left.fingers,...eyes];
+    ...knightLegs.flatMap(leg=>Object.values(leg)),...right.fingers,...left.fingers,...eyes];
   const clones=new Map(joints.map(joint=>[joint,corresponding(model,joint)]));
   const held=clones.get(esw);
   const swordRest=held.clone(true);model.add(swordRest);held.visible=false;
   swordRest.position.copy(guardRestGrip);swordRest.quaternion.copy(guardGroundSword);
   part(new THREE.BoxGeometry(.78,1.09,.62),new THREE.MeshBasicMaterial({visible:false}),0,.63,.1,model);
   const emblem=new THREE.Group();clones.get(left.elbow).add(emblem);emblem.position.set(0,-.31,.045);makeEmblemHalf(emblem,1);emblem.rotation.x=-.5;
-  const rig={model,clones,swordRest,held,room,emblem,gripFingers:right.fingers.map(joint=>clones.get(joint))};
+  const rig={model,clones,swordRest,held,room,emblem,gripFingers:right.fingers.map(joint=>clones.get(joint)),
+    legs:knightLegs.map(leg=>Object.fromEntries(Object.entries(leg).map(([key,node])=>[key,clones.get(node)])))};
   interactables.push({obj:emblem,room:room.id,label:'Половина эмблемы',action:()=>{if(cleared.has(room.id)){guardEmblemFound=true;emblemFound=cellEmblemFound;emblem.visible=false;updatePotion();dungeonSound('pickup');say(emblemFound?'Эмблема собрана':'Получена половина эмблемы',2);}else beginGuardAwakening('emblem');}});
   room.guardRig=rig;
   interactables.push({obj:model,room:room.id,label:'Приблизиться к стражнику',action:beginGuardAwakening});
@@ -206,10 +207,11 @@ function poseGuard(rig,reach,look,rise,step,stand){
     clones.get(left.fingers[i]).rotation.x=.44-.24*rise;
   }
   guardPlant.roomX=room.x;guardPlant.roomZ=room.z;
-  for(const [i,{leg,knee,foot}] of knightLegs.entries()){
+  for(const [i,limb] of rig.legs.entries()){
     const progress=i===0?first:second;
-    guardLeg(clones.get(leg),clones.get(knee),clones.get(foot),H,model,guardPlant,progress,
-      .105*Math.sin(Math.PI*progress),stand);
+    const lift=.105*Math.sin(Math.PI*progress);
+    guardLeg(limb.leg,limb.knee,limb.foot,H,model,guardPlant,progress,lift,stand);
+    positionGuardLeg(limb,lift,true);
   }
   for(const eye of eyes)clones.get(eye).visible=look>.87&&stand<.73;
   const grip=guardEase((reach-.16)/.68)*(1-guardEase(look/.51));
@@ -602,6 +604,7 @@ function makeGuardViewerBridge(){
           for(let dt=time;dt>0;dt-=1/120)advanceGuardFall(Math.min(dt,1/120));
           enemy.dead=0;
         }
+        for(const limb of knightLegs)positionGuardLeg(limb,0,clip!=='fall');
       }
       const rootPosition=source.position.clone();
       if(staging)rootPosition.sub(localOrigin);else rootPosition.z+=CFG.enemyDist;

@@ -11,7 +11,7 @@ async function main() {
     const page = await browser.newPage({viewport: {width: 1280, height: 720}});
     page.on('pageerror', error => errors.push(error.message));
     await page.goto(process.env.GAME_URL || 'http://127.0.0.1:8765/cursedtower.html');
-    await page.locator('#start').click();
+    await page.locator('#start [data-start=begin]').click();
     await page.locator('#settingsBtn').click();
     await page.selectOption('#quality', 'low');
     await page.getByRole('button', {name: 'Закрыть', exact: true}).click();

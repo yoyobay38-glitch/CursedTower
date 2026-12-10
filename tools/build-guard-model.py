@@ -15,7 +15,6 @@ from mathutils import Vector, Quaternion
 TAU = m.tau
 EXPORT = Path(sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'assets/models/dead-guard.glb').resolve()
 WORK = Path(tempfile.mkdtemp(prefix='guard-pbr-'))
-rng = random.Random(173)
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.object.delete(use_global=False)
 
@@ -105,8 +104,9 @@ steel=material('Gunmetal - forged and abraded',(.284,.305,.321),.91,.51,'alloy',
 edge=material('Burnished steel edges',(.451,.478,.488),.92,.40,'alloy',.21)
 blade=material('Tempered blade',(.344,.385,.409),.91,.43,'alloy',.23)
 oxide=material('Recessed steel',(.097,.128,.143),.80,.64)
-bone=material('Dense weathered cortical bone',(.605,.534,.407),0,.78,'bone',.38)
-teeth=material('Ivory enamel',(.685,.602,.467),0,.70)
+bone=material('Dense weathered cortical bone',(.554,.489,.390),0,.78,'bone',.38)
+teeth=material('Worn enamel',(.49,.425,.327),0,.77)
+teeth_deep=material('Darker premolars',(.424,.366,.287),0,.82)
 cavity=material('Deep bone cavities',(.036,.027,.021),0,.96)
 leather=material('Dark stitched leather',(.205,.135,.097),0,.82,'leather',.45)
 fabric=material('Dried burgundy wool',(.292,.114,.116),0,.90,'fabric',.59)
@@ -259,6 +259,50 @@ def plate(group,name,points,mat,thickness=.009):
     return bevel(obj,.0032,2)
 
 
+def folded_section(y,width,front,side,back,point=0,center=0):
+    """A folded cross-section. Coplanar cheek faces meet at the actual keel."""
+    stations=[(0,front),(0.42,front+(side-front)*.42),(.82,front+(side-front)*.82),
+              (1,side),(.80,-back*.67),(.44,-back*.92),(0,-back)]
+    def at(a):
+        angle=(a+m.pi)%TAU-m.pi
+        index=abs(angle)*6/m.pi
+        i=min(int(index),5)
+        u=index-i
+        (x,z),(x2,z2)=stations[i:i+2]
+        ratio=x+(x2-x)*u
+        return m.copysign(ratio*width,angle),y-point*max(0,1-ratio)*(abs(angle)<m.pi*.52),center+z+(z2-z)*u
+    return at
+
+
+def forged_shell(group,name,rings,material,sides=24,start=-m.pi,end=m.pi,thickness=.009,arris=.0028):
+    obj=shell(group,name,rings,material,sides,start,end,thickness)
+    # The crown meshes retain planar faces. Bevels run only along form breaks.
+    for face in obj.data.polygons:
+        face.use_smooth=False
+    modifier=bevel(obj,arris).modifiers[-1]
+    if hasattr(obj.data,'set_sharp_from_angle'):
+        for face in obj.data.polygons:face.use_smooth=True
+        obj.data.set_sharp_from_angle(angle=m.radians(23))
+        modifier.harden_normals=True
+        modifier.face_strength_mode='FSTR_AFFECTED'
+        normals=obj.modifiers.new('Area-weighted forged normals','WEIGHTED_NORMAL')
+        normals.keep_sharp=True
+        normals.use_face_influence=True
+    return obj
+
+
+def flat_plate(group,name,points,material,thickness=.009):
+    n=len(points)
+    inner=[(x,y,z-thickness) for x,y,z in points]
+    faces=[tuple(range(n)),tuple(reversed(range(n,n*2)))]
+    for i in range(n):
+        j=(i+1)%n
+        faces.append((i,i+n,j+n,j))
+    obj=mesh(group,name,points+inner,faces,material)
+    reverse_if_needed(obj)
+    return bevel(obj,.0026,2)
+
+
 def bone_loft(group,name,points):
     return sweep(group,name,points,bone,12)
 
@@ -285,11 +329,7 @@ def skeleton():
             ((-.018,-.286,.013),.021,.024),((-.021,-.15,.014),.027,.031),
             ((-.021,-.047,.001),.047,.042),((-.015,-.014,.000),.043,.038)])
         bole('Shin_'+n,'Fibula '+n,-.412,-.038,.025,.019,.036)
-        for i in range(4):
-            x=(i-1.5)*.024
-            sweep('Foot_'+n,'Metatarsal '+str(i),[
-              ((x,-.022,-.022),.014,.014),((x,-.034,.042),.011,.010),
-              ((x*1.04,-.031,.087),.015,.011),((x*1.07,-.032,.112-(i*.007)),.008,.008)],bone,7)
+        anatomical_foot(n,side)
         bole('Upper_'+n,'Humerus '+n,-.288,-.020,.050,.040)
         bole('Fore_'+n,'Radius '+n,-.288,-.020,.026,.027,-.023)
         bole('Fore_'+n,'Ulna '+n,-.286,-.015,.025,.022,.024)
@@ -318,22 +358,70 @@ def skeleton():
     bole('Torso','Upper cervical column',.695,.823,.054,.045)
 
 
-def orbital_profile(x,y,z,sx,sy,sz,side):
+def anatomical_foot(n,side):
+    root='Foot_'+n
+    sweep(root,'Calcaneus and heel tuberosity',[
+        ((0,-.013,-.061),.021,.016),((0,-.010,-.048),.029,.023),
+        ((.002,-.007,-.018),.032,.024),((.005,-.003,.009),.024,.016)],bone,14)
+    sweep(root,'Talus and trochlea',[
+        ((0,-.015,-.015),.025,.019),((0,.006,-.013),.033,.021),
+        ((0,.021,.003),.031,.019),((.004,.031,.016),.025,.013)],bone,13)
+    bones=[(-.026,.016,.035,.017),(.006,.021,.048,.016),(.024,.009,.064,.016),
+           (-.027,.004,.075,.014),(.003,.011,.085,.013)]
+    for i,(x,y,z,r) in enumerate(bones):
+        x*=side
+        sweep(root,'Tarsal '+str(i),[
+            ((x,y,z-.014),r*.80,r*.61),((x,y+.004,z),r,r*.72),
+            ((x,y-.002,z+.017),r*.69,r*.57)],bone,10)
+    for i in range(5):
+        x=side*(i-2)*.019
+        z_end=[.151,.160,.154,.143,.129][i]
+        w=[.012,.0091,.0084,.0078,.0085][i]
+        sweep(root,'Metatarsal '+str(i+1),[
+            ((x*.67,.010,.059+i*.003),w*1.18,.010),((x*.78,.006,.079+i*.003),w,.008),
+            ((x*.93,-.007,z_end-.030),w*.64,.0068),((x,-.016,z_end-.008),w*.84,.0086),
+            ((x,-.017,z_end),w,.0085)],bone,10)
+        spans=[.036,.021] if i==0 else [[.027,.016,.014],[.026,.013,.013],
+            [.023,.013,.010],[.021,.011,.009]][i-1]
+        start=z_end+.003
+        for k,length in enumerate(spans):
+            r=w*(1.03-.19*k)
+            x2=x+side*(i-1)*k*.0017
+            sweep(root,'Pedal phalanx',[
+              ((x2,-.020,start),r*.91,r*.72),((x2,-.022,start+length*.27),r*.66,r*.56),
+              ((x2,-.024,start+length*.69),r*.69,r*.61),
+              ((x2,-.025,start+length),r*.80,r*.62)],bone,8)
+            start+=length+.0024
+
+
+def orbital_profile(side):
+    # In order: nasal bridge, superior rim, lateral buttress, inferior rim.
+    outline=[(.017,.025),(.020,.050),(.031,.061),(.048,.064),(.063,.058),
+             (.077,.048),(.083,.034),(.080,.021),(.069,.011),(.057,.007),
+             (.041,.010),(.026,.014),(.020,.019)]
+    # Catmull-Rom preserves the triangular orbital outline without a polygonal rim.
+    curved=[]
+    for i,b in enumerate(outline):
+        a,c,d=outline[i-1],outline[(i+1)%len(outline)],outline[(i+2)%len(outline)]
+        for u in (0,1/3,2/3):
+            curved.append(tuple(.5*((2*b[k])+(-a[k]+c[k])*u+
+                (2*a[k]-5*b[k]+4*c[k]-d[k])*u*u+(-a[k]+3*b[k]-3*c[k]+d[k])*u*u*u) for k in (0,1)))
+    outline=curved
+    center=(.049,.035)
+    depths=[(.034,.21),(.046,.50),(.061,.75),(.078,.88),(.097,.97),(.115,1.06),(.139,1.12)]
     path=[];uv=[]
-    profile=[(-.95,.28),(-.76,.58),(-.42,.89),(-.02,1),(.49,1.11),(.97,1.12)]
-    for j,(depth,f) in enumerate(profile):
-        for i in range(24):
-            a=TAU*i/24
-            xs=m.cos(a)
-            path.append((x+f*sx*xs+.005*side*depth,
-              y+f*sy*(m.sin(a)+.09*xs)+.009*depth,z+depth*sz))
-            uv.append((i/24,j/5))
-    faces=[tuple(reversed(range(24))),tuple(range(len(path)-24,len(path)))]
-    for j in range(len(profile)-1):
-        for i in range(24):
-            k=j*24+i;l=j*24+(i+1)%24
-            faces.append((k,l,l+24,k+24))
-    return mesh('Head','Orbital cutter',path,faces,cavity,uv)
+    for j,(depth,f) in enumerate(depths):
+        for i,(x,y) in enumerate(outline):
+            path.append((side*(center[0]+(x-center[0])*f),
+                center[1]+(y-center[1])*f+(side>0)*.0015,depth-.16*(x-center[0])))
+            uv.append((i/len(outline),j/(len(depths)-1)))
+    count=len(outline)
+    faces=[tuple(reversed(range(count))),tuple(range(len(path)-count,len(path)))]
+    for j in range(len(depths)-1):
+        for i in range(count):
+            k=j*count+i;l=j*count+(i+1)%count
+            faces.append((k,l,l+count,k+count))
+    return mesh('Head','Carved orbital cavity',path,faces,cavity,uv,True)
 
 
 def subtract(base,tool):
@@ -348,96 +436,122 @@ def subtract(base,tool):
 
 
 def skull():
+    # Adult cranium with a narrowed alveolar arch and a broad occiput.
     profile=[
-      (-.077,.031,.019,.083),(-.066,.050,.039,.067),(-.044,.070,.064,.037),
-      (-.016,.091,.083,.019),(.012,.105,.087,.009),(.045,.108,.097,.003),
-      (.081,.106,.095,-.002),(.119,.101,.088,-.006),(.145,.084,.073,-.010),
-      (.168,.057,.057,-.015),(.178,.022,.030,-.019),(.181,.003,.005,-.020)]
+      (-.082,.032,.024,.075),(-.074,.044,.036,.065),(-.063,.050,.047,.050),
+      (-.047,.063,.064,.031),(-.034,.078,.080,.016),(-.017,.092,.092,.006),
+      (.001,.096,.101,-.002),(.020,.097,.106,-.007),(.042,.101,.111,-.011),
+      (.065,.099,.114,-.013),(.088,.101,.112,-.014),(.112,.098,.104,-.017),
+      (.134,.091,.095,-.018),(.154,.077,.077,-.016),(.171,.051,.054,-.015),
+      (.182,.021,.028,-.014),(.186,.002,.005,-.013)]
     points=[];uv=[]
     for j,(y,rx,rz,zc) in enumerate(profile):
-        for i in range(64):
-            theta=TAU*i/64
-            s,c=m.sin(theta),m.cos(theta)
-            x=rx*s
-            brow=.013*m.exp(-((y-.053)/.016)**2) * max(0,c)**4*m.exp(-((abs(x)-.056)/.037)**2)
-            cheek=.019*m.exp(-((y+.018)/.017)**2) * max(0,c)**4*m.exp(-((abs(x)-.073)/.015)**2)
-            nasal=.015*m.exp(-((y-.004)/.043)**2) * max(0,c)**19
-            points.append((x,y+(s*.0014 if j<9 else 0),zc+rz*c+brow+cheek+nasal))
-            uv.append((i/64,j/(len(profile)-1)))
-    faces=[tuple(reversed(range(64))),tuple(range(len(points)-64,len(points)))]
+        for i in range(72):
+            theta=TAU*i/72
+            c=m.cos(theta)
+            x=rx*m.sin(theta)
+            brow=.011*m.exp(-((y-.059)/.018)**2)*max(0,c)**5*m.exp(-((abs(x)-.043)/.026)**2)
+            cheek=.021*m.exp(-((y+.013)/.019)**2)*max(0,c)**5*m.exp(-((abs(x)-.065)/.015)**2)
+            glabella=.014*m.exp(-((y-.017)/.042)**2)*max(0,c)**21
+            temple=.010*m.exp(-((y-.029)/.034)**2)*m.exp(-((abs(x)-.093)/.012)**2)
+            zz=zc+rz*c+brow+cheek+glabella-temple
+            points.append((x,y+.0012*m.sin(theta)*(j<13),zz))
+            uv.append((i/72,j/(len(profile)-1)))
+    count=72
+    faces=[tuple(reversed(range(count))),tuple(range(len(points)-count,len(points)))]
     for j in range(len(profile)-1):
-        for i in range(64):
-            k=j*64+i;l=j*64+(i+1)%64
-            faces.append((k,l,l+64,k+64))
-    base=mesh('Head','Anatomical skull casting',points,faces,bone,uv,True)
+        for i in range(count):
+            k=j*count+i;l=j*count+(i+1)%count
+            faces.append((k,l,l+count,k+count))
+    base=mesh('Head','Frontal and occipital casting',points,faces,bone,uv,True)
     reverse_if_needed(base)
-    # Assign a separate shaded wall to the actual recessed geometry.
     base.data.materials.append(cavity)
-    for side in (-1,1):
-        tool=orbital_profile(side*.048,.028,.096,.041,.031,.080,side)
+
+    def cut(tool):
         tool.data.materials.clear();tool.data.materials.append(bone);tool.data.materials.append(cavity)
-        for face in tool.data.polygons:face.material_index=1
+        for face in tool.data.polygons:
+            face.material_index=1
         subtract(base,tool)
-        sweep('Head','Zygomatic arch',[
-            ((side*.052,-.040,.091),.011,.009),((side*.073,-.028,.089),.017,.013),
-            ((side*.094,-.024,.056),.016,.014),((side*.092,-.037,.032),.010,.009)],bone,11)
-    nose=[
-      (-.021,-.029,.070),(.017,-.029,.070),(.018,-.019,.116),(.006,.014,.111),
-      (-.005,.014,.111),(-.016,-.003,.117)]
-    tool=plate('Head','Nasal aperture',nose,cavity,.055)
-    bpy.context.view_layer.objects.active=tool
-    bpy.ops.object.modifier_apply(modifier=tool.modifiers[0].name)
-    tool.data.materials.clear();tool.data.materials.append(bone);tool.data.materials.append(cavity)
-    for face in tool.data.polygons:face.material_index=1
-    subtract(base,tool)
-    # Lower jaw drawn around a hollow dental arch, with its own hinge.
-    sweep('Jaw','Mandible',[
-      ((-.083,.026,.027),.010,.012),((-.080,-.023,.041),.015,.014),
-      ((-.069,-.067,.064),.017,.019),((-.048,-.070,.101),.013,.017),
-      ((0,-.072,.112),.018,.017),((.049,-.069,.100),.011,.017),
-      ((.070,-.065,.063),.018,.018),((.079,-.019,.039),.015,.013),((.081,.026,.022),.010,.013)],bone,12)
-    for row in (0,1):
-        for i in range(-6,7):
-            x=i*.0098
-            z=.107-(abs(i)/6)**1.72*.041
-            y=(-.067+(abs(i)*.0019)) if row==0 else (-.049+abs(i)*.0009)
-            y2=y-(.018 if row==0 else -.016)
-            width=.0048+(abs(i)>3)*.0005
-            if i==4 and row==1:continue
-            sweep('Head' if row==0 else 'Jaw','Individual tooth',[
-                ((x,y,z-.003),width*.82,.0058),
-                ((x,y*.60+y2*.40,z+.002),width,.0062),
-                ((x,y2,z+.003),width*.78,.0048)],teeth,7)
+
+    for side in (-1,1):
+        cut(orbital_profile(side))
+        sweep('Head','Zygomatic temporal arch',[
+            ((side*.053,-.033,.081),.004,.005),((side*.069,-.026,.074),.007,.007),
+            ((side*.083,-.023,.047),.008,.009),((side*.093,-.018,.018),.008,.010),
+            ((side*.089,-.028,-.026),.005,.008)],bone,12)
+        ridge=[
+            (side*.004,.024,.130),(side*.011,.014,.131),(side*.017,-.020,.128),
+            (side*.016,-.030,.128),(side*.010,-.034,.128),(side*.004,-.025,.125)]
+        cut(flat_plate('Head','Piriform opening',ridge,cavity,.083))
+        sweep('Head','Mastoid process',[
+            ((side*.070,-.011,-.020),.012,.011),((side*.071,-.035,-.011),.010,.010),
+            ((side*.068,-.047,-.004),.007,.007)],bone,10)
+    sweep('Head','Vomer nasal septum',[
+      ((0,.018,.072),.004,.007),((0,-.003,.077),.004,.006),((0,-.029,.075),.003,.007)],bone,8)
+    # The ramus is taller at the condyle and rounds inward to the mental eminence.
+    sweep('Jaw','Mandibular body and chin',[
+      ((-.064,.018,.020),.008,.010),((-.068,.008,.027),.011,.011),
+      ((-.065,-.031,.036),.012,.012),((-.055,-.067,.052),.013,.017),
+      ((-.043,-.078,.072),.014,.015),((-.026,-.082,.093),.014,.018),
+      ((0,-.082,.104),.014,.019),((.027,-.081,.092),.013,.016),
+      ((.045,-.075,.070),.014,.015),((.055,-.065,.049),.013,.018),
+      ((.066,-.031,.035),.010,.013),((.067,.011,.026),.011,.011),
+      ((.063,.018,.019),.008,.010)],bone,14)
+    for side in (-1,1):
+        sweep('Jaw','Coronoid process',[
+          ((side*.057,-.041,.041),.011,.011),((side*.060,-.019,.045),.008,.008),
+          ((side*.058,-.001,.049),.004,.006)],bone,10)
+    sweep('Jaw','Lower alveolar ridge',[
+      ((-.044,-.057,.051),.008,.007),((-.037,-.052,.074),.010,.007),
+      ((-.022,-.053,.095),.011,.008),((0,-.056,.104),.014,.008),
+      ((.022,-.054,.095),.011,.008),((.039,-.052,.074),.010,.007),
+      ((.045,-.056,.051),.008,.007)],bone,12)
+    for upper in [True,False]:
+        for side in [-1,1]:
+            for i,(x,z) in enumerate([(.0046,.103),(.0134,.101),(.021,.096),(.028,.089),
+                                     (.034,.080),(.039,.068),(.041,.056)]):
+                width=[.0042,.0036,.0037,.0040,.0042,.0044,.0045][i]
+                base_y=(-.075 if upper else -.045)+.0027*i/6
+                length=[.010,.010,.011,.008,.008,.007,.0065][i]
+                tip_y=base_y+(-length if upper else length*.97)
+                x=side*x*(1 if upper else .95)
+                z=z+(.009 if not upper else 0)
+                sweep('Head' if upper else 'Jaw',['Incisor','Incisor','Canine','Premolar',
+                     'Premolar','Molar','Molar'][i],[
+                    ((x,base_y,z-.006),width*.89,.006),
+                    ((x,base_y*.44+tip_y*.56,z-.002),width,.0056+(i>=3)*.004),
+                    ((x,tip_y,z-.001),width*(.62 if i==2 else .81),.0038+(i>=3)*.004)],teeth if i<3 else teeth_deep,9)
 
 
 def armor_body():
     body='Armor_Torso_Cuirass'
-    profile=[
-      (.122,.158,.129,.014,.013,.015),(.163,.173,.142,.015,.022,.016),
-      (.238,.189,.150,.014,.033,.009),(.331,.225,.158,.009,.046,.003),
-      (.436,.245,.161,.001,.049,.002),(.510,.241,.140,.000,.040,.005),
-      (.566,.204,.114,-.008,.019,.011),(.590,.127,.084,-.011,.010,.020)]
-    shell(body,'Tailored breastplate', [section(*p) for p in profile],steel,40,thick=.013)
-    for fn in (section(*profile[0]),section(*profile[-1])):
-        ringline(body,'Folded cuirass edge',fn,edge,r=.007,steps=36)
-    sweep(body,'Forged central keel',[
-      ((0,.141,.159),.003,.004),((0,.232,.199),.0035,.004),
-      ((0,.34,.217),.0038,.0044),((0,.435,.214),.0042,.0044),
-      ((0,.50,.189),.0039,.0044),((0,.565,.129),.0032,.004)],edge,7)
+    chest=[
+      (.145,.159,.160,.086,.112,.050),(.190,.170,.175,.098,.117,.041),
+      (.313,.206,.196,.115,.136,.008),(.443,.233,.195,.119,.133,.004),
+      (.524,.221,.172,.103,.122,.011),(.568,.182,.139,.087,.100,.017),
+      (.594,.125,.108,.072,.079,.018)]
+    forged_shell(body,'Keel forged into breastplate', [folded_section(*row) for row in chest],steel,36,
+      thickness=.011,arris=.0039)
+    lower=[folded_section(.142,.160,.169,.092,.119,.050),
+      folded_section(.183,.172,.181,.103,.122,.043),
+      folded_section(.193,.174,.176,.106,.124,.041)]
+    forged_shell(body,'Wide riveted hem',lower,edge,36,thickness=.010)
+    for a in [-1.28,-1,-.71,-.43,.43,.71,1,1.28,2.15,-2.15]:
+        rivet(body,folded_section(.171,.169,.180,.103,.121,.044)(a),.0047,(m.sin(a),0,m.cos(a)))
     collar='Armor_Torso_Gorget'
-    collar_profile=[section(.587,.194,.137,-.003,.017,.061),
-      section(.633,.170,.122,-.004,.010,.055),section(.665,.125,.094,-.004,.007,.033)]
-    shell(collar,'Pointed gorget',collar_profile,steel,36,thick=.011)
-    for fn in [collar_profile[0],collar_profile[-1]]:
-        ringline(collar,'Rolled gorget margin',fn,edge,.0055,steps=30)
-    for a in [-1.72,-1.36,-1.03,-.69,-.32,.32,.69,1.03,1.36,1.72]:
-        fn=section(.616,.184,.130,-.004,.015,.058)
-        rivet(collar,fn(a),.0065,(m.sin(a),.18,m.cos(a)))
+    coll=[folded_section(.585,.183,.159,.098,.11,.057),
+      folded_section(.622,.164,.137,.082,.099,.050),folded_section(.665,.117,.106,.067,.080,.029)]
+    forged_shell(collar,'Folded gorget with low point',coll,steel,36,thickness=.010)
+    cuff=[folded_section(.584,.185,.169,.103,.116,.057),
+      folded_section(.616,.172,.149,.094,.107,.050)]
+    forged_shell(collar,'Wide gorget facing',cuff,edge,36,thickness=.008)
+    for a in [-1.58,-1.11,-.76,-.37,.37,.76,1.11,1.58]:
+        rivet(collar,folded_section(.602,.179,.160,.101,.113,.053)(a),.0046,(m.sin(a),.1,m.cos(a)))
     fauld='Armor_Hips_Fauld'
-    for y,d in [(.162,.156),(.109,.164),(.057,.174)]:
-        lip=[section(y-.035,d,d*.78,.005,.017,.017),section(y+.012,d-.014,d*.72,.004,.009,.014)]
-        shell(fauld,'Sliding lames of fauld',lip,steel,25,-2.85,2.85,.009)
-        ringline(fauld,'Wear along fauld edge',lip[0],edge,.0045,-2.85,2.85,24)
+    for y,d in [(.135,.151),(.088,.160)]:
+        forged_shell(fauld,'Overlapping waist lame',[
+            folded_section(y-.035,d,d*.84,d*.49,d*.69,.021),
+            folded_section(y+.012,d-.011,d*.77,d*.42,d*.65,.013)],steel,24,-2.62,2.62,.009)
     belt=[section(.024,.164,.135,.015),section(.092,.166,.137,.013)]
     shell('Hips','Thick leather sword belt',belt,leather,30,thick=.014)
     for x in [-.049,.049]:
@@ -448,31 +562,34 @@ def armor_body():
           ((-.048,y,.166),.006,.008),((.000,y,.173),.006,.008),((.048,y,.166),.006,.008)],edge,6)
     sweep('Hips','Belt buckle prong',[((.040,.058,.184),.0035,.004),((-.036,.058,.177),.002,.002)],edge,7)
     for side,n in [(-1,'R'),(1,'L')]:
-        for row in range(3):
-            y=.011-row*.055
-            z=.193+row*.009
-            center=side*(.049+row*.012)
-            group='Armor_Thigh_'+n+'_Tasset'
-            if row==0:
-                sweep(group,'Tasset suspension strap',[
-                  ((center,.097,z-.026),.019,.006),((center,.059,z-.013),.016,.006),
-                  ((center,.019,z+.003),.017,.006)],leather,7)
-            plate(group,'Overlapping tasset lame',[
-              (center-.058,y+.01,z-.001),(center+.055,y+.019,z-.027),
-              (center+.077,y-.070,z-.031),(center-.042,y-.080,z+.018)],steel,.012)
-        for a in [-.56,.56]:
-            rivet(body,(.053*side,.222+a*.08,.176),.0046)
+        group='Armor_Thigh_'+n+'_Tasset'
+        x=side*.053
+        sweep(group,'Flat suspension strap',[
+          ((x,.107,.153),.018,.006),((x,.067,.160),.017,.006),
+          ((x,.032,.175),.018,.006)],leather,7)
+        for i in range(2):
+            y=.061-i*.096
+            z=.166+i*.016
+            center=x+side*.013*i
+            outline=[(center-.052,y,z),(center+.046,y+.009,z-.012),
+              (center+.061,y-.082,z+.010),(center+.043,y-.109,z+.021),
+              (center-.060,y-.105,z+.013),(center-.066,y-.082,z+.008)]
+            flat_plate(group,'Hanging tasset lame',outline,steel,.010)
+            flat_plate(group,'Tasset wide folded lip',[(a,b-.076,c+.004) for a,b,c in outline[:2]]+
+                [(c,d+.009,e+.003) for c,d,e in outline[2:]],edge,.006)
+            for d in [-.034,.034]:
+                rivet(group,(center+d,y-.024,z+.006),.0042)
     # Thin layered wool with torn silhouettes and two holes, separate from armor.
     for label,x0,w,length,mat in [
-        ('Central',.001,.196,.563,fabric),('Underlay right',-.14,.142,.45,trailcloth),
-        ('Underlay left',.14,.167,.485,trailcloth)]:
+        ('Central',.001,.137,.485,fabric),('Underlay right',-.087,.101,.363,trailcloth),
+        ('Underlay left',.083,.111,.392,trailcloth)]:
         pos=[];uv=[];faces=[];N=15;H=12
         for j in range(H):
             v=j/(H-1)
             for i in range(N):
                 u=i/(N-1)
-                fold=(m.cos(u*TAU*2.7+v*1.15)*.018+m.sin(u*13-v*2.8)*.012)*(1-.31*v)
-                shred=(m.sin(u*79)*.022+m.sin(u*127+1.45)*.016+.020*m.sin(u*36))
+                fold=(m.cos(u*TAU*2.10+v*1.24)*.019+m.sin(u*11-v*2.4)*.012)*(1-.31*v)
+                shred=(m.sin(u*79+length*28)*.012+m.sin(u*127+length*170)*.011+.023*m.sin(u*31+length*22))
                 x=x0+w*(u-.5)*(1+.13*v)+.027*v*v
                 pos.append((x,-v*length+v**6*shred,.174+fold+.045*v+.012*m.sin(v*7)))
                 uv.append((u*1.4,v*1.74))
@@ -487,29 +604,33 @@ def armor_body():
 def armor_limbs():
     for side,n in [(-1,'R'),(1,'L')]:
         sh=f'Armor_Upper_{n}_Pauldron'
-        for layer in range(3):
-            spread=[.147,.117,.095][layer]
-            start=[-.098,-.16,-.215][layer]
-            # Flared, angular lateral shoulder with rolled overlapping strips.
-            def face(a,f):
-                outside=max(0,side*m.sin(a))
-                return ((spread*(1-f*.37)+.017)*m.sin(a)+side*.027,
-                    start+.153*f-.078*outside*f+.016*m.cos(a),(.127-layer*.017)*m.cos(a)-.022*f)
-            rings=[lambda a,f=f:face(a,f) for f in [0,.26,.59,1]]
-            shell(sh,'Overlapping shoulder lame '+str(layer),rings,steel,22,-2.55,2.55,.012)
-            ringline(sh,'Shoulder lame rim',rings[0],edge,.0055,-2.55,2.55,18)
-            for a in [-1.60,-1.11,-.62,.04,.63,1.14,1.65]:
-                if layer>0 and abs(a)<.20:continue
-                rivet(sh,face(a,.10),.0052,(m.sin(a),0,m.cos(a)))
+        for layer in range(2):
+            base=-.082-layer*.062
+            radius=.122-layer*.023
+            def shoulder(a,f):
+                xx,y,z=folded_section(base+f*.102,radius*(1-f*.29),.104-f*.022,
+                                     .058-f*.012,.093-f*.015,.020)(a)
+                return xx+side*.011,y-.030*max(0,side*xx/radius),z
+            rows=[lambda a,f=f:shoulder(a,f) for f in [0,.48,1]]
+            forged_shell(sh,'Angular shoulder plate '+str(layer),rows,steel,18,-2.22,2.22,.010)
+            def facing(a,f):
+                x,y,z=shoulder(a,f)
+                return x+.004*m.sin(a),y,z+.005*m.cos(a)
+            forged_shell(sh,'Flat riveted pauldron strap',
+                [lambda a,f=f:facing(a,f) for f in [0,.26,.34]],edge,18,-2.22,2.22,.008)
+            for a in [-1.87,-1.36,-.82,-.27,.32,.84,1.42,1.90]:
+                rivet(sh,facing(a,.16),.0047,(m.sin(a),0,m.cos(a)))
         br=f'Armor_Fore_{n}_Vambrace'
-        fore=[section(-.272,.049,.042,.007,.013,.021),section(-.235,.060,.051,.008,.019,.010),
-              section(-.128,.068,.062,.001,.021,.004),section(-.083,.072,.058,-.002,.012,.003)]
-        shell(br,'Shaped vambrace',fore,steel,20,-2.71,2.71,.009)
-        for fn in (fore[0],fore[-1]):
-            ringline(br,'Vambrace border',fn,edge,.0054,-2.71,2.71,18)
-        for y,r in [(-.226,.055),(-.122,.064)]:
-            fn=section(y,r,r*.88,.001)
-            shell(br,'Vambrace strap',[fn,section(y+.019,r,r*.89,.001)],leather,16,1.75,4.48,.007)
+        fore=[(-.272,.050,.071,.045,.050,.016),(-.231,.057,.076,.048,.055,.012),
+              (-.133,.065,.090,.050,.062,.005),(-.083,.068,.080,.046,.059,.007)]
+        forged_shell(br,'Folded vambrace', [folded_section(*row) for row in fore],steel,18,-2.62,2.62,.009)
+        for y,w,peak,sidewall,back,drop in [fore[0],fore[-1]]:
+            inward=.025 if y<-.1 else -.022
+            forged_shell(br,'Broad vambrace cuff',[folded_section(y,w+.004,peak+.006,sidewall+.004,back+.004,drop),
+                    folded_section(y+inward,w+.006,peak+.010,sidewall+.006,back+.004,drop)],edge,18,-2.62,2.62,.007)
+            for a in [-1.45,-.80,.77,1.44]:
+                rivet(br,folded_section(y+inward*.6,w+.007,peak+.012,sidewall+.006,back+.004,drop)(a),
+                    .0037,(m.sin(a),0,m.cos(a)))
         th=f'Armor_Thigh_{n}_Cuisses'
         shell(th,'Upper-leg defence',[
             section(-.369,.063,.052,.007,.017,.014),section(-.295,.068,.063,.008,.019,.011),
@@ -526,103 +647,164 @@ def armor_limbs():
         for x in [-.045,.045]:
             rivet(kn,(x,.049,.063),.005)
         greave=f'Armor_Shin_{n}_Greave'
-        liner=[section(-.423,.043,.044,.004,.014,.022),section(-.389,.052,.054,.003,.021,.012),
-               section(-.255,.065,.059,.002,.022,.006),section(-.145,.073,.064,.001,.020,.005),
-               section(-.102,.066,.056,.002,.018,.01)]
-        shell(greave,'Tapered shin defence',liner,steel,22,-2.50,2.50,.010)
-        for fn in (liner[0],liner[-1]):
-            ringline(greave,'Worked greave edge',fn,edge,.0044,-2.50,2.50,16)
-        sab=f'Armor_Foot_{n}_Sabaton'
-        sweep(sab,'Enclosed articulated toe',[
-          ((0,.001,-.068),.033,.025),((0,.008,-.036),.051,.038),((0,.006,.006),.062,.041),
-          ((0,-.005,.050),.060,.032),((0,-.011,.101),.053,.023),
-          ((.003,-.012,.138),.039,.017),((.003,-.013,.156),.012,.008)],steel,13)
-        for i in range(5):
-            z=-.035+i*.030
-            points=[(-.047+i*.002,-.039,z+.025),(-.057+i*.003,-.013,z),
-              (0,.028-i*.004,z-.010),(.055-i*.002,-.014,z),(.048-i*.004,-.039,z+.026)]
-            plate(sab,'Overlapping sabaton',points,edge if i==4 else steel,.008)
+        liner=[(-.424,.045,.063,.039,.034,.017),(-.385,.052,.074,.041,.039,.010),
+              (-.266,.061,.079,.051,.055,.005),(-.152,.071,.089,.058,.058,.005),
+              (-.103,.064,.080,.051,.052,.012)]
+        forged_shell(greave,'Longitudinally ridged greave',[folded_section(*row) for row in liner],
+            steel,24,-2.51,2.51,.010)
+        for row in [liner[0],liner[-1]]:
+            y,w,f,sidewall,back,tip=row
+            forged_shell(greave,'Broad greave binding',[
+                folded_section(y,w+.003,f+.006,sidewall+.003,back+.002,tip),
+                folded_section(y+(.030 if y<-.2 else -.026),w+.004,f+.008,sidewall+.005,back+.003,tip)],
+                edge,24,-2.51,2.51,.007)
+        sabaton(n)
+
+
+def sabaton(n):
+    group=f'Armor_Foot_{n}_Sabaton'
+    # Successive lames telescope from the instep to the long pointed toe.
+    stacks=[(-.060,.049,.058,.035),(-.018,.057,.065,.031),(.026,.059,.058,.019),
+      (.073,.062,.050,.011),(.112,.060,.042,.002),(.148,.056,.034,-.005),
+      (.181,.049,.024,-.009),(.203,.034,.016,-.012),(.225,.012,.006,-.014)]
+    base=[]
+    for z,w,_,_ in stacks:
+        base.extend([(-w*.96,-.032,z),(w*.96,-.032,z),(w,-.011,z),(-w,-.011,z)])
+    faces=[(0,1,2,3)]
+    for i in range(len(stacks)-1):
+        for k in range(4):
+            n=i*4+k;next_index=i*4+(k+1)%4
+            faces.append((n,next_index,next_index+4,n+4))
+    faces.append(tuple(range(len(base)-4,len(base))))
+    sole=mesh(group,'Continuous sabaton sole and welt',base,faces,oxide)
+    reverse_if_needed(sole);bevel(sole,.0018)
+    def cross(z,w,height,center):
+        tip=min(.006,max(0,.220-z)*.25)
+        return [(-w,-.014,z),(-w*.97,.003+min(center,0),z),
+            (-w*.72,center+height*.48,z-tip),(0,center+height*.79,z-tip*1.9),
+            (w*.72,center+height*.48,z-tip),(w*.97,.003+min(center,0),z),(w,-.014,z)]
+    for i,(front,rear) in enumerate(zip(stacks[1:],stacks)):
+        a=cross(*rear);b=cross(*front)
+        backoff=.016 if i>0 else .001
+        lift=.0035 if i>0 else .0001
+        v=[(x,y+lift,z-backoff) for x,y,z in a]+b
+        v += [(x,y-.0055,z) for x,y,z in v]
+        n=7
+        faces=[]
+        for k in range(n-1):
+            faces.extend([(k,k+1,k+n+1,k+n),(k+2*n,k+3*n,k+3*n+1,k+2*n+1),
+                          (k,k+2*n,k+2*n+1,k+1),(k+n,k+n+1,k+3*n+1,k+3*n)])
+        for k in [0,n-1]:faces.append((k,k+n,k+3*n,k+2*n))
+        obj=mesh(group,'Telescoping pointed lame '+str(i),v,faces,edge if i==7 else steel)
+        reverse_if_needed(obj);bevel(obj,.0014)
+        if 1<=i<=6:
+            for x in [-1,1]:
+                rivet(group,(x*front[1]*.87,.003+min(front[3],0),front[0]-.010),.0034,(x,.3,0))
 
 
 def helmet():
-    grp='Armor_Head_Helmet'
-    height=[
-        (.075,.149,.125,-.004,.023,.020),(.101,.152,.134,-.009,.024,.022),
-        (.132,.144,.132,-.018,.024,.012),(.182,.127,.123,-.023,.028,.006),
-        (.227,.103,.098,-.023,.030,.002),(.271,.069,.062,-.026,.031,0),
-        (.305,.035,.033,-.021,.020,0),(.333,.012,.012,-.004,.006,0),
-        (.344,.002,.003,.010,0,0),
-    ]
-    lines=[section(*p) for p in height]
-    # Low open brow, a metal spine and two protective cheek pieces.
-    shell(grp,'Pointed open-face helmet',lines,steel,48,thick=.010)
-    ringline(grp,'Folded crest over the orbits',lines[0],edge,.0066,steps=46)
-    ridge=[((0,p[0]-.010,p[3]+p[2]+p[4]+.003),.010 if i<6 else .006,.005) for i,p in enumerate(height[1:-1])]
-    sweep(grp,'Raised ridge of helm',ridge,edge,7)
-    for p,_,_ in ridge[::2]:
-        rivet(grp,p,.0053,(0,.1,1))
-    plate(grp,'Point of the brow',[(0,.140,.153),(.023,.105,.148),(0,.046,.154),(-.024,.107,.149)],edge,.008)
+    group='Armor_Head_Helmet'
+    crown=[
+      (.072,.143,.134,.100,.146,.024,-.007),(.101,.148,.144,.106,.146,.023,-.009),
+      (.137,.141,.140,.103,.125,.014,-.016),(.180,.129,.117,.085,.110,.009,-.019),
+      (.220,.103,.096,.068,.088,.005,-.020),(.254,.064,.066,.049,.059,0,-.021),
+      (.277,.031,.036,.025,.034,0,-.017),(.291,.003,.007,.006,.008,0,-.003)]
+    forged_shell(group,'Compact forged skullcap',[folded_section(*row) for row in crown],steel,36,thickness=.009)
+    brow=[folded_section(.070,.146,.146,.102,.130,.047,-.008),
+          folded_section(.107,.151,.150,.109,.133,.029,-.009)]
+    forged_shell(group,'Wide brow band',brow,edge,36,thickness=.010)
+    front=[]
+    for y,w,z,_,_,drop,center in crown[1:-1]:
+        half=.021 if y<.22 else .017
+        front.append((y,half,z+center+.008))
+    for (y,width,z),(y2,width2,z2) in zip(front,front[1:]):
+        flat_plate(group,'Broad riveted crest',[(-width,y,z-.008),(0,y-.008,z+.006),(width,y,z-.008),
+            (width2,y2,z2-.008),(0,y2-.005,z2+.006),(-width2,y2,z2-.008)],edge,.006)
+        rivet(group,(0,(y+y2)*.5,(z+z2)*.5+.008),.0046)
+    for a in [-1.74,-1.39,-1.06,-.73,-.36,.36,.73,1.06,1.39,1.74]:
+        rivet(group,folded_section(.092,.150,.151,.112,.134,.037,-.008)(a),.0049,(m.sin(a),.06,m.cos(a)))
+    flat_plate(group,'Angular nasal brow point',[(-.029,.093,.136),(0,.132,.148),(.029,.093,.136),
+        (0,.041,.159)],edge,.010)
     for side,n in [(-1,'R'),(1,'L')]:
         cheek=f'Armor_Head_Cheek{n}'
-        pts=[(side*.108,.100,.112),(side*.159,.091,.021),(side*.147,-.031,.017),
-          (side*.177,-.154,.067),(side*.124,-.142,.119),(side*.108,-.080,.117)]
-        plate(cheek,'Flared cheek protection',pts,steel,.013)
-        sweep(cheek,'Cheek protection rolled rim',[(p,.004,.004) for p in pts+[pts[0]]],edge,7)
-        for p in pts[::2]:
-            rivet(cheek,(p[0]*.98,p[1]*.87,p[2]+.003),.0051)
-    lower=[section(-.069,.139,.112,-.017),section(-.023,.153,.117,-.024),
-      section(.044,.153,.125,-.014),section(.098,.153,.131,-.009)]
-    shell(grp,'Nape and temple shell',lower,steel,34,1.29,TAU-1.29,.011)
-    ringline(grp,'Worked neck lip',lower[0],edge,.0047,1.29,TAU-1.29,24)
-    for k in range(22):
-        a=k*TAU/22
-        p=lines[1](a)
-        rivet(grp,p,.0044,(m.sin(a),.05,m.cos(a)))
+        outline=[(side*.100,.086,.116),(side*.149,.094,.079),(side*.150,-.061,.028),
+            (side*.169,-.137,.053),(side*.135,-.151,.111),(side*.105,-.129,.127)]
+        flat_plate(cheek,'Tapered cheek plate',outline,steel,.010)
+        a,b=outline[-2:]
+        flat_plate(cheek,'Hammered cheek lip',[outline[3],a,b,
+            (b[0],b[1]+.023,b[2]+.004),(a[0],a[1]+.021,a[2]+.004)],edge,.006)
+        for p in [outline[0],outline[4],outline[-1]]:
+            rivet(cheek,(p[0]*1.01,p[1]*.91,p[2]+.006),.0048)
+    nape=[folded_section(-.060,.139,.119,.087,.130,0,-.018),
+          folded_section(-.014,.149,.125,.098,.141,0,-.024),
+          folded_section(.096,.149,.132,.109,.145,0,-.011)]
+    forged_shell(group,'Closed nape and temples',nape,steel,30,1.47,TAU-1.47,.010)
+
+
+def phalanx(group,name,a,b,width,depth,bend=None):
+    start,end=Vector(a),Vector(b)
+    middle=Vector(bend) if bend else start.lerp(end,.46)
+    return sweep(group,name,[
+        (start,width*.84,depth*.84),(start.lerp(middle,.26),width,depth),
+        (middle,width*.70,depth*.76),(middle.lerp(end,.64),width*.76,depth*.79),
+        (end,width*.91,depth*.87)],bone,9)
+
+
+def carpals(group,center,right=False):
+    cx,y,z=center
+    for j in range(2):
+        for i in range(4):
+            offset=(i-1.5)*.0128
+            if right:
+                shift=(cx-.005*j,y-j*.012,z+offset)
+            else:
+                shift=(cx+offset,y-j*.011,z+(-1+j)*.003)
+            a,b,c=shift
+            sweep(group,'Individual carpal',[
+                ((a,b-.005,c),.005,.0048),((a,b,c),.0085,.0062),
+                ((a,b+.005,c+.001),.0060,.0049)],bone,9)
 
 
 def hand_and_sword():
-    # Closed right-hand geometry is authored in the weapon's own reference frame.
-    sweep('Hand_R','Metacarpal palm',[((-.017,.062,0),.022,.023),
-       ((-.020,.043,.003),.026,.039),((-.025,.027,.001),.014,.043),
-       ((-.024,.007,.000),.012,.041),((-.024,-.010,-.005),.010,.034)],bone,13)
+    # Right MCP anchors run along the leather grip's four independent lanes.
+    carpals('Hand_R',(-.018,.065,.002),True)
+    carpals('Fore_L',(0,-.281,.007))
     for i in range(4):
-        z=.034-i*.022
-        factor=1-(.09 if i==3 else 0)
-        group=f'Finger_R{i}'
-        points=[(-.023,.029,z),(-.008,.024,z),(.010,.023,z),
-          (.022,.014,z+.001),(.026,-.003,z+.002),(.022,-.014,z+.003),(.009,-.024,z+.003)]
-        pivot=Vector(points[0])
-        points=[Vector(point)-pivot for point in points]
-        # Each phalanx terminates in its own joint head; all four use separate axial lanes.
+        z=.046-i*.024
+        pivot=Vector((-.033,.036,z))
+        scale=[.95,1,.97,.88][i]
+        # Longer shafts start above the grip and curl back underneath it.
+        theta=[m.radians(v) for v in [101,69,37,10,-20,-48,-76-i*2]]
+        radii=[.0276,.0277,.0278,.0279,.0270,.0265,.0262]
+        curve=[pivot]+[(r*m.cos(a),r*.94*m.sin(a),z+.0013*k)
+                      for k,(a,r) in enumerate(zip(theta,radii))]
+        index=[0,3,5,7]
+        name=f'Finger_R{i}'
         for k in range(3):
-            seg=[]
-            a=Vector(points[k*2]);b=Vector(points[k*2+1]);c=Vector(points[k*2+2])
-            width=[.0080,.0075,.0066][k]*factor
-            for point,r in [(a,width*.80),(a.lerp(b,.23),width),(b,width*.87),(b.lerp(c,.72),width*.95),(c,width*.71)]:
-                seg.append((point,r,r*.86))
-            sweep(group,'Right phalanx '+str(k),seg,bone,8)
-    sweep('Thumb_R','Opposed thumb proximal',[
-        ((-.040,.023,.039),.010,.010),((-.038,.009,.057),.011,.010),
-        ((-.025,-.010,.058),.0085,.0085)],bone,9)
-    sweep('Thumb_R','Opposed thumb distal',[
-        ((-.026,-.009,.059),.009,.008),((-.013,-.019,.052),.008,.007),
-        ((-.005,-.020,.041),.006,.006)],bone,8)
-    sweep('Fore_L','Left palm',[
-        ((0,-.270,0),.019,.017),((.001,-.301,.010),.032,.017),
-        ((.005,-.324,.014),.036,.016),((.001,-.343,.011),.028,.014)],bone,12)
-    for i in range(4):
-        x=(i-1.5)*.016
-        group=f'Finger_L{i}'
-        scale=[.87,1,.92,.72][i]
-        track=[(0,0,0),(.002,-.019,.001),(.004,-.036,.004),(.004,-.047,.013),(.003,-.054,.024)]
-        for k,(start,end) in enumerate(zip(track,track[1:])):
-            a,b=Vector(start)*scale,Vector(end)*scale
-            a.x*=(-1 if i<1 else 1);b.x*=(-1 if i<1 else 1)
-            sweep(group,'Left phalanx '+str(k),[(a,.007-k*.0006,.0065-k*.0004),
-              (a.lerp(b,.34),.008-k*.0005,.0068-k*.0004),(b,.0061-k*.0004,.0055-k*.0003)],bone,8)
-    sweep('Fore_L','Relaxed left thumb',[
-      ((.027,-.303,.013),.009,.010),((.040,-.319,.019),.008,.008),
-      ((.040,-.342,.024),.007,.007),((.033,-.357,.027),.006,.006)],bone,8)
+            width=[.0054,.0051,.0042][k]*scale
+            a,b=index[k:k+2]
+            phalanx(name,'Gripping phalanx',Vector(curve[a])-pivot,Vector(curve[b])-pivot,
+                    width,width*.94,Vector(curve[(a+b)//2])-pivot)
+        x=(i-1.5)*.0165
+        phalanx('Hand_R','Distinct metacarpal',(-.021,.062,z*.63),pivot,
+                .0059,.0051,(-.025,.048,z*.84))
+        phalanx('Fore_L','Distinct metacarpal',(x*.67,-.291,.008),(x,-.337,.012),
+                .0054,.0053,(x*.86,-.315,.012))
+        length=[.91,1,.94,.78][i]
+        spread=[-.017,-.007,.009,.021][i]
+        points=[(0,0,0),(spread*.35,-.030*length,.005),
+            (spread*.72,-.052*length,.017),(spread,-.069*length,.030+i*.001)]
+        for k in range(3):
+            w=(.0060-k*.00064)*length
+            phalanx(f'Finger_L{i}','Relaxed phalanx',points[k],points[k+1],w,w*.87)
+    phalanx('Thumb_R','Thumb metacarpal',(-.022,.064,.035),(-.039,.025,.065),.0073,.0068,(-.031,.052,.059))
+    phalanx('Thumb_R','Opposed proximal phalanx',(-.039,.025,.065),(-.028,-.001,.070),
+            .0067,.0067,(-.035,.013,.072))
+    phalanx('Thumb_R','Opposed distal phalanx',(-.028,-.001,.070),(-.009,-.026,.068),
+            .0054,.0057,(-.020,-.017,.070))
+    phalanx('Fore_L','Thumb metacarpal',(.013,-.281,.004),(.037,-.313,.015),.0065,.0062)
+    phalanx('Fore_L','Relaxed proximal thumb',(.037,-.313,.015),(.049,-.340,.024),.0060,.0056)
+    phalanx('Fore_L','Relaxed distal thumb',(.049,-.340,.024),(.045,-.358,.038),.0051,.0049)
     weapon='Weapon'
     sweep(weapon,'Wrapped sword tang',[
         ((0,0,-.081),.019,.017),((0,0,-.067),.020,.017),
@@ -698,8 +880,8 @@ def layout_export_rig():
     joint('Hand_R','Fore_R',(0,-.29,0),(-.25,0,0))
     joint('Thumb_R','Hand_R')
     for i in range(4):
-        joint('Finger_R'+str(i),'Hand_R',(-.023,.029,.034-i*.022))
-        joint('Finger_L'+str(i),'Fore_L',((i-1.5)*.016,-.337,.012))
+        joint('Finger_R'+str(i),'Hand_R',(-.033,.036,.046-i*.024))
+        joint('Finger_L'+str(i),'Fore_L',((i-1.5)*.0165,-.337,.012))
     for id,group in ROOTS.items():
         target=id[6:id.rfind('_')] if id.startswith('Armor_') else id
         group.parent=rig[target]

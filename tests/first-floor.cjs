@@ -154,7 +154,7 @@ async function main() {
     if(stepped)await page.addInitScript(()=>requestAnimationFrame=()=>1);
     await page.goto(url);
     console.log('Loaded');
-    await page.locator('#start').click();
+    await page.locator('#start [data-start=begin]').click();
     console.log('Started');
     await page.locator('#settingsBtn').click();
     console.log('Settings opened');
@@ -269,7 +269,7 @@ async function main() {
     if (process.env.TEST_DEATH === '1') {
       await until(page,()=>st.hp===0);
       await page.locator('#start').waitFor({state:'visible', timeout:180000});
-      await page.locator('#start').click();
+      await page.locator('#start [data-start=begin]').click();
       await until(page, () => exploring && room === 0 && st.hp === 100 && !corridorKey);
       await aim(page,-Math.PI/2);
       await clickModel(page,'item','Ключ от коридора');

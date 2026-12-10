@@ -17,7 +17,7 @@ async function main() {
     }
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(url);
-    await page.locator('#start').click();
+    await page.locator('#start [data-start=begin]').click();
     if (process.env.PERF_PRESET) {
       await page.locator('#settingsBtn').click();
       await page.selectOption('#quality', process.env.PERF_PRESET);

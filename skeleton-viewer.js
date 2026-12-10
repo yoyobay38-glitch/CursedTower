@@ -15,7 +15,7 @@ const camera=new T.PerspectiveCamera(38,1,.025,30);
 const target=new T.Vector3(0,1.01,0);
 const viewOffset=new T.Vector3();
 const armPoint=new T.Vector3(),armLook=new T.Vector3();
-let azimuth=.14,elevation=.05,distance=3.42,focusGrip=false,currentModel=null;
+let azimuth=.14,elevation=.05,distance=3.42,focusDetail='full';
 let model,armor=[],applyPose=null,paused=true,clipTime=0,referenceURL,restSword;
 let frameStart=0,dirty=true;
 const lights={
@@ -31,7 +31,7 @@ preview.add(...Object.values(lights));
 const floor=new T.Mesh(new T.CircleGeometry(5,32),
   new T.MeshBasicMaterial({color:new T.Color(0x23262a).convertSRGBToLinear(),toneMapped:false}));
 floor.rotation.x=-Math.PI/2;
-floor.position.y=-.025;
+floor.position.y=-.002;
 preview.add(floor);
 
 const panels={
@@ -39,8 +39,25 @@ const panels={
  neutral:[0xf6f1eb,1.97,0xcad7eb,.84,0xe1d9cf,1.37,.53],
  rim:[0xf6bb82,.88,0xc4d0e5,.51,0xd3e1ff,3.55,.32]
 };
+const clay=new T.MeshStandardMaterial({color:new T.Color(0x8c8c8c).convertSRGBToLinear(),roughness:.84,metalness:0,side:T.DoubleSide});
+const originalMaterials=new Map();
+function setMaterialMode(){
+  const clayMode=el('materialMode').value==='clay';
+  for(const [mesh,material] of originalMaterials)mesh.material=clayMode?clay:material;
+  setTime(clipTime);
+  setLighting();
+}
+el('materialMode').onchange=setMaterialMode;
 function setLighting(){
   dirty=true;
+  if(el('materialMode').value==='clay'){
+    lights.key.color.setHex(0xffffff);lights.key.intensity=1.7;
+    lights.fill.color.setHex(0xffffff);lights.fill.intensity=.43;
+    lights.rim.color.setHex(0xffffff);lights.rim.intensity=1.15;
+    lights.sky.color.setHex(0xe8e8e8);lights.sky.groundColor.setHex(0x4b4b4b);
+    lights.sky.intensity=.33;return;
+  }
+  lights.sky.color.setHex(0xc8d8f3);lights.sky.groundColor.setHex(0x584f48);
   const [key,a,fill,b,rim,c,sky]=panels[el('lighting').value];
   lights.key.color.setHex(key);lights.key.intensity=a;
   lights.fill.color.setHex(fill);lights.fill.intensity=b;
@@ -66,11 +83,21 @@ el('play').onclick=()=>{if(paused&&clipTime>=+el('clock').max)setTime(0);setPlay
 el('back').onclick=()=>{setPlayback(false);setTime(clipTime-1/60);};
 el('next').onclick=()=>{setPlayback(false);setTime(clipTime+1/60);};
 
-const views={front:[.11,.045,3.70,false],side:[Math.PI*.53,.10,3.70,false],
- back:[Math.PI,.11,3.70,false],grip:[.22,.22,.57,true]};
+const views={front:[.025,.045,3.70,'full'],side:[Math.PI*.5,.08,3.70,'full'],
+ angle:[Math.PI/4,.08,3.70,'full'],back:[Math.PI,.11,3.70,'full'],grip:[.22,.22,.54,'grip']};
+const details={full:[3.70,.05],head:[.86,.13],chest:[1.03,.09],
+ shoulders:[1.23,.14],grip:[.54,.22],freeHand:[.48,.12],feet:[1.07,.18]};
 for(const button of document.querySelectorAll('[data-view]')){
-  button.onclick=()=>{[azimuth,elevation,distance,focusGrip]=views[button.dataset.view];dirty=true;};
+  button.onclick=()=>{
+    [azimuth,elevation,distance,focusDetail]=views[button.dataset.view];
+    el('detail').value=focusDetail;dirty=true;
+  };
 }
+el('detail').onchange=()=>{
+  focusDetail=el('detail').value;
+  [distance,elevation]=details[focusDetail];
+  dirty=true;
+};
 
 let drag;
 viewport.addEventListener('pointerdown',event=>{
@@ -104,15 +131,29 @@ const groupNames={Cuirass:'Кираса',Gorget:'Горжет',Fauld:'Подол
   Cuisses:'Защита бедра',Pauldron:'Наплечник',Vambrace:'Наруч',Poleyn:'Наколенник',
   Greave:'Понож',Sabaton:'Сабатон',Helmet:'Шлем',CheekR:'Правая нащёчная пластина',CheekL:'Левая нащёчная пластина'};
 function platesControls(){
+  const toggles=[];
+  const group=el('allArmor');
+  function groupStatus(){
+    group.checked=toggles.every(input=>input.checked);
+    group.indeterminate=!group.checked&&toggles.some(input=>input.checked);
+  }
   for(const plate of armor){
     const terms=plate.id.split('_'),name=terms.pop();
     const side=terms.at(-1);
     const option=document.createElement('label');
     const input=document.createElement('input');input.type='checkbox';input.checked=true;
-    input.onchange=()=>{plate.obj.visible=input.checked;dirty=true;};
+    input.onchange=()=>{plate.obj.visible=input.checked;groupStatus();dirty=true;};
+    toggles.push(input);
     option.append(input,(groupNames[name]||name)+(side==='R'?' · правая сторона':side==='L'?' · левая сторона':''));
     el('plates').append(option);
   }
+  group.onchange=()=>{
+    for(let i=0;i<armor.length;i++)armor[i].obj.visible=toggles[i].checked=group.checked;
+    groupStatus();dirty=true;
+  };
+  el('showCloth').onchange=()=>{
+    model.cloth.visible=el('showCloth').checked;dirty=true;
+  };
 }
 
 function loadGameAnimation(){
@@ -124,7 +165,7 @@ function loadGameAnimation(){
       if(bridge)resolve(bridge);else reject(new Error('Не удалось загрузить игровые позы стражника.'));
     };
     frame.onerror=()=>reject(new Error('Тестовый экземпляр игры недоступен.'));
-    frame.src='cursedtower.html?guard-viewer=173';
+    frame.src='cursedtower.html?guard-viewer=174';
     document.body.append(frame);
   });
 }
@@ -137,7 +178,7 @@ function copyGamePose(bridge,clip,time){
     model.parts[id].position.fromArray(position);
     model.parts[id].quaternion.fromArray(rotation);
   }
-  for(const eye of model.eyes)eye.visible=pose.eyes||pose.warning;
+  for(const eye of model.eyes)eye.visible=el('materialMode').value!=='clay'&&(pose.eyes||pose.warning);
   model.weapon.visible=!pose.floorSword;
   restSword.visible=Boolean(pose.floorSword);
   if(pose.floorSword){
@@ -157,15 +198,21 @@ function render(now){
   }
   if(!dirty&&paused)return;
   dirty=false;
-  const socket=model?.right.hand;
-  if(focusGrip&&socket){
-    socket.getWorldPosition(armPoint);
-    armLook.set(0,0,.015);
-    socket.localToWorld(armLook);
-    target.copy(armPoint).lerp(armLook,.6);
-  }else if(model){
-    const base=model.root.position;
-    target.set(base.x,.52+.50*model.hips.position.y,base.z);
+  if(model){
+    model.root.updateMatrixWorld(true);
+    if(focusDetail==='head')model.head.localToWorld(target.set(0,.022,.033));
+    else if(focusDetail==='chest')model.torso.localToWorld(target.set(0,.35,.13));
+    else if(focusDetail==='shoulders')model.torso.localToWorld(target.set(0,.53,.02));
+    else if(focusDetail==='grip')model.right.hand.localToWorld(target.set(0,.016,.014));
+    else if(focusDetail==='freeHand')model.left.elbow.localToWorld(target.set(.003,-.349,.027));
+    else if(focusDetail==='feet'){
+      model.legs[0].footMesh.localToWorld(armPoint.set(0,-.015,.066));
+      model.legs[1].footMesh.localToWorld(armLook.set(0,-.015,.066));
+      target.copy(armPoint).lerp(armLook,.5);
+    }else {
+      const base=model.root.position;
+      target.set(base.x,.52+.50*model.hips.position.y,base.z);
+    }
   }
   viewOffset.setFromSphericalCoords(distance,Math.PI/2-elevation,azimuth);
   camera.position.copy(target).add(viewOffset);
@@ -182,7 +229,7 @@ async function init(){
   restSword.name='SeatedSword';model.root.add(restSword);
   durations.wake=bridge.wakeDuration;
   applyPose=(clip,time)=>copyGamePose(bridge,clip,time);
-  currentModel=model.root;
+  model.root.traverse(object=>{if(object.isMesh)originalMaterials.set(object,object.material);});
   platesControls();
   setTime(0);setLighting();
   el('status').textContent='';

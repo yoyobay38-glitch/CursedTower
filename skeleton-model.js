@@ -1,6 +1,6 @@
 'use strict';
 
-const skeletonModelPath='assets/models/dead-guard.glb?v=173';
+const skeletonModelPath='assets/models/dead-guard.glb?v=174';
 let guardAsset;
 const skeletonReflectionTargets=new WeakMap();
 
@@ -26,7 +26,10 @@ function makeGuardRig(){
     leg.rotation.z=side*.09;
     const knee=joint('Shin_'+n,leg,0,-.44);
     const foot=joint('Foot_'+n,knee,0,-.422);
-    return {leg,knee,foot};
+    const thighMesh=joint('ThighMesh_'+n,hips,side*.13,-.04);
+    const shinMesh=joint('ShinMesh_'+n,thighMesh,0,-.44);
+    const footMesh=joint('FootMesh_'+n,shinMesh,0,-.422);
+    return {leg,knee,foot,thighMesh,shinMesh,footMesh};
   });
   function arm(side,n){
     const shoulder=joint('Upper_'+n,torso,side*.255,.56);
@@ -36,10 +39,10 @@ function makeGuardRig(){
     if(n==='R'){
       const hand=joint('Hand_R',elbow,0,-.29);
       const thumb=joint('Thumb_R',hand);
-      const fingers=Array.from({length:4},(_,i)=>joint('Finger_R'+i,hand,-.023,.029,.034-i*.022));
+      const fingers=Array.from({length:4},(_,i)=>joint('Finger_R'+i,hand,-.033,.036,.046-i*.024));
       return {shoulder,elbow,hand,thumb,fingers};
     }
-    const fingers=Array.from({length:4},(_,i)=>joint('Finger_L'+i,elbow,(i-1.5)*.016,-.337,.012));
+    const fingers=Array.from({length:4},(_,i)=>joint('Finger_L'+i,elbow,(i-1.5)*.0165,-.337,.012));
     return {shoulder,elbow,fingers};
   }
   const right=arm(-1,'R'),left=arm(1,'L');
@@ -64,6 +67,87 @@ function setGuardHand(hand,weapon,fingers,grip){
   for(let i=0;i<fingers.length;i++){
     fingers[i].rotation.z=(1-grip)*(.58+i*.09);
   }
+}
+
+const soleEnvelope=[[-.048,-.034,-.061],[.048,-.034,-.061],
+  [-.061,-.034,.078],[.061,-.034,.078],[-.036,-.034,.201],[.036,-.034,.201],[0,-.034,.225]];
+const legHip=new THREE.Vector3(),legKnee=new THREE.Vector3(),legAnkle=new THREE.Vector3();
+const authoredHip=new THREE.Vector3();
+const legAim=new THREE.Vector3(),legBend=new THREE.Vector3(),legTarget=new THREE.Vector3();
+const legBefore=new THREE.Vector3(),legAfter=new THREE.Vector3(),legForward=new THREE.Vector3();
+const legRotation=new THREE.Quaternion(),legParent=new THREE.Quaternion(),legSwing=new THREE.Quaternion();
+const ankleRotation=new THREE.Quaternion(),soleLevel=new THREE.Quaternion();
+const upDirection=new THREE.Vector3(0,1,0);
+
+function pointLegMesh(object,parent,rotation){
+  parent.getWorldQuaternion(legParent);
+  object.quaternion.copy(rotation).premultiply(legParent.invert());
+}
+
+function positionGuardLeg({leg,knee,foot,thighMesh,shinMesh,footMesh},floor,planted){
+  thighMesh.position.copy(leg.position);
+  leg.updateWorldMatrix(true,true);
+  foot.getWorldQuaternion(ankleRotation);
+  const world=foot.matrixWorld.elements;
+  let bottom=Infinity;
+  for(const [x,y,z] of soleEnvelope)bottom=Math.min(bottom,world[1]*x+world[5]*y+world[9]*z+world[13]);
+  if(!planted&&bottom>=floor-.001){
+    thighMesh.quaternion.copy(leg.quaternion);
+    shinMesh.quaternion.copy(knee.quaternion);
+    footMesh.quaternion.copy(foot.quaternion);
+    return;
+  }
+
+  authoredHip.setFromMatrixPosition(leg.matrixWorld);
+  legHip.copy(authoredHip);
+  legKnee.setFromMatrixPosition(knee.matrixWorld);
+  legAnkle.setFromMatrixPosition(foot.matrixWorld);
+  // Only the rendered leg receives the floor constraint; gameplay joints
+  // retain their authored curves, including the fall and finishing poses.
+  const straighten=THREE.MathUtils.smoothstep(floor-bottom,.012,.080);
+  if(straighten>0){
+    legForward.set(0,0,1).applyQuaternion(ankleRotation).setY(0);
+    soleLevel.setFromAxisAngle(upDirection,Math.atan2(legForward.x,legForward.z));
+    ankleRotation.slerp(soleLevel,straighten);
+  }
+  legTarget.copy(legAnkle);
+  let support=Infinity;
+  for(const [x,y,z] of soleEnvelope){
+    support=Math.min(support,legAfter.set(x,y,z).applyQuaternion(ankleRotation).y);
+  }
+  legTarget.y=floor-support+.001;
+  legAim.subVectors(legTarget,legHip);
+  // If the authored pelvis lifts beyond a straight support leg, seat the
+  // mesh under its fauld instead of stretching the shaft or dragging the toe.
+  const verticalReach=Math.sqrt(Math.max(0,.860*.860-legAim.x*legAim.x-legAim.z*legAim.z));
+  const hipDrop=planted?THREE.MathUtils.clamp(-legAim.y-verticalReach,0,.13):0;
+  if(hipDrop>0){
+    legHip.y-=hipDrop;
+    legAim.y+=hipDrop;
+    thighMesh.parent.getWorldQuaternion(legParent);
+    thighMesh.position.add(legAfter.set(0,-hipDrop,0).applyQuaternion(legParent.invert()));
+  }
+  const distance=THREE.MathUtils.clamp(legAim.length(),.025,.860);
+  legAim.normalize();
+  legTarget.copy(legHip).addScaledVector(legAim,distance);
+  legBend.subVectors(legKnee,legHip);
+  legBend.addScaledVector(legAim,-legBend.dot(legAim));
+  if(legBend.lengthSq()<1e-7)legBend.set(0,0,1).addScaledVector(legAim,-legAim.z);
+  const along=(.44*.44-.422*.422+distance*distance)/(2*distance);
+  legBend.normalize().multiplyScalar(Math.sqrt(Math.max(0,.44*.44-along*along)));
+  legAfter.copy(legAim).multiplyScalar(along).add(legBend);
+  legBefore.subVectors(legKnee,authoredHip).normalize();
+  leg.getWorldQuaternion(legRotation);
+  legSwing.setFromUnitVectors(legBefore,legAfter.normalize());
+  pointLegMesh(thighMesh,thighMesh.parent,legRotation.premultiply(legSwing));
+
+  legAfter.multiplyScalar(.44).add(legHip);
+  legAfter.subVectors(legTarget,legAfter).normalize();
+  legBefore.subVectors(legAnkle,legKnee).normalize();
+  knee.getWorldQuaternion(legRotation);
+  legSwing.setFromUnitVectors(legBefore,legAfter);
+  pointLegMesh(shinMesh,thighMesh,legRotation.premultiply(legSwing));
+  pointLegMesh(footMesh,shinMesh,ankleRotation);
 }
 
 function poseGuardWeapon(socket,arm,time,windup,followThrough){
@@ -123,7 +207,8 @@ async function mountGuardAsset(rig,renderer,reflectionStrength=1.45){
   scene.traverse(node=>{if(node.userData.guardAttachment)attachments.push(node);});
   if(!attachments.length)throw new Error('В GLB отсутствуют точки крепления стражника.');
   for(const source of attachments){
-    const target=rig.parts[assetPartTarget(source.name)];
+    const part=assetPartTarget(source.name);
+    const target=rig.parts[part.replace(/^(Thigh|Shin|Foot)_/, '$1Mesh_')];
     if(!target)throw new Error('Неизвестный узел модели стражника: '+source.name);
     const model=source.clone(true);
     model.userData.guardAsset=true;

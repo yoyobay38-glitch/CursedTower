@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Мёртвый стражник — The Cursed Tower</title>
-<link rel="stylesheet" href="skeleton-viewer.css?v=173">
+<link rel="stylesheet" href="skeleton-viewer.css?v=174">
 </head>
 <body>
 <header><h1>Мёртвый стражник</h1><a href="cursedtower.html">Открыть игру</a></header>
@@ -14,6 +14,7 @@
       <div class="angles">
         <button type="button" data-view="front">Спереди</button>
         <button type="button" data-view="side">Сбоку</button>
+        <button type="button" data-view="angle">45°</button>
         <button type="button" data-view="back">Сзади</button>
         <button type="button" data-view="grip">Хват меча</button>
       </div>
@@ -22,7 +23,11 @@
     <figure id="referencePanel" hidden><img id="reference" alt="Загруженный референс"><figcaption>Референс</figcaption></figure>
   </section>
   <aside>
-    <fieldset><legend>Освещение</legend>
+    <fieldset><legend>Изображение</legend>
+      <label for="materialMode">Материал</label>
+      <select id="materialMode"><option value="original">Игровые материалы</option><option value="clay">Clay Render</option></select>
+      <label for="detail">Крупный план</label>
+      <select id="detail"><option value="full">Вся модель</option><option value="head">Череп</option><option value="chest">Нагрудник</option><option value="shoulders">Наплечники</option><option value="grip">Хват меча</option><option value="freeHand">Свободная кисть</option><option value="feet">Стопы</option></select>
       <label for="lighting">Схема</label>
       <select id="lighting"><option value="torch">Подземелье</option><option value="neutral">Нейтральная</option><option value="rim">Контровая</option></select>
     </fieldset>
@@ -39,13 +44,13 @@
       <label for="speed">Скорость</label>
       <select id="speed"><option value="1">1×</option><option value=".5">0,5×</option><option value=".25">0,25×</option><option value=".125">0,125×</option></select>
     </fieldset>
-    <details open><summary>Доспехи</summary><div id="plates"></div></details>
+    <details open><summary>Доспехи</summary><label><input id="allArmor" type="checkbox" checked> Все пластины</label><label><input id="showCloth" type="checkbox" checked> Ткань</label><div id="plates"></div></details>
     <label class="reference-upload">Референс <input id="referenceFile" type="file" accept="image/*"></label>
   </aside>
 </main>
 <script src="vendor/three-r128.min.js"></script>
 <script src="vendor/GLTFLoader-r128.js"></script>
-<script src="skeleton-model.js?v=173"></script>
-<script src="skeleton-viewer.js?v=173"></script>
+<script src="skeleton-model.js?v=174"></script>
+<script src="skeleton-viewer.js?v=174"></script>
 </body>
 </html>

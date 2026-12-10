@@ -35,8 +35,31 @@ const root=process.env.GAME_SERVER||'http://127.0.0.1:8769';
     await page.evaluate(()=>renderer.render(scene,camera));
     await page.screenshot({path:path+'/'+name+'.png'});
   };
+  async function checkFootContact(staged,label) {
+    const heights=await page.evaluate(staged=>{
+      const rig=staged?rooms[15].guardRig:guardModel;
+      rig.model?.updateMatrixWorld(true);
+      rig.root?.updateMatrixWorld(true);
+      return rig.legs.map(({footMesh})=>{
+        let bottom=Infinity;
+        footMesh.traverseVisible(mesh=>{
+          if(!mesh.isMesh)return;
+          const points=mesh.geometry.getAttribute('position');
+          const world=mesh.matrixWorld.elements;
+          for(let i=0;i<points.count;i++){
+            const y=world[1]*points.getX(i)+world[5]*points.getY(i)+world[9]*points.getZ(i)+world[13];
+            bottom=Math.min(bottom,y);
+          }
+        });
+        return bottom;
+      });
+    },staged);
+    assert.ok(heights.every(y=>Number.isFinite(y)&&y>=-.007),label+' penetrates the floor: '+heights);
+    assert.ok(Math.min(...heights)<.018,label+' has neither foot in reach of the floor: '+heights);
+  }
   await advance('room===15&&exploring&&camera.position.distanceTo(new T.Vector3(rooms[15].x,CFG.eye,rooms[15].z))<.01');
   assert.ok(await page.evaluate(()=>rooms[15].guardRig.clones.get(head).getObjectByName('Head_mesh')));
+  await checkFootContact(true,'Seated pose');
   await capture('game-seated');
   const click=await page.evaluate(()=>{
     for(let y=250;y<520;y+=5)for(let x=390;x<750;x+=5){
@@ -51,10 +74,12 @@ const root=process.env.GAME_SERVER||'http://127.0.0.1:8769';
   console.log('Triggered by',click.label);
   for(const stage of ['reach','look','rise','step','stand']){
     await advance("guardAwakening?.stage==='"+stage+"'&&guardAwakening.age>.4");
+    if(stage==='rise'||stage==='step')await checkFootContact(true,stage);
     await capture('game-'+stage);
   }
   await advance('st.started&&!exploring');
   assert.ok(await page.evaluate(()=>enemy.root.visible&&armorParts.length===20));
+  await checkFootContact(false,'Combat stance');
   await capture('game-fight');
   const guardFit=await page.evaluate(()=>{
     const saved=enemyClock;
@@ -129,6 +154,8 @@ const root=process.env.GAME_SERVER||'http://127.0.0.1:8769';
     await advance('!finisher||finisher.i>'+i);
   }
   assert.ok(await page.evaluate(()=>left.shoulder.parent===scene&&right.shoulder.parent===scene&&head.parent===scene));
+  await advance('enemy.dead>=2.4');
+  await checkFootContact(false,'Fallen pose');
   await capture('game-death');
   await advance('exploring&&cleared.has(15)');
   assert.ok(await page.evaluate(()=>rooms[15].aftermath&&armorParts.every(a=>!a.off)));
