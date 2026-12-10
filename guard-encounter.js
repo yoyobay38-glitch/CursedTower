@@ -229,9 +229,8 @@ function poseGuard(rig,reach,look,rise,step,stand){
 const guardLocalRotation=new THREE.Quaternion();
 function tickGuardAwakening(dt){
   const g=guardAwakening, r=g.rig.room;
-  if(g.pre<2.15){
-    const previous=g.pre;
-    g.pre=Math.min(2.15,g.pre+dt);
+  if(g.pre<5.2){
+    g.pre=Math.min(5.2,g.pre+dt);
     const door=g.mode==='door';
     dungeon.updateMatrixWorld(true);
     const emblem=g.rig.emblem.getWorldPosition(new THREE.Vector3());
@@ -240,54 +239,72 @@ function tickGuardAwakening(dt){
     const startPos=g.cameraStart;
     const flatDir=(target)=>{const v=target.clone().sub(startPos);v.y=0;return v.lengthSq()>.0001?v.normalize():new THREE.Vector3(0,0,-1);};
     const doorDir=flatDir(doorTarget),emblemDir=flatDir(emblem);
-    const doorPos=startPos.clone().addScaledVector(doorDir,Math.min(.48,Math.max(0,doorTarget.distanceTo(startPos)-.85)));
-    const emblemPos=startPos.clone().addScaledVector(emblemDir,Math.min(door?.82:.48,Math.max(0,emblem.distanceTo(startPos)-.82)));
+    const doorPos=startPos.clone().addScaledVector(doorDir,Math.min(.42,Math.max(0,doorTarget.distanceTo(startPos)-.85)));
+    const emblemPos=startPos.clone().addScaledVector(emblemDir,Math.min(door?.68:.40,Math.max(0,emblem.distanceTo(startPos)-.82)));
     const smooth=guardEase;
-    let camPos,lookTarget,dropAt;
+    const dropAt=door?.90:.42;
+    const fallDuration=g.dropStart?Math.sqrt(Math.max(.01,g.dropStart.y-.055)/4.9):.42;
+    const fallEnd=dropAt+fallDuration;
+    const centerDuration=.78;
+    const pauseDuration=.72;
+    const retreatDuration=1.35;
+    const centerEnd=fallEnd+centerDuration;
+    const retreatStart=centerEnd+pauseDuration;
+    const finishAt=retreatStart+retreatDuration;
+    let camPos,lookTarget;
+
     if(door){
-      // Door shot stays locked until the skeleton releases the emblem.
-      // Only after the drop begins do we smoothly reframe the emblem, then pull back to the skeleton.
-      dropAt=.78;
-      if(g.pre<.52){
-        const u=smooth(g.pre/.52);
+      // Hold the door composition while the skeleton releases and drops the emblem.
+      if(g.pre<.62){
+        const u=smooth(g.pre/.62);
         camPos=startPos.clone().lerp(doorPos,u);
         lookTarget=doorTarget;
-      }else if(g.pre<dropAt){
+      }else if(g.pre<fallEnd){
         camPos=doorPos;
         lookTarget=doorTarget;
-      }else if(g.pre<1.22){
-        const u=smooth((g.pre-dropAt)/(1.22-dropAt));
+      }else if(g.pre<centerEnd){
+        const u=smooth((g.pre-fallEnd)/centerDuration);
         camPos=doorPos.clone().lerp(emblemPos,u);
         lookTarget=doorTarget.clone().lerp(emblem,u);
+      }else if(g.pre<retreatStart){
+        camPos=emblemPos;
+        lookTarget=emblem;
       }else{
-        const u=smooth((g.pre-1.22)/.93);
+        const u=smooth((g.pre-retreatStart)/retreatDuration);
         camPos=emblemPos.clone().lerp(startPos,u);
         lookTarget=emblem.clone().lerp(skeletonTarget,u);
       }
     }else{
-      // A short reach toward the emblem; it drops as the camera arrives, then pull back to the skeleton.
-      if(g.pre<.48){
-        const u=smooth(g.pre/.48);
+      // Begin exactly from the current view, reach toward the emblem, then wait for it to land.
+      if(g.pre<.42){
+        const u=smooth(g.pre/.42);
         camPos=startPos.clone().lerp(emblemPos,u);
+        lookTarget=startPos.clone().add(new THREE.Vector3(0,0,-1)).lerp(emblem,u*.28);
+      }else if(g.pre<fallEnd){
+        camPos=emblemPos;
+        lookTarget=emblem;
+      }else if(g.pre<centerEnd){
+        const u=smooth((g.pre-fallEnd)/centerDuration);
+        camPos=emblemPos;
+        lookTarget=emblem;
+      }else if(g.pre<retreatStart){
+        camPos=emblemPos;
         lookTarget=emblem;
       }else{
-        const u=smooth((g.pre-.48)/1.67);
+        const u=smooth((g.pre-retreatStart)/retreatDuration);
         camPos=emblemPos.clone().lerp(startPos,u);
         lookTarget=emblem.clone().lerp(skeletonTarget,u);
       }
-      dropAt=.36;
     }
+
+    // Slower, continuous camera travel; preserve the exact initial view at t=0.
     camera.position.copy(camPos);
     const aim=lookTarget.clone().sub(camera.position);
     const targetYaw=Math.atan2(-aim.x,-aim.z);
     const targetPitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
-    // Preserve the exact exploration view on the first frame; blend into the cinematic aim.
-    // This avoids a visible snap when the emblem is clicked.
-    const orientDuration=door?(g.pre<.52?.52:.60):.48;
-    const orient=guardEase(g.pre/orientDuration);
-    const yaw=g.yaw+Math.atan2(Math.sin(targetYaw-g.yaw),Math.cos(targetYaw-g.yaw))*orient;
-    const pitch=guardLerp(g.pitch,targetPitch,orient);
-    camera.rotation.set(pitch,yaw,0,'YXZ');
+    const yaw=g.yaw+Math.atan2(Math.sin(targetYaw-g.yaw),Math.cos(targetYaw-g.yaw));
+    camera.rotation.set(targetPitch,yaw,0,'YXZ');
+
     if(g.pre>=dropAt&&!g.dropped){
       g.dropped=true;dungeon.updateMatrixWorld(true);dungeon.attach(g.rig.emblem);
       g.dropStart=g.rig.emblem.position.clone();g.dropQ=g.rig.emblem.quaternion.clone();
@@ -302,8 +319,9 @@ function tickGuardAwakening(dt){
       g.rig.emblem.quaternion.copy(g.dropQ).slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,.4)),guardEase(t/.65));
       if(t>=fall&&!g.clink){g.clink=true;playGuardSound('plate',g.rig.emblem);}
     }
-    if(g.pre>=2.15){
+    if(g.pre>=finishAt){
       g.yaw=camera.rotation.y;g.pitch=camera.rotation.x;
+      g.pre=5.2;
     }
     return;
   }
