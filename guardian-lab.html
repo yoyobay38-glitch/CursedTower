@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Стенд стражника — The Cursed Tower</title>
+<link rel="stylesheet" href="guardian-lab.css?v=1">
+</head>
+<body>
+<header>
+  <h1>Стенд стражника</h1>
+  <nav><a href="skeleton-viewer.html">Прежний стенд</a><a href="cursedtower.html">Игра</a></nav>
+</header>
+<main>
+  <section class="stage" aria-label="Осмотр модели">
+    <div id="viewport" tabindex="0" aria-label="Камера. Перетаскивание поворачивает, колёсико меняет масштаб">
+      <div class="views">
+        <button data-view="front">Спереди</button><button data-view="side">Сбоку</button>
+        <button data-view="back">Сзади</button><button data-view="angle">45°</button>
+        <button data-view="head">Череп</button><button data-view="grip">Хват</button>
+      </div>
+      <div id="labels" hidden><span>Оригинал</span><span>The Cursed Tower</span></div>
+      <p id="status" role="status">Загружаю стенд…</p>
+      <small class="version">Guardian Lab · Build 001</small>
+    </div>
+    <div class="playback">
+      <div class="playing"><strong id="current">Исходная поза</strong><output id="readout">0,00 / 0,00 с</output></div>
+      <div class="timeline">
+        <input id="time" type="range" min="0" max="0" step="0.001" value="0" aria-label="Время клипа">
+        <div id="timelineMarkers" aria-label="Маркеры фаз"></div>
+      </div>
+      <div class="transport">
+        <button id="previous" aria-label="На кадр назад">−1 кадр</button><button id="play">Пуск</button>
+        <button id="next" aria-label="На кадр вперёд">+1 кадр</button><button id="restart">Сначала</button>
+        <label><input type="checkbox" id="loop" checked> Повтор</label>
+        <label for="speed">Скорость <select id="speed">
+          <option value=".1">0,1×</option><option value=".25">0,25×</option><option value=".5">0,5×</option>
+          <option value=".75">0,75×</option><option value="1" selected>1×</option><option value="1.5">1,5×</option><option value="2">2×</option>
+        </select></label>
+      </div>
+    </div>
+  </section>
+  <aside>
+    <fieldset>
+      <legend>Модель</legend>
+      <select id="model" aria-label="Модель">
+        <option value="old">Мёртвый стражник · Build 174</option>
+        <option value="original">Skeleton Guardian · оригинал</option>
+        <option value="variant" selected>Стражник The Cursed Tower</option>
+        <option value="compare">Оригинал и вариант рядом</option>
+      </select>
+      <div class="toggles">
+        <label><input type="checkbox" id="armor" checked> Броня</label>
+        <label><input type="checkbox" id="helmet" checked> Шлем</label>
+        <label><input type="checkbox" id="sword" checked> Меч The Cursed Tower</label>
+        <label><input type="checkbox" id="shield" checked> Щит стенда</label>
+        <label><input type="checkbox" id="clay"> Clay Render</label>
+        <label><input type="checkbox" id="bones"> Скелет</label>
+      </div>
+    </fieldset>
+    <section class="library" aria-label="Клипы Unity">
+      <h2>Анимации <output id="clipCount"></output></h2>
+      <div id="clips"><p>Подготовьте файлы по <a href="docs/guardian-lab.md">инструкции локального запуска</a>.</p></div>
+    </section>
+    <details id="phasePanel" hidden>
+      <summary>Маркеры фаз</summary>
+      <p>Точки для предпросмотра. В игре они не используются. Изменения сохраняются в этом браузере.</p>
+      <div id="phases"></div>
+      <div class="phase-tools"><button id="resetPhases">Сбросить</button><button id="exportPhases">Скачать маркеры</button></div>
+    </details>
+  </aside>
+</main>
+<footer><a href="docs/guardian-lab.md">Подготовка исходных файлов и запуск</a></footer>
+<script src="vendor/three-r128.min.js"></script>
+<script src="vendor/GLTFLoader-r128.js"></script>
+<script src="skeleton-model.js?v=174"></script>
+<script src="guardian-lab-rig.js?v=1"></script>
+<script src="guardian-lab.js?v=1"></script>
+</body>
+</html>

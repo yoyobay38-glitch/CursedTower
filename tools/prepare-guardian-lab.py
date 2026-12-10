@@ -2,12 +2,15 @@
 """Build the local Guardian stand from the supplied GLB and Unity ZIP."""
 import argparse
 import copy
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import io
 import json
 import math
 from pathlib import Path
 import re
 import struct
+import webbrowser
 import zipfile
 
 import numpy as np
@@ -22,7 +25,7 @@ class Glb:
     @classmethod
     def read(cls, path):
         source = path.read_bytes()
-        magic, version, length, size, kind = struct.unpack_from('<4sII I4s', source)
+        magic, version, length, size, kind = struct.unpack_from('<4sIII4s', source)
         if (magic, version, length, kind) != (b'glTF', 2, len(source), b'JSON'):
             raise ValueError('Expected a GLB 2.0 model')
         document = json.loads(source[20:20 + size])
@@ -85,6 +88,9 @@ GROUPS = {
     'A220': 'shield', 'A147': 'parry',
     **{f'A{i}': 'block' for i in range(138, 147)},
 }
+# The supplied idle alone was exported at 1.17647 times the size of the
+# matched GLB and the other clips. Cancel the uniform factor at the hips.
+IDLE_IMPORT_SCALE = 0.85
 CURVE = re.compile(r'^  - curve:\n(.*?)(?=^  - curve:|\Z)', re.M | re.S)
 KEY = re.compile(
     r'^        time: ([^\n]+)\n        value: \{([^\n]+)\}'
@@ -189,6 +195,13 @@ def convert_clips(archive, model, output):
                             np.any(np.diff(times) <= 0) or abs(times[-1] - duration) > 1e-5):
                         raise ValueError(f'{name}: invalid keys at {path}')
                     transform(path, target, values)
+                    if name == 'A000_Idle' and path == 'GuardianRig/Hips':
+                        if target == 'scale':
+                            if not np.allclose(values[:, 1], 1 / IDLE_IMPORT_SCALE, atol=1e-4):
+                                raise ValueError('A000_Idle no longer has the documented uniform import scale')
+                            values *= IDLE_IMPORT_SCALE
+                        elif target == 'translation':
+                            values[..., 1] *= IDLE_IMPORT_SCALE
                     if target == 'rotation':
                         quaternions = values[:, 1]
                         quaternions /= np.linalg.norm(quaternions, axis=1)[:, None]
@@ -249,16 +262,17 @@ def surface_kind(x, y, z, rgb):
     head = y > 1.529
     face = (abs(x) < (.081 + .024 * bell(y, 1.63, .060))) & (z > .032)
     face &= (y < 1.663 + .036 * np.clip(abs(x) / .098, 0, 1))
-    bone_head = head & (face | (bone_color & (z > .020) & (y < 1.709)))
+    brow_post = (abs(x) < .018) & (y > 1.653) & (z > .106) & ~bone_color
+    bone_head = head & (face | (bone_color & (z > .020) & (y < 1.709))) & ~brow_post
     helmet = head & ~bone_head
     torso = (y >= 1.086) & (y < 1.532) & (abs(x) < .254)
     neck = (abs(x) < .071) & (y > 1.438) & bone_color
     shoulder = (abs(x) > .158) & (y > 1.285) & (y < 1.545)
-    shin = (y > .134) & (y < .558)
+    shin = (y > .134) & (y < .558) & ((y > .185) & (y < .515) | ~bone_color)
     belt = (y > 1.005) & (y < 1.112) & (abs(x) < .239)
     skirt = (y > .623) & (y < 1.071) & (abs(x) < .236)
     cloth = skirt & (r > 1.23 * g) & (g < 79) & (abs(x) < .207)
-    armor = (torso & ~neck) | (shoulder & ~bone_color) | (shin & ~bone_color)
+    armor = (torso & ~neck) | (shoulder & ~bone_color) | shin
     armor |= belt | (skirt & ~bone_color & ~cloth)
     return armor & ~head, helmet, cloth
 
@@ -266,6 +280,7 @@ def surface_kind(x, y, z, rgb):
 def paint(source, texture, indices, positions, uv):
     original = np.asarray(texture.convert('RGB'), dtype=np.float32)
     pixels = original.copy()
+    alpha = np.full(original.shape[:2], 255, dtype=np.uint8)
     mask = np.zeros_like(original, dtype=np.uint8)
     width, height = texture.size
     coordinates = uv * [width, height] - .5
@@ -308,8 +323,8 @@ def paint(source, texture, indices, positions, uv):
         out[painted_plate] = rgb[painted_plate] * [.38, .43, .65]
         badge = badge_area & chest_badge(x, y)
         out[badge] = [170, 134, 82] + .16 * (rgb[badge] - 112)
-        crack = mark_distance(x, y, [(.045, 1.698), (.055, 1.683), (.049, 1.676), (.065, 1.666)])
-        crack = bone & (z > .053) & (crack < .0017)
+        crack = mark_distance(x, y, [(.047, 1.694), (.058, 1.680), (.052, 1.673), (.067, 1.660), (.079, 1.653)])
+        crack = bone & (z > .053) & (crack < .0021)
         out[crack] *= [.38, .34, .31]
         chip = bone & (z > .101) & (np.hypot((x + .015) * 1.3, y - 1.557) < .004)
         out[chip] *= .53
@@ -320,14 +335,27 @@ def paint(source, texture, indices, positions, uv):
         nicks = mark_distance(x, y, [( .027, 1.791), (.019, 1.781), (.033, 1.776), (.028, 1.770)])
         nicks = helmet & (z > .054) & (nicks < .0018)
         out[nicks] *= .59
-        fray = mark_distance(x, y, [(-.085, .731), (-.076, .762), (-.080, .779)])
-        out[cloth & (z > .03) & (fray < .0024)] *= .47
+        for points in [[(-.085,.731),(-.076,.762),(-.080,.779)],
+                       [(.045,.700),(.056,.728),(.049,.743)]]:
+            fray = mark_distance(x,y,points)
+            cloth_front = cloth & (z > .025)
+            out[cloth_front & (fray < .0038)] *= .57
+            alpha[yy[cloth_front & (fray < .0019)],xx[cloth_front & (fray < .0019)]] = 0
         pixels[yy, xx] = np.clip(out, 0, 255)
         mask[yy, xx] = 255 * np.stack([armor, helmet, cloth], axis=-1).astype(np.uint8)
-    texture = Image.fromarray(pixels.astype(np.uint8))
+    texture = Image.fromarray(np.dstack([pixels.astype(np.uint8),alpha]))
     stream = io.BytesIO()
     texture.save(stream, format='PNG')
-    source.document['images'][0]['bufferView'] = source.add_view(stream.getvalue())
+    replacement = stream.getvalue()
+    embedded = source.document['images'][0]
+    original_view = source.document['bufferViews'][embedded['bufferView']]
+    offset = original_view.get('byteOffset', 0)
+    if len(source.data) - offset - original_view['byteLength'] <= 3:
+        source.data[offset:] = replacement
+        original_view['byteLength'] = len(replacement)
+    else:
+        embedded['bufferView'] = source.add_view(replacement)
+    source.document['materials'][0].update(alphaMode='MASK',alphaCutoff=.5)
     return Image.fromarray(mask).filter(ImageFilter.MaxFilter(5))
 
 
@@ -380,10 +408,12 @@ def make_variant(model, output):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('model', type=Path)
-    parser.add_argument('animations', type=Path)
+    parser.add_argument('model', type=Path, nargs='?', default=Path('SkeletonGuardian.glb'))
+    parser.add_argument('animations', type=Path, nargs='?', default=Path('SkeletonGuardian-Combat-Animations.zip'))
+    parser.add_argument('--serve', action='store_true', help='open the stand on a free port on localhost')
     args = parser.parse_args()
-    output = Path(__file__).resolve().parents[1] / '.guardian-local'
+    project = Path(__file__).resolve().parents[1]
+    output = project / '.guardian-local'
     output.mkdir(exist_ok=True)
     original = Glb.read(args.model)
     clips = convert_clips(args.animations, original, output)
@@ -392,6 +422,16 @@ def main():
     if args.model.resolve() != (output / 'original.glb').resolve():
         (output / 'original.glb').write_bytes(args.model.read_bytes())
     print(f'{len(clips)} clips prepared in {output}')
+    if args.serve:
+        handler = partial(SimpleHTTPRequestHandler, directory=str(project))
+        with ThreadingHTTPServer(('127.0.0.1', 0), handler) as server:
+            url = f'http://127.0.0.1:{server.server_port}/guardian-lab.html'
+            print(url, flush=True)
+            webbrowser.open(url)
+            try:
+                server.serve_forever()
+            except KeyboardInterrupt:
+                pass
 
 
 if __name__ == '__main__':
