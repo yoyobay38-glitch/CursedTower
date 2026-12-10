@@ -245,21 +245,25 @@ function tickGuardAwakening(dt){
     const smooth=guardEase;
     let camPos,lookTarget,dropAt;
     if(door){
-      // Door -> emblem/drop -> pull back while settling on the skeleton.
+      // Door shot stays locked until the skeleton releases the emblem.
+      // Only after the drop begins do we smoothly reframe the emblem, then pull back to the skeleton.
+      dropAt=.78;
       if(g.pre<.52){
         const u=smooth(g.pre/.52);
         camPos=startPos.clone().lerp(doorPos,u);
         lookTarget=doorTarget;
-      }else if(g.pre<1.12){
-        const u=smooth((g.pre-.52)/.60);
+      }else if(g.pre<dropAt){
+        camPos=doorPos;
+        lookTarget=doorTarget;
+      }else if(g.pre<1.22){
+        const u=smooth((g.pre-dropAt)/(1.22-dropAt));
         camPos=doorPos.clone().lerp(emblemPos,u);
         lookTarget=doorTarget.clone().lerp(emblem,u);
       }else{
-        const u=smooth((g.pre-1.12)/1.03);
+        const u=smooth((g.pre-1.22)/.93);
         camPos=emblemPos.clone().lerp(startPos,u);
         lookTarget=emblem.clone().lerp(skeletonTarget,u);
       }
-      dropAt=.78;
     }else{
       // A short reach toward the emblem; it drops as the camera arrives, then pull back to the skeleton.
       if(g.pre<.48){
