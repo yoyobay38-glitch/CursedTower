@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 161 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 162 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -685,8 +685,21 @@ if(r.id===1&&(i===0||i===1)){if(i===0)masonry(-4,.9/(r.width/8));else masonry(0,
 if(neighbor||entrance){
  masonry(-4,-wide/2);masonry(wide/2,4);
  const opening=entrance?Math.min(r.height-.12,2.85):(cell||cellIds.has(neighbor?.id))?CELL_OPENING_HEIGHT:2.25;
- if(r.height-opening>.001)block(w,0,(opening+r.height)/2,0,wide,r.height-opening,.32,wallMat);
- if(!entrance&&!r.foe)dressPassage(w,wide,opening,r,neighbor);
+ const gothic=neighbor&&((r.id===6&&neighbor.id===15)||(r.id===15&&neighbor.id===6));
+ if(gothic){
+  // Real pointed opening through both shared wall faces, not a decorative arch over a lintel.
+  const half=wide/2, spring=1.58, apex=2.48;
+  for(const side of [-1,1]){
+   const shape=new T.Shape();
+   shape.moveTo(0,apex);
+   shape.quadraticCurveTo(side*half,2.09,side*half,spring);
+   shape.lineTo(side*half,r.height);shape.lineTo(0,r.height);shape.closePath();
+   part(new T.ExtrudeGeometry(shape,{depth:.32,bevelEnabled:false,curveSegments:20}),wallMat,0,0,-.16,w);
+  }
+ }else{
+  if(r.height-opening>.001)block(w,0,(opening+r.height)/2,0,wide,r.height-opening,.32,wallMat);
+  if(!entrance&&!r.foe)dressPassage(w,wide,opening,r,neighbor);
+ }
 }else masonry(-4,4);
 }
 
@@ -1023,12 +1036,15 @@ const collapseRoom=rooms[6],collapsePlane=passageBetween(collapseRoom,rooms[15])
 const collapse=new T.Group();collapseRoom.group.add(collapse);
 collapse.position.set(0,0,(collapsePlane-collapseRoom.z)/(collapseRoom.depth/8));
 collapse.scale.set(8/collapseRoom.width,1,8/collapseRoom.depth);
+// Fit the portal and its destructible timber to the actual shared opening.
+const gothicScaleX=(passageBetween(collapseRoom,rooms[15]).span+.12)/2.86;
+const gothicScaleY=2.48/3.16;
 
 const doorWood=wood.clone();doorWood.color.setHex(0x59402b);doorWood.roughness=.97;
 const doorWoodDark=wood.clone();doorWoodDark.color.setHex(0x352519);doorWoodDark.roughness=.99;
 const doorWoodLight=wood.clone();doorWoodLight.color.setHex(0x795638);doorWoodLight.roughness=.96;
 const doorIron=iron.clone();doorIron.color.setHex(0x4c4941);
-const doorFrame=new T.Group();collapse.add(doorFrame);
+const doorFrame=new T.Group();collapse.add(doorFrame);doorFrame.scale.set(gothicScaleX,gothicScaleY,1);
 
 // A single masonry ring creates a real pointed Gothic arch silhouette around the opening.
 const archShape=new T.Shape();
@@ -1074,16 +1090,19 @@ for(let i=0;i<7;i++){
  chip.rotation.z=(i%2?1:-1)*.12;
 }
 
-const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.16,.19);
+const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.16*gothicScaleY,.19);barricadeDoor.scale.set(gothicScaleX,gothicScaleY,1);
 const doorBoards=[];
 const boardMats=[doorWoodDark,doorWood,doorWoodLight,doorWoodDark,doorWood,doorWoodLight,doorWood,doorWoodDark,doorWoodLight];
 // Narrow, individually uneven vertical planks leave the pointed stone arch visible around the door.
 for(let i=0;i<9;i++){
  const x=-1.16+i*.29;
- const height=1.78+([.10,.02,.16,.04,.13,0,.09,.03,.12][i]);
- const y=-.015+([-.025,.015,-.01,.025,-.02,.01,-.015,.02,-.02][i]);
- const board=block(barricadeDoor,x,y,0,.275,height,.115,boardMats[i]);
- board.rotation.z=(i%3-1)*.009;
+ const topAt=(px)=>{const t=1-Math.sqrt(Math.min(1,Math.abs(px)/1.43));return 2.02+1.28*t-.14*t*t;};
+ const bottom=.045, leftX=x-.1375,rightX=x+.1375;
+ const shape=new T.Shape();shape.moveTo(-.1375,bottom-1.16);shape.lineTo(.1375,bottom-1.16);
+ for(let j=0;j<=8;j++){const px=rightX-(rightX-leftX)*j/8;shape.lineTo(px-x,topAt(px)-1.16-.035);}
+ shape.closePath();
+ const board=part(new T.ExtrudeGeometry(shape,{depth:.115,bevelEnabled:false}),boardMats[i],x,0,-.0575,barricadeDoor);
+ const height=topAt(x)-bottom,y=(topAt(x)+bottom)/2-1.16;
  doorBoards.push(board);
  for(const py of [-height*.39,height*.39])part(new T.SphereGeometry(.025,7,6),doorIron,x,y+py,.072,barricadeDoor);
 }
