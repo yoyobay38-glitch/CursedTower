@@ -196,17 +196,19 @@ function dungeonFurnitureRoot(roomData,x,y,z){
 const dutyEntry='Заключённые снова жалуются на шум из нижних этажей. Начальник отправил троих проверить источник. Прошло шесть часов. Никто не вернулся.';
 
 function dressReception(roomData){
-  const desk=dungeonFurnitureRoot(roomData,2.54,.92,1.91);
-  for(const x of [-.38,.38]){
-    block(desk,x,-.055,0,.065,.09,.58,iron);
-    for(const z of [-.25,.25])block(desk,x,-.018,z,.038,.015,.038,iron);
+  // Long worktable on the right half of the room. Its short side faces the entrance;
+  // a chair and a continuous walking aisle remain between the desk and the right wall.
+  const desk=dungeonFurnitureRoot(roomData,1.05,.92,0);
+  for(const x of [-.49,.49])for(const z of [-2.02,0,2.02]){
+    block(desk,x,-.42,z,.075,.84,.075,wood);
   }
-  for(let i=0;i<4;i++){
-    const sheet=block(desk,-.32+Math.sin(i*1.49)*.16,.007+i*.009,(i%3)*.10-.09,.16,.010,.20,envParchment);
+  block(desk,0,0,0,1.24,.14,4.72,wood);
+  for(let i=0;i<5;i++){
+    const sheet=block(desk,-.30+Math.sin(i*1.49)*.17,.078,(i%3)*.17-.15,.19,.012,.25,envParchment);
     sheet.rotation.y=i*.72-.29;
   }
   const journal=new THREE.Group();
-  journal.position.set(.13,.035,.01);journal.rotation.y=-.14;desk.add(journal);
+  journal.position.set(.12,.105,-.12);journal.rotation.y=-.14;desk.add(journal);
   block(journal,0,-.006,0,.30,.043,.202,envLeather);
   for(const [x,a] of [[-.075,-.035],[.075,.035]]){
     const sheet=new THREE.Group();sheet.position.x=x;sheet.rotation.z=a;journal.add(sheet);
@@ -216,26 +218,45 @@ function dressReception(roomData){
   block(journal,0,.038,.039,.013,.004,.119,envInk);
   interactables.push({obj:journal,room:roomData.id,label:'Читать журнал дежурного',
     action:()=>showDialogue('Журнал дежурного',dutyEntry,'Закрыть')});
-  block(desk,.39,.029,.17,.10,.060,.090,envInk);
-  const stool=dungeonFurnitureRoot(roomData,1.70,.20,.89);
-  stool.rotation.set(1.40,.17,-.41);
-  block(stool,0,.11,0,.37,.075,.35,wood);
-  for(const x of [-.14,.14])for(const z of [-.13,.13])block(stool,x,-.075,z,.049,.35,.056,wood);
-  for(const x of [-.135,.135])block(stool,x,.30,-.144,.049,.41,.054,wood);
-  block(stool,0,.49,-.146,.35,.073,.065,wood);
-  const rack=dungeonFurnitureRoot(roomData,-3.22,0,-1.98);
-  block(rack,0,1.06,0,.17,.16,.65,wood);
-  block(rack,0,.23,0,.18,.15,.65,wood);
-  for(const [z,yaw] of [[-.18,.16],[.09,-.18]]){
-    const spear=new THREE.Group();spear.position.set(.14,.43,z);spear.rotation.x=yaw;rack.add(spear);
-    block(spear,0,.41,0,.031,1.39,.031,wood);
-    block(spear,0,1.18,0,.055,.20,.027,iron);
-  }
-  const satchel=block(rack,.13,.17,.38,.31,.34,.24,envLeather);
-  satchel.rotation.set(.05,.29,.12);
-  block(rack,.245,.224,.37,.11,.029,.23,iron);
-}
+  block(desk,.43,.095,.34,.10,.060,.090,envInk);
 
+  // Chair is behind the desk, facing the writing surface; space remains behind it to pass.
+  const stool=dungeonFurnitureRoot(roomData,2.28,.20,.12);
+  block(stool,0,.27,0,.43,.085,.43,wood);
+  for(const x of [-.16,.16])for(const z of [-.15,.15])block(stool,x,.12,z,.055,.25,.055,wood);
+  for(const z of [-.15,.15])block(stool,.17,.47,z,.055,.48,.055,wood);
+  block(stool,.17,.69,0,.075,.055,.38,wood);
+  block(stool,0,.29,-.17,.43,.065,.065,wood);
+
+  // Weapon rack on the left wall, with clearly readable upright weapons.
+  const rack=dungeonFurnitureRoot(roomData,-3.48,0,-2.12);
+  block(rack,.08,1.05,0,.20,1.75,1.35,wood);
+  for(const y of [.43,1.53])block(rack,.19,y,0,.23,.10,1.42,edgeMat);
+  for(let k=0;k<4;k++){
+    const z=-.48+k*.32;
+    const shaft=part(new THREE.CylinderGeometry(.025,.032,1.28,7),wood,.02,.93,z,rack);
+    shaft.rotation.z=.045*(k-1.5);
+    const blade=block(rack,.02,1.70,z,.045,.38,.075,iron);
+    blade.rotation.z=.045*(k-1.5);
+    block(rack,.02,1.35,z,.19,.045,.09,iron);
+  }
+
+  // Two wall-mounted shelves on the right, loaded with papers and ledgers.
+  for(const [z,seed] of [[-1.55,0],[1.55,1]]){
+    const shelf=dungeonFurnitureRoot(roomData,3.53,1.52,z);
+    block(shelf,0,0,0,.48,.12,1.72,wood);
+    for(const x of [-.17,.17])block(shelf,x,-.22,0,.075,.42,.09,wood);
+    for(let k=0;k<6;k++){
+      const book=block(shelf,-.15+(k%3)*.13,.14,(Math.floor(k/3)-.5)*.58,.10,.25,.34,
+        M([0x594136,0x40382b,0x746047,0x6b4936][(k+seed)%4],0,.95));
+      book.rotation.y=(k%2)*.08;
+    }
+    for(let k=0;k<3;k++){
+      const scroll=part(new THREE.CylinderGeometry(.045,.045,.24,7),envParchment,.19,.12,-.45+k*.40,shelf);
+      scroll.rotation.z=Math.PI/2;
+    }
+  }
+}
 function cellCloth(root,x,y,z,w,length,angle){
   const pos=[],uv=[],index=[];
   for(let i=0;i<5;i++){
