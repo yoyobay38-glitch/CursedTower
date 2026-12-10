@@ -74,7 +74,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  <button class="start-choice" id="continueSave" style="display:none;width:min(680px,92vw);margin:8px auto">Продолжить<small>Загрузить последнее сохранение у камина</small></button>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 187 · 11.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 188 · 11.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="assets/models/guardian-anatomy.js?v=187"></script>
 <script src="guardian-anatomy.js?v=187"></script>
@@ -780,6 +780,34 @@ if(neighbor||entrance){
   if(!entrance&&!r.foe)dressPassage(w,wide,opening,r,neighbor);
  }
 }else masonry(-4,4);
+}
+
+// A short partition closes the accidental pocket between the curved relief
+// and the enlarged guardroom-side wall. It runs from the relief's tangent
+// point (x=3m, z=0) to the south wall of the vestibule; the doorway stays clear.
+if(r.id===1){
+ const sx=r.width/8, sz=r.depth/8;
+ const dividerX=3.0/sx;
+ const dividerStart=-.10/sz, dividerEnd=2.18/sz;
+ const dividerLength=dividerEnd-dividerStart;
+ const dividerZ=(dividerStart+dividerEnd)/2;
+ block(g,dividerX,r.height/2,dividerZ,.25/sx,r.height,dividerLength,edgeMat);
+ for(let row=0;row<Math.ceil(r.height/.6);row++){
+  const y=row*.6+.285, h=Math.min(.56,r.height-row*.6-.025);
+  if(h<=0)continue;
+  let cursor=dividerStart+.02-(row%2)*.22;
+  let stoneIndex=0;
+  while(cursor<dividerEnd-.02){
+   const seed=7711+row*97+stoneIndex*31;
+   const len=Math.min(.78+environmentRandom(seed)*.35,dividerEnd-.02-cursor);
+   if(len>.08){
+    const stone=block(g,dividerX,y,cursor+len/2,.29/sx,h,len-.025,wallMat);
+    ageMasonry(stone,seed);
+    stone.rotation.y=(environmentRandom(seed+13)-.5)*.025;
+   }
+   cursor+=len;stoneIndex++;
+  }
+ }
 }
 
 if(corridor){for(const z of [-3.6,3.6])block(g,0,.09,z,8,.18,.28,edgeMat);}
