@@ -76,3 +76,15 @@ function syncRoomVisibility() {
   }
   for (const door of gates) door.gate.visible = visibleRooms.has(door.i) || visibleRooms.has(door.j);
 }
+
+const LAMP_CULL_MARGIN=.6;
+function lampReachesVisibleRoom(lamp){
+ if(!(lamp.distance>0))return true;
+ const reach=lamp.distance+LAMP_CULL_MARGIN;
+ for(const id of visibleRooms){const v=rooms[id];const dx=Math.max(Math.abs(lamp.position.x-v.x)-v.width/2,0);const dz=Math.max(Math.abs(lamp.position.z-v.z)-v.depth/2,0);if(dx*dx+dz*dz<reach*reach)return true;}
+ return false;
+}
+function cullRoomLamps(){
+ const cull=presets[preferences.quality].lampCull;
+ for(const r of rooms){if(cull&&r.lamp.visible&&!lampReachesVisibleRoom(r.lamp))r.lamp.visible=false;if(r.hearthLight)r.hearthLight.visible=!cull||!!r.hearthLit;}
+}
