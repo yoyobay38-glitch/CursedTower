@@ -275,8 +275,14 @@ function tickGuardAwakening(dt){
     }
     camera.position.copy(camPos);
     const aim=lookTarget.clone().sub(camera.position);
-    const yaw=Math.atan2(-aim.x,-aim.z);
-    const pitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
+    const targetYaw=Math.atan2(-aim.x,-aim.z);
+    const targetPitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
+    // Preserve the exact exploration view on the first frame; blend into the cinematic aim.
+    // This avoids a visible snap when the emblem is clicked.
+    const orientDuration=door?(g.pre<.52?.52:.60):.48;
+    const orient=guardEase(g.pre/orientDuration);
+    const yaw=g.yaw+Math.atan2(Math.sin(targetYaw-g.yaw),Math.cos(targetYaw-g.yaw))*orient;
+    const pitch=guardLerp(g.pitch,targetPitch,orient);
     camera.rotation.set(pitch,yaw,0,'YXZ');
     if(g.pre>=dropAt&&!g.dropped){
       g.dropped=true;dungeon.updateMatrixWorld(true);dungeon.attach(g.rig.emblem);
