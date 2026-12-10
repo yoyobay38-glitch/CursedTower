@@ -32,7 +32,7 @@ function saveGameAtHearth(roomData){
     visited:[...visited],
     cleared:[...cleared],
     flags:{
-      corridorKey,secretHits,ringFound,ringEquipped,resources,cheeseCount,poisonCount,poisonedCheeseCount,cheeseLooted,poisonLooted,ratPoisonedDead,
+      corridorKey,secretHits,ringFound,ringEquipped,resources,cheeseCount,poisonCount,poisonedCheeseCount,cheeseLooted,poisonLooted,ratPoisonedDead,ratBaitPlaced,ratBaitTimer,ratBaitRoom,
       prisonerMet,cellEmblemFound,guardEmblemFound,emblemFound,
       emblemInserted,emblemSolved,emblemAngle,collapseOpen
     },
@@ -71,7 +71,7 @@ function restoreDungeonSave(respawn=false){
     const f=data.flags||{};
     corridorKey=!!f.corridorKey;secretHits=Number(f.secretHits)||0;
     ringFound=!!f.ringFound;ringEquipped=!!f.ringEquipped;resources=Number(f.resources)||0;
-    cheeseCount=Math.max(0,Number(f.cheeseCount)||0);poisonCount=Math.max(0,Number(f.poisonCount)||0);poisonedCheeseCount=Math.max(0,Number(f.poisonedCheeseCount)||0);cheeseLooted=!!f.cheeseLooted;poisonLooted=!!f.poisonLooted;ratPoisonedDead=!!f.ratPoisonedDead;if(ratPoisonedDead){const rr=rooms.find(r=>r.rat);if(rr){cleared.add(rr.id);rr.ratModel.visible=true;rr.ratModel.position.set(2.83,.13,1.65);rr.ratModel.rotation.set(.15,Math.PI,-1.35,'YXZ');}}if(rooms[15].poisonPickup)rooms[15].poisonPickup.visible=!poisonLooted;
+    cheeseCount=Math.max(0,Number(f.cheeseCount)||0);poisonCount=Math.max(0,Number(f.poisonCount)||0);poisonedCheeseCount=Math.max(0,Number(f.poisonedCheeseCount)||0);cheeseLooted=!!f.cheeseLooted;poisonLooted=!!f.poisonLooted;ratPoisonedDead=!!f.ratPoisonedDead;ratBaitPlaced=!!f.ratBaitPlaced;ratBaitTimer=Number(f.ratBaitTimer)||0;ratBaitRoom=Number.isInteger(f.ratBaitRoom)?f.ratBaitRoom:-1;const ratSavedRoom=rooms.find(r=>r.rat);if(ratSavedRoom&&ratSavedRoom.ratBait)ratSavedRoom.ratBait.visible=ratBaitPlaced&&!ratPoisonedDead;if(ratPoisonedDead){const rr=rooms.find(r=>r.rat);if(rr){cleared.add(rr.id);rr.ratModel.visible=true;rr.ratModel.position.set(2.83,.13,1.65);rr.ratModel.rotation.set(.15,Math.PI,-1.35,'YXZ');}}if(rooms[15].poisonPickup)rooms[15].poisonPickup.visible=!poisonLooted;
     prisonerMet=!!f.prisonerMet;cellEmblemFound=!!f.cellEmblemFound;
     guardEmblemFound=!!f.guardEmblemFound;emblemFound=!!f.emblemFound;
     emblemInserted=!!f.emblemInserted;emblemSolved=!!f.emblemSolved;
