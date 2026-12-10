@@ -571,7 +571,11 @@ function tickGuardStagger(dt){
 function makeGuardViewerBridge(){
   const rig=rooms[15].guardRig;
   const joints=Object.entries(guardModel.parts).filter(([id])=>id!=='Guard');
-  const bindPose=joints.map(([,node])=>[node,node.position.clone(),node.quaternion.clone()]);
+  applyGuardPhase(rig,guardPhases.length-1,1);
+  const bindPose=joints.map(([,node])=>{
+    const source=rig.clones.get(node);
+    return [node,source.position.clone(),source.quaternion.clone()];
+  });
   const localOrigin=new THREE.Vector3(rig.room.x,0,rig.room.z-CFG.enemyDist);
   return {
     wakeDuration:guardPhases.reduce((sum,[,duration])=>sum+duration,0),

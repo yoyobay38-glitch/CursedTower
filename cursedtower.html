@@ -455,7 +455,11 @@ function tickCombat(dt){
  enemy.fv+=(-70*enemy.fl-9*enemy.fv)*dt;enemy.fl+=enemy.fv*dt;
  torso.rotation.z=enemy.fl*0.25;torso.rotation.x=Math.sin(st.time*1.5)*0.02-Math.abs(enemy.fl)*0.1+knightLean;torso.rotation.y=knightTurn;if(head.parent===torso)head.position.x=enemy.fl*0.03;
  enemy.root.position.x=(finisher&&finisher.i===2)||enemy.dead?0:enemy.fl*0.05;enemy.flash=Math.max(0,enemy.flash-dt*5);
- enemy.mats.forEach(m=>m.emissive.setRGB(enemy.flash*.17,enemy.flash*.065,enemy.flash*.035));
+ for(const material of enemy.mats){
+  const fill=material.userData.guardAmbient;
+  material.emissive.setRGB((fill?.[0]??0)+enemy.flash*.17,
+    (fill?.[1]??0)+enemy.flash*.065,(fill?.[2]??0)+enemy.flash*.035);
+ }
  if(enemy.dead){advanceGuardFall(dt);if(enemy.dead>4)endEncounter();}
  else guardModel.cloth.rotation.x=-1.08*neckFall;
  // частицы

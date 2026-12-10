@@ -163,7 +163,10 @@ function render(now){
     armLook.set(0,0,.015);
     socket.localToWorld(armLook);
     target.copy(armPoint).lerp(armLook,.6);
-  }else target.set(0,.99,0);
+  }else if(model){
+    const base=model.root.position;
+    target.set(base.x,.52+.50*model.hips.position.y,base.z);
+  }
   viewOffset.setFromSphericalCoords(distance,Math.PI/2-elevation,azimuth);
   camera.position.copy(target).add(viewOffset);
   camera.lookAt(target);

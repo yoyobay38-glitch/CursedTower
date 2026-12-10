@@ -10,7 +10,7 @@ import sys
 import tempfile
 import zlib
 from pathlib import Path
-from mathutils import Vector
+from mathutils import Vector, Quaternion
 
 TAU = m.tau
 EXPORT = Path(sys.argv[sys.argv.index('--')+1] if '--' in sys.argv else 'assets/models/dead-guard.glb').resolve()
@@ -667,6 +667,45 @@ def hand_and_sword():
     reverse_if_needed(obj)
 
 
+def layout_export_rig():
+    """The GLB has a useful assembled rest pose outside the game as well."""
+    rig={}
+    axis_map=Quaternion((1,0,0),m.pi/2)
+    def joint(id,parent=None,position=(0,0,0),angles=(0,0,0)):
+        obj=bpy.data.objects.new('WeaponSocket' if id=='Weapon' else 'Rig_'+id,None)
+        bpy.context.collection.objects.link(obj)
+        obj.parent=rig.get(parent)
+        obj.location=game(position)
+        x,y,z=angles
+        angle=Quaternion((1,0,0),x) @ Quaternion((0,1,0),y) @ Quaternion((0,0,1),z)
+        obj.rotation_mode='QUATERNION'
+        obj.rotation_quaternion=axis_map @ angle @ axis_map.inverted()
+        rig[id]=obj
+    joint('Guard')
+    joint('Hips','Guard',(0,.94,0))
+    joint('Torso','Hips')
+    joint('Cloth','Hips',(0,.055,0))
+    joint('Head','Torso',(0,.83,0))
+    joint('Jaw','Head',(0,-.052,-.014))
+    for side,n in [(-1,'R'),(1,'L')]:
+        joint('Thigh_'+n,'Hips',(side*.13,-.04,0),(0,0,side*.09))
+        joint('Shin_'+n,'Thigh_'+n,(0,-.44,0))
+        joint('Foot_'+n,'Shin_'+n,(0,-.422,0))
+        angles=(-.85,-.15,-.30) if n=='R' else (-.30,0,.25)
+        joint('Upper_'+n,'Torso',(side*.255,.56,0),angles)
+        joint('Fore_'+n,'Upper_'+n,(0,-.3,0),(-.85 if n=='R' else -.8,0,0))
+    joint('Weapon','Fore_R',(0,-.29,0),(-.25,0,0))
+    joint('Hand_R','Fore_R',(0,-.29,0),(-.25,0,0))
+    joint('Thumb_R','Hand_R')
+    for i in range(4):
+        joint('Finger_R'+str(i),'Hand_R',(-.023,.029,.034-i*.022))
+        joint('Finger_L'+str(i),'Fore_L',((i-1.5)*.016,-.337,.012))
+    for id,group in ROOTS.items():
+        target=id[6:id.rfind('_')] if id.startswith('Armor_') else id
+        group.parent=rig[target]
+        group['guardAttachment']=True
+
+
 def assemble():
     skeleton()
     skull()
@@ -692,10 +731,11 @@ def assemble():
         bpy.context.view_layer.objects.active=surface
         triangulate=surface.modifiers.new('Export triangulation','TRIANGULATE')
         bpy.ops.object.modifier_apply(modifier=triangulate.name)
+    layout_export_rig()
     EXPORT.parent.mkdir(parents=True,exist_ok=True)
     bpy.ops.export_scene.gltf(filepath=str(EXPORT),export_format='GLB',
       export_texcoords=True,export_normals=True,export_tangents=True,export_apply=True,
-      export_yup=True,export_animations=False)
+      export_yup=True,export_animations=False,export_extras=True)
     if '--blend' in sys.argv:
         bpy.ops.wm.save_as_mainfile(filepath=str(EXPORT.with_suffix('.blend')))
     print('Asset ready:',EXPORT)

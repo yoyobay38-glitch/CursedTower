@@ -72,8 +72,9 @@ function poseGuardWeapon(socket,arm,time,windup,followThrough){
   // offsets let the blade clear the new shoulder and brow plates.
   const clearance=smooth(time,1.97,2.104)*(1-smooth(time,2.610,2.84));
   const pitch=.145*clearance*(1-smooth(time,2.476,2.53));
+  const outside=-.12*smooth(time,2.485,2.523)*(1-smooth(time,2.575,2.64));
   const roll=-1.48*smooth(time,1.92,2.29)*(1-smooth(time,2.53,2.90));
-  socket.rotation.set(-.25-.35*windup+.35*followThrough+pitch,-.15*clearance,roll);
+  socket.rotation.set(-.25-.35*windup+.35*followThrough+pitch,-.15*clearance+outside,roll);
   setGuardHand(arm.hand,socket,arm.fingers,1);
 }
 
@@ -118,8 +119,10 @@ async function mountGuardAsset(rig,renderer,reflectionStrength=1.45){
   const {scene}=await loadGuardAsset();
   const reflection=getSkeletonReflection(renderer);
   const materials=new Set();
-  const armor=[];
-  for(const source of scene.children){
+  const armor=[],attachments=[];
+  scene.traverse(node=>{if(node.userData.guardAttachment)attachments.push(node);});
+  if(!attachments.length)throw new Error('В GLB отсутствуют точки крепления стражника.');
+  for(const source of attachments){
     const target=rig.parts[assetPartTarget(source.name)];
     if(!target)throw new Error('Неизвестный узел модели стражника: '+source.name);
     const model=source.clone(true);
@@ -129,6 +132,10 @@ async function mountGuardAsset(rig,renderer,reflectionStrength=1.45){
       for(const material of (Array.isArray(object.material)?object.material:[object.material])){
         material.envMap=reflection;
         material.envMapIntensity=reflectionStrength;
+        if(reflectionStrength>2&&material.metalness>.6&&material.map){
+          material.emissiveMap=material.map;
+          material.userData.guardAmbient=[.23,.27,.31];
+        }
         materials.add(material);
       }
     });
