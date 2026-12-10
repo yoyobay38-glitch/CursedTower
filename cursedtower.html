@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 178 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 179 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -643,21 +643,21 @@ if(r.id===1){
  idx.push(0,1,3,0,3,2,n*4,n*4+2,n*4+3,n*4,n*4+3,n*4+1);
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(p,3));geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();g.add(new T.Mesh(geo,mat));
  }
- const relief=new T.Group();g.add(relief);const ra=.78,half=.36,lo=ra-half,hi=ra+half;
+ const relief=new T.Group();g.add(relief);const ra=.78,half=.30,lo=ra-half,hi=ra+half;
  relief.position.set((cx+R*Math.cos(ra))/sx,0,-R*Math.sin(ra)/sz);
- relief.scale.set(1/sx,1,1/sz);const carving=new T.Group();relief.add(carving);carving.rotation.y=ra-Math.PI/2;
+ relief.scale.set(1/sx,1,1/sz);const carving=new T.Group();relief.add(carving);carving.rotation.y=ra-Math.PI/2;carving.scale.setScalar(.83);carving.position.y=.30;
  const carved=M(0x88847a,0,1),darkCarved=M(0x49473f,0,1),trim=M(0x77736a,0,1);
  const stone=wallMat.clone(),mortar=edgeMat.clone();stone.side=mortar.side=T.DoubleSide;
  // Continuous masonry outside the recess; no internal radial faces across the opening.
  curvedStone(0,lo,0,r.height,R+.06,.16,mortar);curvedStone(hi,Math.PI/2,0,r.height,R+.06,.16,mortar);
- curvedStone(lo,hi,0,.48,R,.18,stone);curvedStone(lo,hi,.48,r.height-.48,R+.40,.15,mortar);
+ curvedStone(lo,hi,0,.70,R,.18,stone);curvedStone(lo,hi,.70,r.height-.70,R+.40,.15,mortar);curvedStone(lo,hi,2.53,Math.max(.001,r.height-2.53),R,.18,stone);
  for(let row=0;row<Math.ceil(r.height/.6);row++){const y=row*.6,h=Math.min(.565,r.height-y-.015);if(h<=0)continue;for(let a=-(row%2)*.19;a<Math.PI/2;a+=.38){const l=Math.max(0,a)+.008,b=Math.min(Math.PI/2,a+.38)-.008;if(b<=l)continue;for(const [u,v] of [[l,Math.min(b,lo)],[Math.max(l,hi),b]])if(v>u)curvedStone(u,v,y+.015,h,R,.12,stone);}}
  function plate(points,z,depth,mat,bevel=.012){const sh=new T.Shape();points.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath();return part(new T.ExtrudeGeometry(sh,{depth,bevelEnabled:bevel>0,bevelSize:bevel,bevelThickness:bevel,bevelSegments:1}),mat,0,0,z,carving);}
  function arch(w,bottom,spring,peak){const pts=[[-w,bottom],[-w,spring]];for(let i=1;i<=16;i++){const t=i/16;pts.push([-w*(1-t*t),spring+(peak-spring)*t]);}for(let i=1;i<=16;i++){const t=1-i/16;pts.push([w*(1-t*t),spring+(peak-spring)*t]);}pts.push([w,bottom]);return pts;}
  const outer=arch(.76,.48,1.72,2.66),inner=arch(.65,.60,1.72,2.48);
  plate(outer,-.36,.035,darkCarved,0);
  const frame=new T.Shape();outer.forEach(([x,y],i)=>i?frame.lineTo(x,y):frame.moveTo(x,y));frame.closePath();const hole=new T.Path();inner.slice().reverse().forEach(([x,y],i)=>i?hole.lineTo(x,y):hole.moveTo(x,y));hole.closePath();frame.holes.push(hole);part(new T.ExtrudeGeometry(frame,{depth:.30,bevelEnabled:true,bevelSize:.018,bevelThickness:.012,bevelSegments:1}),trim,0,0,-.31,carving);
- block(carving,0,.49,-.10,1.62,.13,.48,trim);
+ block(carving,0,.49,.10,1.78,.15,.88,trim);block(carving,0,.39,.08,1.65,.08,.72,trim);
  // Shallow angular relief, matching the original concept silhouette.
  plate([[-.30,.70],[-.41,1.62],[-.29,1.82],[.29,1.82],[.41,1.62],[.30,.70]],-.28,.08,carved);
  plate([[-.53,1.54],[-.40,1.79],[-.15,1.84],[.15,1.84],[.40,1.79],[.53,1.54],[.42,1.45],[.31,1.66],[-.31,1.66],[-.42,1.45]],-.24,.075,trim);
@@ -669,6 +669,17 @@ if(r.id===1){
  const sign=new T.Group();carving.add(sign);sign.position.set(0,1.28,-.05);sign.scale.setScalar(1.92);makeEmblem(sign,true);sign.userData.halves[1].rotation.y=Math.PI;
  block(carving,0,1.28,.015,.70,.012,.008,trim);
  part(new T.TorusGeometry(.38,.013,6,48),trim,0,1.28,.015,carving);
+
+ const wax=M(0xb9a784,0,.86),wick=M(0x30251b,0,1),flameMat=new T.MeshBasicMaterial({color:0xffbc52}),coreMat=new T.MeshBasicMaterial({color:0xffefbd});
+ r.reliefCandles=[];
+ for(const [x,z,h] of [[-.65,.35,.24],[-.43,.43,.15],[.48,.43,.19],[.68,.32,.29]]){
+ const y=.565;part(new T.CylinderGeometry(.047,.052,h,12),wax,x,y+h/2,z,carving);
+ part(new T.CylinderGeometry(.065,.065,.012,12),trim,x,y+.006,z,carving);
+ part(new T.CylinderGeometry(.008,.008,.035,6),wick,x,y+h+.012,z,carving);
+ const f=part(new T.SphereGeometry(1,10,8),flameMat,x,y+h+.048,z,carving);f.scale.set(.022,.055,.022);
+ const core=part(new T.SphereGeometry(1,8,6),coreMat,x,y+h+.033,z+.006,carving);core.scale.set(.012,.027,.012);
+ const light=new T.PointLight(0xffb45e,.32,2.5,2);light.position.set(x,y+h+.10,z+.12);carving.add(light);r.reliefCandles.push({f,light,phase:x*17});
+ }
 
 }
 for(let i=0;i<4;i++){
@@ -1366,6 +1377,7 @@ const listenerForward=new T.Vector3();
 const envHemi=new T.Color(0x9baec1),envGround=new T.Color(0x2d3539);
 const scriptedHemi=dungeonAmbient.color.clone(),scriptedGround=dungeonAmbient.groundColor.clone();
 function updateDungeon(dt){
+ if(rooms[1].reliefCandles&&exploring){for(const c of rooms[1].reliefCandles){const v=Math.sin(st.time*11+c.phase)*.07+Math.sin(st.time*23+c.phase)*.04;c.f.scale.y=.055*(1+v);c.light.intensity=.32*(1+v);}}
  const pr=rooms[7],now=performance.now();
  if(prisonerLineUntil&&now>=prisonerLineUntil&&pr.secretBrick?.visible)prisonerPointing=true;
  if(prisonerLineUntil&&now>=prisonerLineUntil+4200){prisonerLineUntil=0;if(dialog.className==='prisoner-talk')dialog.style.display='none';}
