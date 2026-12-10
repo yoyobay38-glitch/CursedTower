@@ -383,7 +383,8 @@ function tickGuardAwakening(dt){
   guardForward.copy(guardBody).sub(camera.position);
   const yaw=Math.atan2(-guardForward.x,-guardForward.z);
   const pitch=Math.atan2(guardForward.y,Math.hypot(guardForward.x,guardForward.z));
-  const turn=guardEase((t-.18)/1.20);
+  // Hold the final reveal pitch until the skeleton actually begins rising.
+  const turn=g.phase<3?0:g.phase===3?guardEase(g.age/1.20):1;
   const targetYaw=g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw));
   camera.rotation.set(guardLerp(guardLerp(g.pitch,pitch,turn),-POSE.idle.p.y*.06-.02,stand),
     guardLerp(targetYaw,-POSE.idle.p.x*.10,stand),.035*weight-POSE.idle.p.x*.08*stand,'YXZ');
