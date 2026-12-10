@@ -22,7 +22,7 @@ const rooms=[
 ];
 const svg=document.getElementById('map'),NS='http://www.w3.org/2000/svg';
 const bounds={minX:-26.2,maxX:6.2,minZ:-16.1,maxZ:4.8};
-const scale=26,ox=120,oy=38;
+const scale=25,ox=115,oy=38;
 function X(v){return ox+(v-bounds.minX)*scale}function Y(v){return oy+(bounds.maxZ-v)*scale}
 function el(tag,attrs,parent=svg,text=''){const n=document.createElementNS(NS,tag);Object.entries(attrs||{}).forEach(([k,v])=>n.setAttribute(k,v));if(text)n.textContent=text;parent.appendChild(n);return n}
 function center(r){return{x:X(r.x),y:Y(r.z)}}
