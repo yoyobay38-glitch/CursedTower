@@ -264,7 +264,6 @@ function tickGuardAwakening(dt){
   const step=g.phase<4?0:phase==='step'?u:1;
   const stand=g.phase<5?0:guardEase(u);
   poseGuard(g.rig,reach,look,rise,step,stand);
-  const approach=.32*guardEase(t/.65)*(1-guardEase((t-8.1)/1.23));
   const weight=Math.sin(Math.PI*guardEase((t-8.1)/1.12));
   // Keep the original awakening choreography, but do not dolly the camera toward the skeleton.
   camera.position.copy(g.cameraStart);
@@ -274,10 +273,9 @@ function tickGuardAwakening(dt){
   const yaw=Math.atan2(-guardForward.x,-guardForward.z);
   const pitch=Math.atan2(guardForward.y,Math.hypot(guardForward.x,guardForward.z));
   const turn=guardEase((t-.18)/1.20);
-  const listen=t<1.46?Math.sin(Math.PI*guardEase(t/1.46))**2:0;
   const targetYaw=g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw));
   camera.rotation.set(guardLerp(guardLerp(g.pitch,pitch,turn),-POSE.idle.p.y*.06-.02,stand),
-    guardLerp(guardLerp(g.yaw,targetYaw,turn)-.65*listen,-POSE.idle.p.x*.10,stand),.035*weight+.018*listen-POSE.idle.p.x*.08*stand,'YXZ');
+    guardLerp(targetYaw,-POSE.idle.p.x*.10,stand),.035*weight-POSE.idle.p.x*.08*stand,'YXZ');
   camera.updateMatrixWorld(true);
   const draw=guardEase((t-8.95)/1.37);
   view.visible=draw>.002;
