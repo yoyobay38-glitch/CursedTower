@@ -243,12 +243,9 @@ function tickGuardAwakening(dt){
     const emblemPos=startPos.clone().addScaledVector(emblemDir,Math.min(door?.68:.40,Math.max(0,emblem.distanceTo(startPos)-.82)));
     // Camera inertia: a tiny dead-start, acceleration, controlled overshoot, then spring settling.
     const smooth=(value)=>{
-      // Slower, weightier camera: longer ease-in, restrained overshoot and a soft settle.
-      const t=cl((value-.18)/.82,0,1);
-      // Zero-velocity start, gradual acceleration, gentle damped overshoot and soft settle.
-      const raw=1-Math.exp(-5.4*t)*(Math.cos(7.2*t)+(5.4/7.2)*Math.sin(7.2*t));
-      const end=1-Math.exp(-5.4)*(Math.cos(7.2)+(5.4/7.2)*Math.sin(7.2));
-      return raw/end;
+      // Slow quintic ease: very gentle acceleration and deceleration, no oscillatory snap at phase boundaries.
+      const t=cl((value-.12)/.88,0,1);
+      return t*t*t*(t*(t*6-15)+10);
     };
     const dropAt=door?.90:.78;
     const fallDuration=Math.sqrt(Math.max(.01,emblem.y-.055)/4.9);
@@ -310,14 +307,43 @@ function tickGuardAwakening(dt){
     const aim=lookTarget.clone().sub(camera.position);
     const targetYaw=Math.atan2(-aim.x,-aim.z);
     const targetPitch=Math.atan2(aim.y,Math.hypot(aim.x,aim.z));
-    let orient;
+    const angleLerp=(a,b,t)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t;
+    const viewAngles=(from,to)=>{
+      const v=to.clone().sub(from);
+      return {yaw:Math.atan2(-v.x,-v.z),pitch:Math.atan2(v.y,Math.hypot(v.x,v.z))};
+    };
+    const doorView=viewAngles(doorPos,doorTarget);
+    const emblemView=viewAngles(emblemPos,emblem);
+    const skeletonView=viewAngles(startPos,skeletonTarget);
+    let yaw,pitch;
     if(door){
-      orient=g.pre<2.2?smooth(g.pre/2.2):g.pre<fallEnd?1:smooth((g.pre-fallEnd)/centerDuration);
+      if(g.pre<2.2){
+        const u=smooth(g.pre/2.2);
+        yaw=angleLerp(g.yaw,doorView.yaw,u);pitch=guardLerp(g.pitch,doorView.pitch,u);
+      }else if(g.pre<fallEnd){
+        yaw=doorView.yaw;pitch=doorView.pitch;
+      }else if(g.pre<centerEnd){
+        const u=smooth((g.pre-fallEnd)/centerDuration);
+        yaw=angleLerp(doorView.yaw,emblemView.yaw,u);pitch=guardLerp(doorView.pitch,emblemView.pitch,u);
+      }else if(g.pre<retreatStart){
+        yaw=emblemView.yaw;pitch=emblemView.pitch;
+      }else{
+        const u=smooth((g.pre-retreatStart)/retreatDuration);
+        yaw=angleLerp(emblemView.yaw,skeletonView.yaw,u);pitch=guardLerp(emblemView.pitch,skeletonView.pitch,u);
+      }
     }else{
-      orient=g.pre<fallEnd?0:smooth((g.pre-fallEnd)/centerDuration);
+      if(g.pre<fallEnd){
+        yaw=g.yaw;pitch=g.pitch;
+      }else if(g.pre<centerEnd){
+        const u=smooth((g.pre-fallEnd)/centerDuration);
+        yaw=angleLerp(g.yaw,emblemView.yaw,u);pitch=guardLerp(g.pitch,emblemView.pitch,u);
+      }else if(g.pre<retreatStart){
+        yaw=emblemView.yaw;pitch=emblemView.pitch;
+      }else{
+        const u=smooth((g.pre-retreatStart)/retreatDuration);
+        yaw=angleLerp(emblemView.yaw,skeletonView.yaw,u);pitch=guardLerp(emblemView.pitch,skeletonView.pitch,u);
+      }
     }
-    const yaw=g.yaw+Math.atan2(Math.sin(targetYaw-g.yaw),Math.cos(targetYaw-g.yaw))*orient;
-    const pitch=guardLerp(g.pitch,targetPitch,orient);
     camera.rotation.set(pitch,yaw,0,'YXZ');
 
     if(g.pre>=dropAt&&!g.dropped){
