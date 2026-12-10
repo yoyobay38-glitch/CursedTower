@@ -1,12 +1,12 @@
 'use strict';
 
 const presets = {
-  low: {label: 'Низкие', scale: .58, shadows: 0, particles: 24},
-  medium: {label: 'Средние', scale: .85, shadows: 0, particles: 48},
-  high: {label: 'Высокие', scale: 1, shadows: 512, particles: 72},
-  ultra: {label: 'Ультра', scale: 1.35, shadows: 1024, particles: 90}
+  low: {label: 'Низкие', scale: .58, shadows: 0, particles: 24, far:28, lampCull:true},
+  medium: {label: 'Средние', scale: .85, shadows: 0, particles: 48, far:36, lampCull:true},
+  high: {label: 'Высокие', scale: 1, shadows: 512, particles: 72, far:48, lampCull:true},
+  ultra: {label: 'Ультра', scale: 1.35, shadows: 1024, particles: 90, far:60, lampCull:false}
 };
-const preferences = {quality: 'medium', limit: 0, dynamic: false, sensitivity: 3.2,
+const preferences = {quality: 'medium', limit: 0, dynamic: false, diagnostics:false, sensitivity: 3.2,
   master: 1, combat: 1, ambient: .7, interface: .8};
 const settingsKey = 'cursed-tower:dungeon-settings';
 try {
@@ -14,6 +14,7 @@ try {
   if (saved && Object.hasOwn(presets, saved.quality)) preferences.quality = saved.quality;
   if ([0, 30, 60, 120].includes(saved?.limit)) preferences.limit = saved.limit;
   preferences.dynamic = saved?.dynamic === true;
+ preferences.diagnostics=saved?.diagnostics===true;
   for (const key of ['master', 'combat', 'ambient', 'interface']) {
     if (Number.isFinite(saved?.[key])) preferences[key] = Math.min(1, Math.max(0, saved[key]));
   }
@@ -44,7 +45,8 @@ function applyGraphics() {
       material.needsUpdate=true;
     }
   }
-  renderer.setPixelRatio(Math.min(devicePixelRatio, renderScale));
+  camera.far=presets[preferences.quality].far;
+ renderer.setPixelRatio(Math.min(devicePixelRatio, renderScale));
   renderer.shadowMap.enabled = false;
   shadowRoom = -1;
   for (const r of rooms) {
@@ -99,6 +101,7 @@ function settings() {
       preferences.limit, value => preferences.limit = +value),
     settingSelect('dynamicScale', 'Динамическое разрешение', [['off', 'Выкл.'], ['on', 'Вкл.']],
       preferences.dynamic ? 'on' : 'off', value => {preferences.dynamic = value === 'on'; applyGraphics();}),
+    settingSelect('diagnosticsMode','Диагностика (F3)',[['off','Выкл.'],['on','Вкл.']],preferences.diagnostics?'on':'off',v=>setDiagnostics(v==='on')),
     settingSlider('lookSlider', 'Камера', 'sensitivity', 1, 6),
     settingSlider('masterSlider', 'Общая громкость', 'master', 0, 1),
     settingSlider('ambientSlider', 'Окружение', 'ambient', 0, 1),
@@ -110,14 +113,20 @@ function settings() {
 
 const diagnostics = document.createElement('pre');
 diagnostics.id = 'dungeonDiagnostics';
-diagnostics.hidden = true;
+diagnostics.hidden = !preferences.diagnostics;
 document.body.appendChild(diagnostics);
 addEventListener('keydown', event => {
   if (event.code !== 'F3' || event.repeat) return;
   event.preventDefault();
-  diagnostics.hidden = !diagnostics.hidden;
+  setDiagnostics(diagnostics.hidden);
 });
 
+function setDiagnostics(on){preferences.diagnostics=on;diagnostics.hidden=!on;diagnosticFrames=0;diagnosticsAt=0;const select=document.getElementById('diagnosticsMode');if(select)select.value=on?'on':'off';savePreferences();}
+const frameRing=new Float32Array(600),frameSorted=new Float32Array(600);
+let frameRingCount=0,frameRingHead=0,cpuFrameMs=0,perfFrameStart=0;
+function recordFrame(ms){frameRing[frameRingHead]=ms;frameRingHead=(frameRingHead+1)%600;frameRingCount=Math.min(600,frameRingCount+1);}
+function frameStats(span=frameRingCount){const n=Math.min(span,frameRingCount);if(n<2)return null;let sum=0;for(let i=0;i<n;i++){const v=frameRing[(frameRingHead-1-i+1200)%600];frameSorted[i]=v;sum+=v;}const sorted=frameSorted.subarray(0,n).sort();const worst=Math.max(1,Math.ceil(n*.01));let worstSum=0;for(let i=n-worst;i<n;i++)worstSum+=sorted[i];return {frames:n,avgMs:sum/n,avgFps:1000*n/sum,minFps:1000/sorted[n-1],low1Fps:1000*worst/worstSum,p95Ms:sorted[Math.ceil(n*.95)-1],maxMs:sorted[n-1],cpuMs:cpuFrameMs};}
+window.cursedTowerPerf={stats:frameStats,reset(){frameRingCount=0;frameRingHead=0;}};
 function drawDungeonFrame(now) {
   const rate = preferences.limit;
   const frameTime = now - lastRender;
@@ -127,6 +136,8 @@ function drawDungeonFrame(now) {
   // Dungeon lanterns never cast dynamic shadows, regardless of graphics preset.
   for (const r of rooms) r.lamp.castShadow = false;
   renderer.render(scene, camera);
+ cpuFrameMs+=(performance.now()-perfFrameStart-cpuFrameMs)*.1;
+ if(frameTime>0&&frameTime<1000)recordFrame(frameTime);
   if (!preferences.dynamic && diagnostics.hidden) return;
   diagnosticFrames++;
   const elapsed = now - diagnosticsAt;
@@ -149,7 +160,10 @@ function drawDungeonFrame(now) {
   let objects = 0, lights = 0;
   scene.traverseVisible(o => {objects++; if (o.isLight) lights++;});
   const {render, memory} = renderer.info;
-  diagnostics.textContent = [
+  const stats=frameStats(300);
+ diagnostics.textContent = [
+ stats?'Мин '+stats.minFps.toFixed(1)+' FPS · 1% Low '+stats.low1Fps.toFixed(1)+' · CPU '+cpuFrameMs.toFixed(1)+' мс':'Сбор статистики…',
+ 'Память JS '+(performance.memory?(performance.memory.usedJSHeapSize/1048576).toFixed(0)+' МБ':'н/д'),
     fps.toFixed(1) + ' FPS  ·  ' + frameTime.toFixed(1) + ' мс  ·  ср. ' + (1000 / fps).toFixed(1) + ' мс',
     'Draw calls ' + render.calls + '  ·  треугольники ' + render.triangles,
     'Объекты ' + objects + '  ·  свет ' + lights + '  ·  частицы ' + pLife.filter(x => x > 0).length,
