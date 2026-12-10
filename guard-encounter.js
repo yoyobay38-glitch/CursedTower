@@ -243,9 +243,10 @@ function tickGuardAwakening(dt){
     const emblemPos=startPos.clone().addScaledVector(emblemDir,Math.min(door?.68:.40,Math.max(0,emblem.distanceTo(startPos)-.82)));
     // Camera inertia: a tiny dead-start, acceleration, controlled overshoot, then spring settling.
     const smooth=(value)=>{
-      const t=cl((value-.07)/.93,0,1);
-      const raw=1-Math.exp(-6*t)*(Math.cos(8*t)+.75*Math.sin(8*t));
-      const end=1-Math.exp(-6)*(Math.cos(8)+.75*Math.sin(8));
+      // Slower, weightier camera: longer ease-in, restrained overshoot and a soft settle.
+      const t=cl((value-.14)/.86,0,1);
+      const raw=1-Math.exp(-5.2*t)*(Math.cos(6.4*t)+.68*Math.sin(6.4*t));
+      const end=1-Math.exp(-5.2)*(Math.cos(6.4)+.68*Math.sin(6.4));
       return raw/end;
     };
     const dropAt=door?.90:.42;
