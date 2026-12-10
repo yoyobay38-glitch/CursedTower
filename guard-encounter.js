@@ -113,7 +113,7 @@ function installGuardPreview(){
   const emblem=new THREE.Group();clones.get(left.palm).add(emblem);
   emblem.position.set(0,-.025,.105);makeEmblemHalf(emblem,1);emblem.rotation.set(-.42,0,-.10);
   const rig={model,clones,swordRest,held,room,emblem};
-  interactables.push({obj:emblem,room:room.id,label:'Половина эмблемы',action:()=>{if(cleared.has(room.id)){guardEmblemFound=true;emblemFound=cellEmblemFound;emblem.visible=false;updatePotion();dungeonSound('pickup');say(emblemFound?'Эмблема собрана':'Получена половина эмблемы',2);}else beginGuardAwakening('emblem');}});
+  interactables.push({obj:emblem,room:room.id,label:'Половина эмблемы',action:()=>{if(cleared.has(room.id)){guardEmblemFound=true;emblem.visible=false;updatePotion();dungeonSound('pickup');say('Получена половина эмблемы',2);}else beginGuardAwakening('emblem');}});
   room.guardRig=rig;
   interactables.push({obj:model,room:room.id,label:'Приблизиться к стражнику',action:beginGuardAwakening});
   model.position.set(room.x+guardOrigin.x,0,room.z+guardOrigin.z);
