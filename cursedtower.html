@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 168 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 169 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -1187,10 +1187,10 @@ for(let i=0;i<13;i++){
  o.scale.set(.08+.045*(i%3),.045+.025*(i%2),.08+.035*((i+1)%3));
  o.rotation.set(i*.3,i*1.1,i*.23);
 }
-let doorHits=0,barricadeTarget=null;
+let doorHits=0,barricadeTarget=null,doorImpactShake=0,doorImpactStrength=1;
 interactables.push(barricadeTarget={obj:barricadeDoor,room:6,label:'Выломать деревянную дверь · 0/3',action:()=>{
  if(collapseOpen||propBreakCooldown>0)return;
- propBreakCooldown=.42;doorHits++;
+ propBreakCooldown=.42;doorHits++;doorImpactShake=.23;doorImpactStrength=doorHits===3?1.3:1;
  const impact=barricadeDoor.getWorldPosition(new T.Vector3()).add(new T.Vector3(0,.12,.22));
  dungeonSound('impact',barricadeDoor);
  burst(impact,doorHits>=3?34:16,new T.Vector3(0,.18,1));
@@ -1414,6 +1414,13 @@ lid.rotation.x+=((looted?-1.1:0)-lid.rotation.x)*Math.min(1,dt*8);if(!exploring)
 lookPitch+=(0-lookPitch)*(1-Math.exp(-dt*3.5));
 updateRatGlimpse(dt);camera.position.set(x,CFG.eye-crawlDrop,z);camera.rotation.set(lookPitch+crawlPitch,heading,0,'YXZ');
  const talking=room===7&&dialog.className==='prisoner-talk'&&dialog.style.display==='block';talkBlend+=(Number(talking)-talkBlend)*(1-Math.exp(-dt*5));if(talkBlend>.001&&room===7){const focus=rooms[7].man.getWorldPosition(new T.Vector3());focus.y+=.94;const offset=focus.clone().sub(camera.position);offset.y=0;camera.position.addScaledVector(offset.normalize(),Math.min(.48,Math.max(0,camera.position.distanceTo(focus)-1.15))*talkBlend);const dir=focus.sub(camera.position);const yaw=Math.atan2(-dir.x,-dir.z);camera.rotation.y+=Math.atan2(Math.sin(yaw-heading),Math.cos(yaw-heading))*talkBlend;camera.rotation.x+=(Math.atan2(dir.y,Math.hypot(dir.x,dir.z))-camera.rotation.x)*talkBlend;}
+if(doorImpactShake>0){
+ const t=.23-doorImpactShake, a=Math.pow(doorImpactShake/.23,2)*doorImpactStrength;
+ camera.rotation.x+=.012*a*Math.cos(t*52);
+ camera.rotation.z+=.006*a*Math.sin(t*65);
+ camera.position.y+=.012*a*Math.sin(t*48);
+ doorImpactShake=Math.max(0,doorImpactShake-dt);
+}
 $('mapHeading')?.setAttribute('transform',mapHeading());camera.updateMatrixWorld(true);}}
 applyGraphics();
 requestAnimationFrame(frame);
