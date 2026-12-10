@@ -196,11 +196,11 @@ function dungeonFurnitureRoot(roomData,x,y,z){
 const dutyEntry='Заключённые снова жалуются на шум из нижних этажей. Начальник отправил троих проверить источник. Прошло шесть часов. Никто не вернулся.';
 
 function dressReception(roomData){
-  const desk=dungeonFurnitureRoot(roomData,2.54,.92,1.91);
-  for(const x of [-.38,.38]){
-    block(desk,x,-.055,0,.065,.09,.58,iron);
-    for(const z of [-.25,.25])block(desk,x,-.018,z,.038,.015,.038,iron);
-  }
+  // All furniture coordinates and dimensions below are in metres.
+  const root=(x,y,z)=>dungeonFurnitureRoot(roomData,x*8/roomData.width,y,z*8/roomData.depth);
+  const desk=root(2.10,.97,.35);
+  block(desk,0,-.07,0,.85,.14,3.60,wood);
+  for(const x of [-.32,.32])for(const z of [-1.62,1.62])block(desk,x,-.52,z,.10,.90,.10,wood);
   for(let i=0;i<4;i++){
     const sheet=block(desk,-.32+Math.sin(i*1.49)*.16,.007+i*.009,(i%3)*.10-.09,.16,.010,.20,envParchment);
     sheet.rotation.y=i*.72-.29;
@@ -217,23 +217,91 @@ function dressReception(roomData){
   interactables.push({obj:journal,room:roomData.id,label:'Читать журнал дежурного',
     action:()=>showDialogue('Журнал дежурного',dutyEntry,'Закрыть')});
   block(desk,.39,.029,.17,.10,.060,.090,envInk);
-  const stool=dungeonFurnitureRoot(roomData,1.70,.20,.89);
-  stool.rotation.set(1.40,.17,-.41);
-  block(stool,0,.11,0,.37,.075,.35,wood);
-  for(const x of [-.14,.14])for(const z of [-.13,.13])block(stool,x,-.075,z,.049,.35,.056,wood);
-  for(const x of [-.135,.135])block(stool,x,.30,-.144,.049,.41,.054,wood);
-  block(stool,0,.49,-.146,.35,.073,.065,wood);
-  const rack=dungeonFurnitureRoot(roomData,-3.22,0,-1.98);
-  block(rack,0,1.06,0,.17,.16,.65,wood);
-  block(rack,0,.23,0,.18,.15,.65,wood);
-  for(const [z,yaw] of [[-.18,.16],[.09,-.18]]){
-    const spear=new THREE.Group();spear.position.set(.14,.43,z);spear.rotation.x=yaw;rack.add(spear);
-    block(spear,0,.41,0,.031,1.39,.031,wood);
-    block(spear,0,1.18,0,.055,.20,.027,iron);
+
+  const chair=root(3.18,0,.35);
+  block(chair,0,.48,0,.60,.09,.55,wood);
+  for(const x of [-.23,.23])for(const z of [-.20,.20])block(chair,x,.22,z,.07,.44,.07,wood);
+  for(const z of [-.22,.22])block(chair,.25,.77,z,.07,.57,.07,wood);
+  block(chair,.25,1.01,0,.08,.12,.55,wood);
+  const rack=root(-3.96,0,-2.35);
+  for(const z of [-.74,.74])block(rack,0,.95,z,.12,1.90,.12,wood);
+  for(const y of [.28,1.35])block(rack,0,y,0,.28,.12,1.60,wood);
+  for(let k=0;k<4;k++){
+    const z=-.57+k*.38;
+    block(rack,.12,.92,z,.035,1.55,.035,wood);
+    block(rack,.12,1.81,z,.055,.30,.09,iron);
   }
-  const satchel=block(rack,.13,.17,.38,.31,.34,.24,envLeather);
-  satchel.rotation.set(.05,.29,.12);
-  block(rack,.245,.224,.37,.11,.029,.23,iron);
+  for(const z of [-1.55,1.95]){
+    const shelf=root(4.06,1.65,z);
+    for(const y of [0,.55]){
+      block(shelf,0,y,0,.30,.09,1.60,wood);
+      for(let k=0;k<7;k++)block(shelf,0,y+.16,-.65+k*.21,.23,.23+(k%3)*.035,.13,envLeather);
+      for(let k=0;k<3;k++)block(shelf,-.04,y+.08+k*.018,.60,.22,.015,.20,envParchment);
+    }
+  }
+  for(const x of [1.55,2.42]){
+    const barrel=root(x,0,-2.94);
+    part(new THREE.CylinderGeometry(.375,.34,.95,16),wood,0,.475,0,barrel);
+    for(const y of [.16,.78])part(new THREE.CylinderGeometry(.38,.38,.065,16),iron,0,y,0,barrel);
+    interactables.push({obj:barrel,room:roomData.id,label:'Разбить бочку',action:()=>breakProp(barrel)});
+  }
+  const food=root(1.99,1.40,-3.27);
+  for(const y of [0,.55]){
+    block(food,0,y,0,1.80,.10,.40,wood);
+    for(let k=0;k<5;k++){const loaf=part(new THREE.SphereGeometry(.13,9,7),envParchment,-.65+k*.32,y+.15,0,food);loaf.scale.set(1.25,.65,.85);}
+  }
+  for(const [x,z,w,h] of [[3.48,-3.15,1.40,2.10],[-3.18,3.15,1.60,1.90]]){
+    const cabinet=root(x,0,z);
+    block(cabinet,0,h/2,0,w,h,.60,wood);
+    block(cabinet,0,h+.04,0,w+.08,.08,.64,wood);
+    for(const side of [-1,1]){
+      block(cabinet,side*w*.25,h*.50,z<0?.31:-.31,w*.46,h*.85,.05,wood);
+      part(new THREE.SphereGeometry(.035,8,6),iron,side*.08,h*.50,z<0?.36:-.36,cabinet);
+    }
+  }
+  // A solid stone hearth with a deep soot-dark firebox; all dimensions are metres.
+  const hearth=root(-3.58,0,0);
+  hearth.rotation.y=Math.PI/2;
+  const soot=M(0x171513,0,1),stone=M(0x77746b,0,1),stoneLight=M(0x918777,0,1);
+  block(hearth,0,.10,0,2.50,.20,.92,stone);
+  block(hearth,0,.95,-.30,1.72,1.70,.18,soot);
+  for(const x of [-.99,.99]){
+    block(hearth,x,.91,.05,.38,1.70,.82,stone);
+    for(let k=0;k<4;k++)block(hearth,x,.30+k*.34,.40,.42,.25,.12,stoneLight);
+  }
+  // Individually placed voussoirs form a visible arch around the opening.
+  for(let k=0;k<11;k++){
+    const angle=Math.PI*(k+.5)/11;
+    const blockStone=block(hearth,.79*Math.cos(angle),1.18+.68*Math.sin(angle),.05,.25,.30,.82,k%3?stone:stoneLight);
+    blockStone.rotation.z=angle-Math.PI/2;
+  }
+  block(hearth,0,1.91,.02,2.55,.20,1.02,stoneLight);
+  block(hearth,0,2.06,-.12,2.20,.12,.76,stone);
+  for(let k=0;k<3;k++)block(hearth,0,2.22+k*.22,-.20,1.85-k*.14,.22,.62,stone);
+
+  const ash=block(hearth,0,.22,.31,1.08,.055,.34,soot);
+  ash.castShadow=false;
+  for(let k=0;k<4;k++){
+    const log=part(new THREE.CylinderGeometry(.065,.078,.64,9),wood,-.24+k*.16,.31+(k%2)*.08,.31,hearth);
+    log.rotation.set(Math.PI/2,.12,k*.62);
+  }
+  const fire=new THREE.Group();hearth.add(fire);fire.position.set(0,.27,.39);fire.visible=false;
+  const outerFire=new THREE.MeshBasicMaterial({color:0xe66b24,transparent:true,opacity:.94,depthWrite:false,side:THREE.DoubleSide});
+  const midFire=new THREE.MeshBasicMaterial({color:0xffa33b,transparent:true,opacity:.97,depthWrite:false,side:THREE.DoubleSide});
+  const innerFire=new THREE.MeshBasicMaterial({color:0xffe19a,transparent:true,opacity:.95,depthWrite:false,side:THREE.DoubleSide});
+  const tongues=[];
+  for(let k=0;k<5;k++){
+    const flame=new THREE.Mesh(new THREE.ConeGeometry(.12+(k%2)*.035,.52+(k%3)*.10,7),k%2?midFire:outerFire);
+    flame.position.set((k-2)*.16,.27+(k%2)*.06,(k%2)*.035);
+    flame.rotation.z=(k-2)*-.10;fire.add(flame);tongues.push(flame);
+  }
+  const core=new THREE.Mesh(new THREE.ConeGeometry(.105,.43,7),innerFire);
+  core.position.set(0,.24,.055);fire.add(core);
+  const light=new THREE.PointLight(0xff8a36,0,6.2,2);
+  light.position.set(0,.76,.78);hearth.add(light);
+  roomData.hearth=hearth;roomData.hearthFire=fire;roomData.hearthLight=light;roomData.hearthTongues=tongues;
+  const target={obj:hearth,room:roomData.id,label:'Разжечь камин',action:()=>igniteHearth(roomData)};
+  roomData.hearthTarget=target;interactables.push(target);
 }
 
 function cellCloth(root,x,y,z,w,length,angle){
