@@ -101,7 +101,7 @@ function buildGuardTrail(){
 function installGuardPreview(){
   const room=rooms[15],model=enemy.root.clone(true);
   dungeon.add(model);model.visible=true;
-  const joints=[hips,torso,head,jaw,right.shoulder,right.elbow,left.shoulder,left.elbow,esw,
+  const joints=[hips,torso,head,jaw,right.shoulder,right.elbow,left.shoulder,left.elbow,esw,right.hand,right.thumb,guardModel.cloth,
     ...knightLegs.flatMap(({leg,knee,foot})=>[leg,knee,foot]),...right.fingers,...left.fingers,...eyes];
   const clones=new Map(joints.map(joint=>[joint,corresponding(model,joint)]));
   const held=clones.get(esw);
@@ -109,7 +109,7 @@ function installGuardPreview(){
   swordRest.position.copy(guardRestGrip);swordRest.quaternion.copy(guardGroundSword);
   part(new THREE.BoxGeometry(.78,1.09,.62),new THREE.MeshBasicMaterial({visible:false}),0,.63,.1,model);
   const emblem=new THREE.Group();clones.get(left.elbow).add(emblem);emblem.position.set(0,-.31,.045);makeEmblemHalf(emblem,1);emblem.rotation.x=-.5;
-  const rig={model,clones,swordRest,held,room,emblem};
+  const rig={model,clones,swordRest,held,room,emblem,gripFingers:right.fingers.map(joint=>clones.get(joint))};
   interactables.push({obj:emblem,room:room.id,label:'Половина эмблемы',action:()=>{if(cleared.has(room.id)){guardEmblemFound=true;emblemFound=cellEmblemFound;emblem.visible=false;updatePotion();dungeonSound('pickup');say(emblemFound?'Эмблема собрана':'Получена половина эмблемы',2);}else beginGuardAwakening('emblem');}});
   room.guardRig=rig;
   interactables.push({obj:model,room:room.id,label:'Приблизиться к стражнику',action:beginGuardAwakening});
@@ -203,7 +203,6 @@ function poseGuard(rig,reach,look,rise,step,stand){
   leftArm.rotation.set(.20-.50*rise,.12*(1-rise),.32-.07*rise);
   leftElbow.rotation.x=-.12-.31*rise+.34*brace;
   for(let i=0;i<4;i++){
-    clones.get(right.fingers[i]).rotation.x=.14+reach*(.62+.07*i);
     clones.get(left.fingers[i]).rotation.x=.44-.24*rise;
   }
   guardPlant.roomX=room.x;guardPlant.roomZ=room.z;
@@ -224,9 +223,29 @@ function poseGuard(rig,reach,look,rise,step,stand){
   held.getWorldQuaternion(guardBladePose);
   guardBladePose.premultiply(model.getWorldQuaternion(guardLocalRotation).invert());
   swordRest.quaternion.copy(guardGroundSword).slerp(guardBladePose,grab);
+  const hand=clones.get(right.hand);
+  const fingers=rig.gripFingers;
+  setGuardHand(hand,held,fingers,guardEase((grab-.24)/.76));
+  clones.get(guardModel.cloth).rotation.x=-1.16*(1-rise);
+  if(grab>0&&grab<1){
+    swordRest.getWorldQuaternion(guardBladePose);
+    rightElbow.getWorldQuaternion(guardLocalRotation).invert();
+    hand.quaternion.slerp(guardBladePose.premultiply(guardLocalRotation),1-grab);
+  }
 }
 
 const guardLocalRotation=new THREE.Quaternion();
+function applyGuardPhase(rig,index,u){
+  const phase=guardPhases[index][0];
+  const reach=phase==='listen'?0:phase==='reach'?guardEase(u):1;
+  const look=index<2?0:phase==='look'?guardEase(u):1;
+  const rise=index<3?0:phase==='rise'?guardEase(u):1;
+  const step=index<4?0:phase==='step'?u:1;
+  const stand=index<5?0:guardEase(u);
+  poseGuard(rig,reach,look,rise,step,stand);
+  return {rise,stand};
+}
+
 function tickGuardAwakening(dt){
   const g=guardAwakening, r=g.rig.room;
   if(g.pre<12.5){
@@ -369,12 +388,7 @@ function tickGuardAwakening(dt){
   g.age+=dt;g.time+=dt;
   const [phase,duration]=guardPhases[g.phase];
   const u=cl(g.age/duration,0,1),t=g.time;
-  const reach=phase==='listen'?0:phase==='reach'?guardEase(u):1;
-  const look=g.phase<2?0:phase==='look'?guardEase(u):1;
-  const rise=g.phase<3?0:phase==='rise'?guardEase(u):1;
-  const step=g.phase<4?0:phase==='step'?u:1;
-  const stand=g.phase<5?0:guardEase(u);
-  poseGuard(g.rig,reach,look,rise,step,stand);
+  const {rise,stand}=applyGuardPhase(g.rig,g.phase,u);
   const weight=Math.sin(Math.PI*guardEase((t-8.1)/1.12));
   // Keep the original awakening choreography, but do not dolly the camera toward the skeleton.
   camera.position.copy(g.cameraStart);
@@ -551,4 +565,56 @@ function tickGuardStagger(dt){
   right.shoulder.rotation.x-=.40*recoil;
   knightLean-=.19*recoil;
   knightTurn+=.22*recoil;
+}
+
+
+function makeGuardViewerBridge(){
+  const rig=rooms[15].guardRig;
+  const joints=Object.entries(guardModel.parts).filter(([id])=>id!=='Guard');
+  applyGuardPhase(rig,guardPhases.length-1,1);
+  const bindPose=joints.map(([,node])=>{
+    const source=rig.clones.get(node);
+    return [node,source.position.clone(),source.quaternion.clone()];
+  });
+  const localOrigin=new THREE.Vector3(rig.room.x,0,rig.room.z-CFG.enemyDist);
+  return {
+    wakeDuration:guardPhases.reduce((sum,[,duration])=>sum+duration,0),
+    sample(clip,time){
+      const staging=clip==='wake'||clip==='seated';
+      let source=enemy.root;
+      let floorSword=null;
+      if(staging){
+        let t=clip==='seated'?0:time;
+        let i=0;
+        for(;i<guardPhases.length-1&&t>guardPhases[i][1];i++)t-=guardPhases[i][1];
+        applyGuardPhase(rig,i,cl(t/guardPhases[i][1],0,1));
+        source=rig.model;
+        floorSword=rig.swordRest;
+      }else{
+        for(const [node,position,rotation] of bindPose){
+          node.position.copy(position);node.quaternion.copy(rotation);
+        }
+        enemyClock=clip==='strike'?time:0;
+        drawKnight(0,0,0,enemyClock>=1.965&&enemyClock<2.39);
+        torso.rotation.x=knightLean;torso.rotation.y=knightTurn;
+        if(clip==='fall'){
+          enemy.dead=.001;fallAngle=fallVelocity=neckFall=0;
+          for(let dt=time;dt>0;dt-=1/120)advanceGuardFall(Math.min(dt,1/120));
+          enemy.dead=0;
+        }
+      }
+      const rootPosition=source.position.clone();
+      if(staging)rootPosition.sub(localOrigin);else rootPosition.z+=CFG.enemyDist;
+      return {
+        position:rootPosition.toArray(),rotation:source.quaternion.toArray(),
+        joints:joints.map(([id,base])=>{
+          const node=staging?rig.clones.get(base):base;
+          return [id,node.position.toArray(),node.quaternion.toArray()];
+        }),
+        eyes:staging&&rig.clones.get(eyes[0]).visible,
+        warning:!staging&&warningFlares[0].visible,
+        floorSword:floorSword&&[floorSword.position.toArray(),floorSword.quaternion.toArray()]
+      };
+    }
+  };
 }
