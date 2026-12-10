@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 171 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 172 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -274,11 +274,11 @@ const oldBlade=part(new T.ExtrudeGeometry(bladeShape,{depth:.014,steps:1,bevelEn
 oldBlade.rotation.x=Math.PI/2;
 const trim=em(0x635540,.47,.77);
 const chest=guardShell(torso,armor,[
- [.18,.126,.091,.005],[.25,.148,.108,.021],[.36,.195,.133,.026],
- [.48,.211,.125,.014],[.55,.170,.091,.000],[.584,.108,.071,0]
+ [.105,.175,.165,.015],[.18,.205,.185,.015],[.25,.245,.185,.015],[.36,.268,.19,.015],
+ [.48,.265,.19,.015],[.55,.245,.175,.015],[.61,.205,.145,.005],[.635,.085,.085,0]
 ]);
 for(const y of [.205,.256]){
- const flange=guardShell(torso,trim,[[y-.014,.151,.108,.013],[y+.018,.161,.119,.022]]);
+ const flange=guardShell(torso,trim,[[y-.014,.255,.198,.015],[y+.018,.267,.205,.015]]);
  flange.rotation.z=.07;
 }
 const belt=guardShell(hips,leatherMat,[[.05,.150,.105,.018],[.105,.160,.106,.017]]);
@@ -297,7 +297,7 @@ clothMat.side=T.DoubleSide;part(fabric,clothMat,0,0,0,hips);
 for(const [arm,isRight] of [[right,true],[left,false]]){
  const pad=guardShell(arm.shoulder,armor,isRight?
   [[-.13,.094,.084,0],[-.056,.144,.123,0],[.027,.120,.099,0],[.075,.046,.040,0],[.087,0,0,0]]:
-  [[-.115,.056,.055,0],[-.069,.074,.073,0],[.012,.063,.063,0],[.039,0,0,0]]);
+  [[-.13,.095,.09,0],[-.055,.139,.12,0],[.035,.12,.10,0],[.085,.055,.05,0],[.10,0,0,0]]);
  pad.rotation.z=isRight?-.17:.26;
  part(new T.CylinderGeometry(.056,.044,isRight?.135:.215,7),armor,0,-.16,.006,arm.elbow);
 }
@@ -305,9 +305,11 @@ for(const [i,{leg,knee}] of knightLegs.entries()){
  if(i===1)part(new T.CylinderGeometry(.067,.056,.17,6),armor,0,-.18,0,leg);
  part(new T.CylinderGeometry(.062,.045,i?.24:.31,6),armor,.01,-.21,.012,knee);
 }
-const helm=guardShell(head,armor,[[.066,.116,.103,-.027],[.088,.118,.098,-.021],[.122,.101,.092,-.018],[.153,.076,.073,-.015],[.176,.038,.045,-.016],[.186,0,0,-.016]],13);
-helm.rotation.z=.14;
-const damagedRim=part(new T.BoxGeometry(.036,.122,.11),armor,-.106,.037,-.013,head);
+const helm=guardShell(head,armor,[[.072,.145,.135,-.008],[.095,.147,.137,-.008],[.145,.133,.122,-.008],[.195,.101,.093,-.008],[.235,.055,.055,-.008],[.255,0,0,-.008]],13);
+helm.rotation.z=.035;
+guardShell(head,trim,[[.066,.147,.137,-.008],[.09,.151,.141,-.008]],13);
+for(const side of [-1,1]){const cheekGuard=part(new T.BoxGeometry(.038,.145,.125),armor,side*.126,.005,-.026,head);cheekGuard.rotation.z=side*.10;}
+const damagedRim=part(new T.BoxGeometry(.036,.122,.11),armor,-.143,.037,-.013,head);
 damagedRim.rotation.set(-.09,.24,.18);
 const armorParts=[];
 for(const parent of [torso,hips,head,right.shoulder,left.shoulder,right.elbow,left.elbow,...knightLegs.flatMap(a=>[a.leg,a.knee])]){
