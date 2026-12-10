@@ -632,7 +632,41 @@ function emblemHit(x,y){const disk=rooms[16].emblemDisk;if(!exploring||room!==16
 function highlightEmblem(id){if(id===emblemHover)return;emblemHover=id;const disk=rooms[16].emblemDisk;disk.userData.halves.forEach((h,i)=>{if(!h.userData.hoverOutline){const outline=new T.Group();h.add(outline);const glow=new T.MeshBasicMaterial({color:0xd9efff});for(const z of [-.032,.032]){part(new T.TorusGeometry(.189,.0035,6,48,Math.PI),glow,0,0,z,outline);block(outline,0,0,z,.378,.006,.005,glow);}h.userData.hoverOutline=outline;}h.userData.hoverOutline.visible=i===id;});disk.userData.ring.material.emissive.setHex(id===2?0x99702c:0);}
 function moveEmblem(id){if(emblemBusy||id<0||emblemSolved)return;const disk=rooms[16].emblemDisk;emblemBusy=true;highlightEmblem(-1);const start=performance.now(),duration=id===2?420:900,old=emblemAngle*Math.PI/2,face=id<2?emblemFaces[id]*Math.PI:0;const smooth=t=>t*t*(3-2*t);function animate(now){const t=Math.min(1,(now-start)/duration);if(id===2)disk.rotation.z=old+Math.PI/2*smooth(t);else{const h=disk.userData.halves[id];h.position.z=.13*(t<.25?smooth(t/.25):t>.75?smooth((1-t)/.25):1);h.rotation.y=face+Math.PI*smooth(Math.max(0,Math.min(1,(t-.25)/.5)));}if(t<1){requestAnimationFrame(animate);return;}if(id===2)emblemAngle=(emblemAngle+1)%4;else emblemFaces[id]^=1;syncEmblem(disk);emblemBusy=false;if(emblemAngle===0&&emblemFaces[0]===0&&emblemFaces[1]===1){emblemSolved=true;dungeonSound('creak',disk);say('Механизм разблокирован',3);}}requestAnimationFrame(animate);}
 function block(parent,x,y,z,w,h,d,mat){const o=part(sharedBox,mat,x,y,z,parent);o.scale.set(w,h,d);o.receiveShadow=true;o.castShadow=w<2&&h<2.8&&d>.08;return o}
-const kickLeg=new T.Group();camera.add(kickLeg);scene.add(camera);kickLeg.visible=false;const bootMat=M(0x392c22,0,.9),pantsMat=M(0x514638,0,.95);block(kickLeg,0,-.16,.06,.19,.46,.19,pantsMat);block(kickLeg,0,-.35,-.10,.23,.22,.38,bootMat);const chestGroup=new T.Group(),lid=new T.Group();let room=0,heading=0,travel=null,exploring=false,potions=0,looted=false;const visited=new Set(),cleared=new Set();const markers=new T.Group();scene.add(markers);const ray=new T.Raycaster();
+
+function addGoldenPickupAura(target){
+ if(!target||target.userData.goldenPickupAura)return;
+ const aura=new T.Group();aura.name='golden-pickup-aura';aura.position.y=.30;target.add(aura);
+ const gold=new T.MeshBasicMaterial({color:0xffd56b,transparent:true,opacity:.72,depthWrite:false});
+ const soft=new T.MeshBasicMaterial({color:0xffe6a0,transparent:true,opacity:.9,depthWrite:false});
+ const halo=part(new T.TorusGeometry(.24,.012,6,32),gold,0,0,0,aura);halo.rotation.x=Math.PI/2;
+ const halo2=part(new T.TorusGeometry(.34,.006,5,32),gold,0,.035,0,aura);halo2.rotation.x=Math.PI/2;
+ const glow=new T.PointLight(0xffc653,.42,2.1,2);glow.position.set(0,.10,0);aura.add(glow);
+ const motes=[];
+ for(let i=0;i<5;i++){
+  const mote=part(new T.OctahedronGeometry(.025+(i%2)*.012,0),i%2?soft:gold,0,0,0,aura);
+  motes.push({mesh:mote,phase:i*Math.PI*2/5,radius:.28+(i%2)*.09,speed:1.0+(i%3)*.22,height:.10+(i%3)*.10});
+ }
+ target.userData.goldenPickupAura={aura,halo,halo2,glow,motes};
+}
+function updateGoldenPickupAuras(time){
+ for(const roomData of rooms){
+  const roots=roomData.group?.children||[];
+  for(const root of roots){
+   const data=root.userData?.goldenPickupAura;if(!data)continue;
+   const t=time;
+   data.aura.rotation.y=t*.45;
+   data.halo.material.opacity=.52+.18*Math.sin(t*2.7);
+   data.halo2.rotation.z=-t*.32;
+   data.glow.intensity=.32+.16*(.5+.5*Math.sin(t*4.1));
+   for(const mote of data.motes){
+    const a=mote.phase+t*mote.speed;
+    mote.mesh.position.set(Math.cos(a)*mote.radius,mote.height+Math.sin(t*2.2+mote.phase)*.055,Math.sin(a)*mote.radius);
+    mote.mesh.rotation.set(t*1.4+mote.phase,t*1.1,t*.8);
+   }
+  }
+ }
+}
+const kickLeg=new T.Group();camera.add(kickLeg);scene.add(camera);kickLeg.visible=false;const bootMat=M(0x392c22,0,.9),pantsMat=M(0x514638,0,.95);block(kickLeg,0,-.16,.06,.19,.46,.19,pantsMat);block(kickLeg,0,-.35,-.10,.23,.22,.38,bootMat);const chestGroup=new T.Group(),lid=new T.Group();addGoldenPickupAura(chestGroup);let room=0,heading=0,travel=null,exploring=false,potions=0,looted=false;const visited=new Set(),cleared=new Set();const markers=new T.Group();scene.add(markers);const ray=new T.Raycaster();
 const CELL_OPENING_HEIGHT=2.15, GATE_CLEARANCE=.02;
 for(const r of rooms){const g=new T.Group();g.position.set(r.x,0,r.z);dungeon.add(g);buildDungeonFloor(g,r);buildDungeonVault(g,r);
 const corridor=corridorSections.has(r.id),cell=cellIds.has(r.id);
@@ -795,7 +829,7 @@ if(r.name==='Приёмная'){dressReception(r);
  interactables.push({obj:exitDoor,room:0,label:'Выход из тюрьмы',action:()=>showDialogue('Выход','За дверью находится выход на поверхность. Внешняя локация ещё не построена.','Вернуться')});
  const key=new T.Group();g.add(key);key.position.set(3.43,1.65,-.65);key.rotation.set(0,0,-Math.PI/2);key.scale.setScalar(1.25);block(g,3.79,1.65,-.65,.12,.48,.65,wood);const gold=M(0xc9a14b,.6,.4);const ring=part(new T.TorusGeometry(.09,.025,7,12),gold,0,0,0,key);ring.rotation.x=Math.PI/2;block(key,.16,0,0,.24,.035,.035,gold);block(key,.25,0,.05,.04,.035,.12,gold);
  const keyTarget=part(new T.BoxGeometry(.65,.32,.48),new T.MeshBasicMaterial({visible:false}),.12,0,.02,key);
- keyTarget.castShadow=false;interactables.push({obj:key,room:0,label:'Ключ от коридора',action:()=>{corridorKey=true;key.visible=false;dungeonSound('pickup');updatePotion();say('Получен ключ от коридора',2);}});}
+ keyTarget.castShadow=false;addGoldenPickupAura(key);interactables.push({obj:key,room:0,label:'Ключ от коридора',action:()=>{corridorKey=true;key.visible=false;dungeonSound('pickup');updatePotion();say('Получен ключ от коридора',2);}});}
 if(r.npc){
  r.lamp.position.set(1.45,.34,-3.55);
  const man=new T.Group();g.add(man);
@@ -855,7 +889,7 @@ if(r.npc){
  armsRig.push({side,shoulder,elbow,wrist,upper,fore,cuff,hand,finger});
  }
  r.prisonerArms=armsRig;r.prisonerPoint=0;
- if(r.secretBrick){const brick=r.secretBrick,wall=r.secretWall;const med=new T.Group();wall.add(med);med.position.set(r.secretCenter,.9,-.16);makeEmblemHalf(med,-1);med.visible=false;block(wall,r.secretCenter,.9,-.39,brick.scale.x,.6,.12,edgeMat);let hits=0;interactables.push({obj:brick,room:r.id,label:'Пнуть расшатанный камень',action:()=>{if(kickWall>0)return;kickWall=.32;dungeonSound('impact',brick);burst(brick.getWorldPosition(new T.Vector3()),12,new T.Vector3(-1,.4,0));if(++hits>=3){prisonerPointing=false;brick.visible=false;med.visible=true;say('Обнаружен тайник',2);}else brick.rotation.z+=.045;}});interactables.push({obj:med,room:r.id,label:'Половина эмблемы',action:()=>{cellEmblemFound=true;emblemFound=guardEmblemFound;med.visible=false;updatePotion();dungeonSound('pickup');say(emblemFound?'Эмблема собрана':'Получена половина эмблемы',2);}});}
+ if(r.secretBrick){const brick=r.secretBrick,wall=r.secretWall;const med=new T.Group();wall.add(med);med.position.set(r.secretCenter,.9,-.16);makeEmblemHalf(med,-1);addGoldenPickupAura(med);med.visible=false;block(wall,r.secretCenter,.9,-.39,brick.scale.x,.6,.12,edgeMat);let hits=0;interactables.push({obj:brick,room:r.id,label:'Пнуть расшатанный камень',action:()=>{if(kickWall>0)return;kickWall=.32;dungeonSound('impact',brick);burst(brick.getWorldPosition(new T.Vector3()),12,new T.Vector3(-1,.4,0));if(++hits>=3){prisonerPointing=false;brick.visible=false;med.visible=true;say('Обнаружен тайник',2);}else brick.rotation.z+=.045;}});interactables.push({obj:med,room:r.id,label:'Половина эмблемы',action:()=>{cellEmblemFound=true;emblemFound=guardEmblemFound;med.visible=false;updatePotion();dungeonSound('pickup');say(emblemFound?'Эмблема собрана':'Получена половина эмблемы',2);}});}
  interactables.push({obj:man,room:r.id,label:'Поговорить',action:()=>prisonerTalk()});
 }
 
@@ -948,7 +982,7 @@ if(r.rat){
  r.ratRig={legs,jaw,head:headRig,tailLinks};
  rat.scale.set(1.10*8/r.width,1.10,1.10*8/r.depth);rat.visible=false;
 }
-if(r.chest){const secret=new T.Group();r.secretWall.add(secret);secret.position.set(r.secretCenter,.9,.035);secret.add(r.secretBrick);r.secretBrick.position.set(0,0,0);const ring=new T.Group();r.secretWall.add(ring);ring.position.set(r.secretCenter,.79,-.19);part(new T.TorusGeometry(.12,.035,8,14),M(0xd7ad48,.7,.35),0,0,0,ring);block(r.secretWall,r.secretCenter,.9,-.39,r.secretBrick.scale.x,.6,.12,edgeMat);block(r.secretWall,r.secretCenter,.61,-.18,r.secretBrick.scale.x,.06,.48,edgeMat);ring.visible=false;interactables.push({obj:secret,room:11,label:'Пнуть повреждённую стену',action:()=>{if(kickWall>0)return;secretHits++;kickWall=.32;dungeonSound('impact',secret);scene.updateMatrixWorld(true);burst(secret.getWorldPosition(new T.Vector3()),18,new T.Vector3(-1,.4,0));const count=secretHits>=3?secret.children.length:0;if(secretHits<3&&secret.children[0]){secret.children[0].rotation.z=.025+secretHits*.025;secret.children[0].position.z=.025*secretHits;}for(let i=0;i<count&&secret.children.length;i++){const o=secret.children[secret.children.length-1];rooms[room].group.attach(o);rubble.push({o,v:new T.Vector3(-.8,1+Math.random(),(Math.random()-.5)*.8)});}if(secretHits>=3){secret.visible=false;ring.visible=true;say('Обнаружен тайник',2);}else say('Кладка осыпается',1);}});interactables.push({obj:ring,room:11,label:'Старинное кольцо',action:()=>{ringFound=true;ring.visible=false;dungeonSound('pickup');updatePotion();say('Найдено старинное кольцо',2);}});const table=new T.Group();g.add(table);table.position.set(-2.8,0,-2.9);table.scale.set(8/r.width,1,8/r.depth);
+if(r.chest){const secret=new T.Group();r.secretWall.add(secret);secret.position.set(r.secretCenter,.9,.035);secret.add(r.secretBrick);r.secretBrick.position.set(0,0,0);const ring=new T.Group();r.secretWall.add(ring);ring.position.set(r.secretCenter,.79,-.19);part(new T.TorusGeometry(.12,.035,8,14),M(0xd7ad48,.7,.35),0,0,0,ring);block(r.secretWall,r.secretCenter,.9,-.39,r.secretBrick.scale.x,.6,.12,edgeMat);block(r.secretWall,r.secretCenter,.61,-.18,r.secretBrick.scale.x,.06,.48,edgeMat);ring.visible=false;interactables.push({obj:secret,room:11,label:'Пнуть повреждённую стену',action:()=>{if(kickWall>0)return;secretHits++;kickWall=.32;dungeonSound('impact',secret);scene.updateMatrixWorld(true);burst(secret.getWorldPosition(new T.Vector3()),18,new T.Vector3(-1,.4,0));const count=secretHits>=3?secret.children.length:0;if(secretHits<3&&secret.children[0]){secret.children[0].rotation.z=.025+secretHits*.025;secret.children[0].position.z=.025*secretHits;}for(let i=0;i<count&&secret.children.length;i++){const o=secret.children[secret.children.length-1];rooms[room].group.attach(o);rubble.push({o,v:new T.Vector3(-.8,1+Math.random(),(Math.random()-.5)*.8)});}if(secretHits>=3){secret.visible=false;ring.visible=true;say('Обнаружен тайник',2);}else say('Кладка осыпается',1);}});addGoldenPickupAura(ring);interactables.push({obj:ring,room:11,label:'Старинное кольцо',action:()=>{ringFound=true;ring.visible=false;dungeonSound('pickup');updatePotion();say('Найдено старинное кольцо',2);}});const table=new T.Group();g.add(table);table.position.set(-2.8,0,-2.9);table.scale.set(8/r.width,1,8/r.depth);
  block(table,0,.70,0,.88,.12,.62,wood);
  for(const x of [-.35,.35])for(const z of [-.23,.23])block(table,x,.33,z,.10,.66,.10,wood);
  table.add(chestGroup);chestGroup.position.set(0,.78,0);
@@ -1399,6 +1433,7 @@ const listenerForward=new T.Vector3();
 const envHemi=new T.Color(0x9baec1),envGround=new T.Color(0x2d3539);
 const scriptedHemi=dungeonAmbient.color.clone(),scriptedGround=dungeonAmbient.groundColor.clone();
 function updateDungeon(dt){
+ updateGoldenPickupAuras(st.time);
  if(rooms[1].reliefCandles&&exploring){for(const c of rooms[1].reliefCandles){const v=Math.sin(st.time*11+c.phase)*.07+Math.sin(st.time*23+c.phase)*.04;c.f.scale.y=.055*(1+v);c.light.intensity=.32*(1+v);}}
  const pr=rooms[7],now=performance.now();
  if(prisonerLineUntil&&now>=prisonerLineUntil&&pr.secretBrick?.visible)prisonerPointing=true;
