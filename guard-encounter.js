@@ -232,33 +232,22 @@ function tickGuardAwakening(dt){
   if(g.pre<1.65){
     g.pre=Math.min(1.65,g.pre+dt);
     const door=g.mode==='door';
-    // Door interaction: hold the door shot briefly, then cut directly to the emblem.
-    // Emblem interaction: begin on the emblem without the extra door shot.
-    const doorShot=door&&g.pre<.38;
-    dungeon.updateMatrixWorld(true);
-    const emblemTarget=g.rig.emblem.getWorldPosition(new THREE.Vector3());
-    const target=doorShot
-      ? new THREE.Vector3(rooms[16].x,CFG.eye,rooms[16].z)
-      : emblemTarget;
-    const dir=target.clone().sub(g.cameraStart);dir.y=0;
-    const dist=dir.length();dir.normalize();
-    const move=guardEase(g.pre/(doorShot?.34:.62));
-    const maxStep=doorShot?1.1:.85;
-    camera.position.copy(g.cameraStart).addScaledVector(dir,Math.max(0,Math.min(dist-.85,maxStep))*move);
-    camera.position.y=CFG.eye-(doorShot?.02:.18)*move;
-    const yaw=Math.atan2(-dir.x,-dir.z);
-    const turn=guardEase(g.pre/(doorShot?.28:.52));
-    camera.rotation.set(guardLerp(g.pitch,doorShot?-.04:-.32,turn),
-      g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw))*turn,0,'YXZ');
-    const dropAt=door?.42:.08;
-    if(g.pre>=dropAt&&!g.dropped){
+    if(!g.target)g.target=door?new THREE.Vector3(rooms[16].x,CFG.eye,rooms[16].z):g.rig.emblem.getWorldPosition(new THREE.Vector3());
+    const dir=g.target.clone().sub(g.cameraStart);dir.y=0;const dist=dir.length();dir.normalize();
+    const u=guardEase(g.pre/.85),back=guardEase((g.pre-.85)/.80);
+    // Keep the camera planted: preserve the original shot and timing without the sideways dolly toward the right pillar.
+    camera.position.copy(g.cameraStart);
+    camera.position.y=CFG.eye;
+    const yaw=Math.atan2(-dir.x,-dir.z),turn=guardEase(g.pre/.45)*(1-back);
+    camera.rotation.set(guardLerp(g.pitch,door?-.04:-.32,turn),g.yaw+Math.atan2(Math.sin(yaw-g.yaw),Math.cos(yaw-g.yaw))*turn,0,'YXZ');
+    if(g.pre>=.08&&!g.dropped){
       g.dropped=true;dungeon.updateMatrixWorld(true);dungeon.attach(g.rig.emblem);
       g.dropStart=g.rig.emblem.position.clone();g.dropQ=g.rig.emblem.quaternion.clone();
       g.dropEnd=g.dropStart.clone();g.dropEnd.y=.055;for(const f of left.fingers)g.rig.clones.get(f).rotation.x=.06;
       g.rig.emblem.add(new THREE.Mesh(new THREE.BoxGeometry(.48,.48,.18),new THREE.MeshBasicMaterial({visible:false})));
     }
     if(g.dropped){
-      const t=g.pre-dropAt,fall=Math.sqrt(Math.max(.01,g.dropStart.y-.055)/4.9),slide=guardEase((t-fall)/.65);
+      const t=g.pre-.08,fall=Math.sqrt(Math.max(.01,g.dropStart.y-.055)/4.9),slide=guardEase((t-fall)/.65);
       const p=g.rig.emblem.position;p.copy(g.dropStart).lerp(g.dropEnd,slide);
       p.y=t<fall?Math.max(.055,g.dropStart.y-4.9*t*t):.055+.035*Math.sin(Math.PI*slide);
       g.rig.emblem.quaternion.copy(g.dropQ).slerp(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI/2,0,.4)),guardEase(t/.65));
@@ -277,9 +266,8 @@ function tickGuardAwakening(dt){
   poseGuard(g.rig,reach,look,rise,step,stand);
   const approach=.32*guardEase(t/.65)*(1-guardEase((t-8.1)/1.23));
   const weight=Math.sin(Math.PI*guardEase((t-8.1)/1.12));
+  // Keep the original awakening choreography, but do not dolly the camera toward the skeleton.
   camera.position.copy(g.cameraStart);
-  camera.position.x=guardLerp(g.cameraStart.x,r.x,guardEase(t/1.1));
-  camera.position.z=guardLerp(g.cameraStart.z,r.z,guardEase(t/1.1))-approach;
   camera.position.y=CFG.eye-.038*weight;
   guardBody.copy(g.rig.model.position);guardBody.y=.81+.71*rise;
   guardForward.copy(guardBody).sub(camera.position);
