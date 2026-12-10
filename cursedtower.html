@@ -73,10 +73,9 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 188 · 10.12.2026</div>
-<script>var emblemFound=false;</script>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 182 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
-<script src="floor-one.js?v=126"></script>
+<script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
 <script src="dungeon-materials.js?v=127"></script>
 <script src="dungeon-environment.js?v=127"></script>
@@ -421,14 +420,6 @@ function releaseGuard(force){
 }
 addEventListener('mouseup',e=>{if(e.button===2)releaseGuard()});addEventListener('blur',releaseGuard);
 addEventListener('contextmenu',e=>e.preventDefault());
-let turnTarget=null,touchLook=null,suppressTouchClick=false,lookPitch=0,pitchTarget=0,explorationPress=false,pressedTarget=null;
-let lastMouseX=null,edgeVelocity=0,edgeY=0,ambientClock=0,hoverClock=0;
-const markerRing=new T.RingGeometry(.15,.19,20);
-const markerArrow=new T.ConeGeometry(.15,.34,3);
-const markerClick=new T.CircleGeometry(.50,14);
-const markerInk=new T.MeshBasicMaterial({color:0xe4c17a,transparent:true,opacity:.48,side:T.DoubleSide});
-const markerMask=new T.MeshBasicMaterial({visible:false,side:T.DoubleSide});
-
 function startTestLocation(mode){
  $('start').style.display='none';
  $('en').style.display='none';
@@ -762,7 +753,7 @@ const lamp=new T.PointLight(0xffbd72,1.85,9);lamp.castShadow=false;lamp.shadow.m
 dressDungeonLighting(r);
 dressCorridor(r);
 if(r.id===4||r.id===5){for(let k=0;k<8;k++){const stain=part(new T.CircleGeometry(.10+(k%3)*.045,9),M(0x421b16,0,.92),-2.7+k*.65,.014,Math.sin(k*2)*.7,g);stain.rotation.x=-Math.PI/2;stain.scale.set(1.6,.65,1);}}if(r.name==='Приёмная'){
- const hearth=new T.Group();g.add(hearth);hearth.position.set(-4.00,0,0);hearth.rotation.y=Math.PI/2;
+ const hearth=new T.Group();g.add(hearth);hearth.position.set(-3.48,0,0);hearth.rotation.y=Math.PI/2;
  const soot=M(0x24201c,0,1),trim=M(0x77716a,0,.95),rug=M(0x51332b,0,1),border=M(0x9b7951,0,1);
  block(hearth,0,.08,.28,2.05,.16,1.12,wallMat);
  block(hearth,0,.83,-.18,1.65,1.5,.24,soot);
@@ -777,31 +768,12 @@ if(r.id===4||r.id===5){for(let k=0;k<8;k++){const stain=part(new T.CircleGeometr
  for(const x of [-.84,.84])block(g,x,.032,.25,.045,.008,3.08,border);
  for(const z of [-1.26,1.76])block(g,0,.032,z,1.7,.008,.045,border);
  for(let k=0;k<8;k++){const b=block(g,0,.033,-1.1+k*.38,.25,.008,.25,border);b.rotation.y=Math.PI/4;}
- // Tall, full-length guard desk. The gap behind it is a real walkable aisle.
- block(g,2.05,1.02,0,1.22,.16,5.55,wood);
- for(const x of [1.58,2.52])for(const z of [-2.52,2.52])block(g,x,.51,z,.16,1.02,.18,wood);
- for(const z of [-2.12,-1.30,-.45,.42,1.28,2.12]){
-  const paper=block(g,1.98,1.115,z,.62,.018,.43,envParchment);paper.rotation.y=(z%2)*.08;
- }
- for(let k=0;k<4;k++){const scroll=part(new T.CylinderGeometry(.055,.055,.42,8),envParchment,2.10,1.16,-1.8+k*.22,g);scroll.rotation.z=Math.PI/2;}
- // Shelves mounted high on the wall, with ledgers and bundles of records.
- for(const y of [1.72,2.38]){
-  block(g,3.93,y,0,.24,.12,5.35,wood);
-  for(const z of [-2.35,-.85,.75,2.25])block(g,3.80,y-.16,z,.42,.32,.10,wood);
-  for(let k=0;k<14;k++){
-   const z=-2.48+k*.37,h=.24+(k%4)*.045;
-   const book=block(g,3.78,y+.12,z,.23,h,.19,M([0x51362b,0x6a4b31,0x403b32,0x786044][k%4],0,.96));
-   book.rotation.x=(k%3-1)*.025;
-  }
- }
- // Chair and a seated guard writing at the desk.
- const chair=new T.Group();g.add(chair);chair.position.set(3.12,0,.25);
- block(chair,0,.57,0,.66,.13,.68,wood);
- for(const x of [-.25,.25])for(const z of [-.25,.25])block(chair,x,.28,z,.10,.56,.10,wood);
- block(chair,0,1.05,.29,.66,1.05,.12,wood);
- const darkLeather=M(0x30271f,0,.96);
- const quill=part(new T.ConeGeometry(.035,.38,5),envParchment,1.72,1.22,.08,g);quill.rotation.z=-.42;
- const inkpot=part(new T.CylinderGeometry(.09,.11,.13,8),darkLeather,1.55,1.16,.45,g);
+ block(g,3.05,.85,.25,1.17,.12,6.65,wood);
+ for(const x of [2.60,3.48])for(const z of [-2.85,.25,3.25])block(g,x,.4,z,.12,.8,.12,wood);
+ block(g,3.62,1.68,1.3,.52,.09,2.0,wood);
+ for(let k=0;k<9;k++)block(g,3.65,1.88,.45+k*.17,.26,.30+(k%3)*.06,.12,M([0x594136,0x40382b,0x746047][k%3],0,.95));
+ block(g,2.12,.43,1.65,.45,.12,.75,wood);
+ for(const z of [1.37,1.93])block(g,2.12,.2,z,.34,.4,.10,wood);
 }
 if(cell){
  const bed=new T.Group();g.add(bed);
@@ -826,35 +798,13 @@ if(cell){
 if(cell&&!r.locked){for(let i=0;i<9;i++){const chain=part(new T.TorusGeometry(.09,.018,5,9),iron,2.9,2.5-i*.14,-3.45,g);chain.rotation.y=i%2*Math.PI/2;}for(let i=0;i<38;i++){const straw=block(g,2.5+Math.sin(i*9)*.8,.025,-2.4+Math.cos(i*7)*.5,.035,.035,.38,wood);straw.rotation.y=i*2.4;}for(let i=0;i<4;i++){const bone=part(new T.CylinderGeometry(.035,.045,.36,6),M(0xb9ad91,0,.9),-2.6+i*.22,.06,-2.2,g);bone.rotation.z=Math.PI/2;bone.rotation.y=i*.8;}}
 if(r.locked)dressLockedCell(r);
 if(r.name==='Приёмная'){dressReception(r);
- // Two provision barrels beneath wall shelves stocked with food.
- const provisions=new T.Group();g.add(provisions);provisions.position.set(-3.78,0,-1.85);provisions.rotation.y=Math.PI/2;
- for(const z of [-.42,.48]){
-  const barrel=new T.Group();provisions.add(barrel);barrel.position.set(0,.02,z);
-  part(new T.CylinderGeometry(.34,.30,.82,12),wood,0,.43,0,barrel);
-  for(const y of [.13,.72]){const hoop=part(new T.TorusGeometry(.31,.035,6,14),iron,0,y,0,barrel);hoop.rotation.x=Math.PI/2;}
-  for(let k=0;k<10;k++){const a=k*Math.PI/5;const stave=block(barrel,Math.sin(a)*.30,.43,Math.cos(a)*.30,.095,.72,.07,wood);stave.rotation.y=a;}
-  part(new T.CylinderGeometry(.29,.29,.055,12),edgeMat,0,.84,0,barrel);
- }
- for(const y of [1.28,2.02]){
-  block(provisions,0,y,-.02,.30,.12,1.72,wood);
-  for(let k=0;k<6;k++){
-   const food=part(new T.SphereGeometry(.13+(k%2)*.025,8,6),M([0x8c6339,0x9c7744,0x76513a][k%3],0,.95),-.03,y+.19,-.72+k*.27,provisions);
-   food.scale.set(1.15,.72,.82);
-  }
-  for(let k=0;k<4;k++)block(provisions,.01,y+.18,-.62+k*.38,.24,.18,.20,M([0x9a7849,0x765b39][k%2],0,.98));
- }
- // A larger, readable weapon rack immediately to the right of the fireplace.
- const rack=new T.Group();g.add(rack);rack.position.set(-3.78,0,2.05);rack.rotation.y=Math.PI/2;
- for(const x of [-.65,.65]){block(rack,x,.92,0,.16,1.84,.18,wood);block(rack,x,1.88,0,.22,.16,.28,wood);}
- for(const y of [.42,1.35])block(rack,0,y,0,1.48,.13,.25,wood);
- for(let k=0;k<4;k++){
-  const z=-.48+k*.32;
-  const shaft=part(new T.CylinderGeometry(.035,.045,1.38,7),wood,z,1.02,.02,rack);
-  shaft.rotation.z=(k-1.5)*.045;
-  const blade=part(new T.ConeGeometry(.075,.46,4),iron,z,1.92,.02,rack);blade.rotation.z=Math.PI;
-  block(rack,z,.43,.02,.12,.18,.20,darkLeather);
- }
- interactables.push({obj:provisions,room:r.id,label:'Запасы',action:()=>showDialogue('Запасы','Две бочки с провизией. На полках — хлеб, сыр и сушёное мясо.','Закрыть')});const stairs=new T.Group();g.add(stairs);stairs.position.set(0,0,4);stairs.scale.set(8/r.width,1,8/r.depth);
+ const supplies=new T.Group();g.add(supplies);supplies.position.set(1.95,0,-3.25);
+ for(let k=0;k<6;k++){block(supplies,-.59+k*.235,.38,0,.225,.70,.86,wood);block(supplies,-.59+k*.235,.76,0,.225,.08,.91,edgeMat);}
+ for(const x of [-.61,.61])for(const z of [-.44,.44])block(supplies,x,.39,z,.13,.78,.13,wood);
+ for(const z of [-.46,.46]){block(supplies,0,.15,z,1.42,.12,.08,edgeMat);block(supplies,0,.63,z,1.42,.12,.08,edgeMat);}
+ for(const x of [-.38,.38])block(supplies,x,.81,0,.12,.06,.95,iron);
+ interactables.push({obj:supplies,room:r.id,label:'Ящик с запасами',action:()=>showDialogue('Запасы','Старые припасы караульных.','Закрыть')});
+ for(const x of [-3.35,-2.25]){block(g,x,1.15,3.55,1.05,2.3,.5,wood);for(const y of [.5,1.1,1.7]){block(g,x,y,3.2,.95,.08,.65,edgeMat);for(let k=0;k<3;k++)block(g,x-.32+k*.29,y+.15,3.2,.19,.25,.25,wood);}}const stairs=new T.Group();g.add(stairs);stairs.position.set(0,0,4);stairs.scale.set(8/r.width,1,8/r.depth);
  const stairWidth=2.2,stairLength=2.4,rise=.15;const stepMat=M(0x56534d,0,.94);
  for(let k=0;k<8;k++){const h=(k+1)*rise;block(stairs,0,h/2,.15+k*.3,stairWidth,h,.3,stepMat);}
  for(let k=0;k<12;k++){const z=.15+k*.3,h=2.85+Math.min(k+1,8)*rise;for(const side of [-1,1])block(stairs,side*1.22,h/2,z,.24,h,.31,wallMat);block(stairs,0,h+.1,z,2.68,.2,.31,edgeMat);}
@@ -867,7 +817,7 @@ if(r.name==='Приёмная'){dressReception(r);
  const exitHandle=part(new T.TorusGeometry(.09,.019,7,12),iron,.7,1.05,-.13,exitDoor);
  const daylight=new T.PointLight(0xb9c9df,1.45,6);daylight.position.set(0,3.05,3.35);stairs.add(daylight);
  interactables.push({obj:exitDoor,room:0,label:'Выход из тюрьмы',action:()=>showDialogue('Выход','За дверью находится выход на поверхность. Внешняя локация ещё не построена.','Вернуться')});
- const key=new T.Group();g.add(key);key.position.set(3.96,1.65,-2.55);key.rotation.set(0,0,-Math.PI/2);key.scale.setScalar(1.25);block(g,4.12,1.65,-2.55,.12,.48,.65,wood);const gold=M(0xc9a14b,.6,.4);const ring=part(new T.TorusGeometry(.09,.025,7,12),gold,0,0,0,key);ring.rotation.x=Math.PI/2;block(key,.16,0,0,.24,.035,.035,gold);block(key,.25,0,.05,.04,.035,.12,gold);
+ const key=new T.Group();g.add(key);key.position.set(3.43,1.65,-.65);key.rotation.set(0,0,-Math.PI/2);key.scale.setScalar(1.25);block(g,3.79,1.65,-.65,.12,.48,.65,wood);const gold=M(0xc9a14b,.6,.4);const ring=part(new T.TorusGeometry(.09,.025,7,12),gold,0,0,0,key);ring.rotation.x=Math.PI/2;block(key,.16,0,0,.24,.035,.035,gold);block(key,.25,0,.05,.04,.035,.12,gold);
  const keyTarget=part(new T.BoxGeometry(.65,.32,.48),new T.MeshBasicMaterial({visible:false}),.12,0,.02,key);
  keyTarget.castShadow=false;interactables.push({obj:key,room:0,label:'Ключ от коридора',action:()=>{corridorKey=true;key.visible=false;dungeonSound('pickup');updatePotion();say('Получен ключ от коридора',2);}});}
 if(r.npc){
@@ -1087,7 +1037,7 @@ function dungeonSound(kind,object){
  }
  source.start();
 }
-const dialog=document.createElement('div');dialog.id='storyDialog';dialog.style.display='none';dialog.setAttribute('role','dialog');document.body.appendChild(dialog);dialog.onmousedown=e=>e.stopPropagation();let talkBlend=0, prisonerMet=false, cellEmblemFound=false, guardEmblemFound=false, emblemInserted=false, emblemSolved=false, emblemAngle=2, pointUntil=0, prisonerPointing=false;
+const dialog=document.createElement('div');dialog.id='storyDialog';dialog.style.display='none';dialog.setAttribute('role','dialog');document.body.appendChild(dialog);dialog.onmousedown=e=>e.stopPropagation();let talkBlend=0, prisonerMet=false, cellEmblemFound=false, guardEmblemFound=false, emblemFound=false, emblemInserted=false, emblemSolved=false, emblemAngle=2, pointUntil=0, prisonerPointing=false;
 let prisonerLineUntil=0;
 function skipPrisonerLine(){if(!prisonerLineUntil||performance.now()>=prisonerLineUntil||dialog.className!=='prisoner-talk')return false;prisonerLineUntil=performance.now();pointUntil=prisonerLineUntil+4200;return true;}
 addEventListener('keydown',e=>{if(!e.repeat&&['Space','Enter'].includes(e.code)&&skipPrisonerLine()){e.preventDefault();e.stopImmediatePropagation();}},true);
@@ -1356,11 +1306,16 @@ for(const r of rooms){
  for(const n of r.ratNest||[])dynamicRoots.add(n.piece);
  batchRoomBoxes(r,dynamicRoots);
 }
-var toolsPanel=document.createElement('div');toolsPanel.style.cssText='position:fixed;left:24px;bottom:62px;z-index:25;display:flex;gap:8px';toolsPanel.innerHTML='<button id="journalBtn" title="Журнал">Журнал [J]</button><button id="settingsBtn" title="Настройки">⚙</button>';document.body.appendChild(toolsPanel);toolsPanel.onmousedown=e=>e.stopPropagation();toolsPanel.style.display=exploring?'flex':'none';for(const b of toolsPanel.children)b.style.cssText='background:#211b16;color:#e5d4b5;border:1px solid #827052;padding:10px;cursor:pointer';function journal(){showDialogue('Журнал заданий',(corridorKey?'✓':'○')+' Найти ключ от коридора. '+(prisonerMet?'✓':'○')+' Поговорить с заключённым. '+(emblemFound?'✓':'○')+' Собрать обе половины эмблемы. '+(cleared.has(15)?'✓':'○')+' Победить мёртвого стражника. ○ Спуститься ниже. Опыт в этом спуске: '+runXP+'.','Закрыть');}$('journalBtn').onclick=journal;$('settingsBtn').onclick=settings;addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&!dungeonInputBlocked())journal();});
+const toolsPanel=document.createElement('div');toolsPanel.style.cssText='position:fixed;left:24px;bottom:62px;z-index:25;display:flex;gap:8px';toolsPanel.innerHTML='<button id="journalBtn" title="Журнал">Журнал [J]</button><button id="settingsBtn" title="Настройки">⚙</button>';document.body.appendChild(toolsPanel);toolsPanel.onmousedown=e=>e.stopPropagation();toolsPanel.style.display='none';for(const b of toolsPanel.children)b.style.cssText='background:#211b16;color:#e5d4b5;border:1px solid #827052;padding:10px;cursor:pointer';function journal(){showDialogue('Журнал заданий',(corridorKey?'✓':'○')+' Найти ключ от коридора. '+(prisonerMet?'✓':'○')+' Поговорить с заключённым. '+(emblemFound?'✓':'○')+' Собрать обе половины эмблемы. '+(cleared.has(15)?'✓':'○')+' Победить мёртвого стражника. ○ Спуститься ниже. Опыт в этом спуске: '+runXP+'.','Закрыть');}$('journalBtn').onclick=journal;$('settingsBtn').onclick=settings;addEventListener('keydown',e=>{if(e.code==='KeyJ'&&!e.repeat&&!dungeonInputBlocked())journal();});
 
 function openChest(){if(looted||!exploring||travel||!rooms[room].chest||!cleared.has(room))return;looted=true;chestGroup.visible=false;potions++;updatePotion();say('Получено зелье лечения',2);$('lootPopup').style.display='block';setTimeout(()=>$('lootPopup').style.display='none',2600);refreshNav();}
 const hoverLabel=document.createElement('div');hoverLabel.style.cssText='position:fixed;pointer-events:none;z-index:24;display:none;background:#211b16e8;color:#f1d7a4;padding:6px 10px;border:1px solid #827052';document.body.appendChild(hoverLabel);function mapHeading(){const r=rooms[room];return 'translate('+r.x+' '+r.z+') rotate('+(-heading*180/Math.PI)+')';}
 function drawMap(){const known=i=>visited.has(i)||rooms[i].links.some(j=>visited.has(j));$('map').innerHTML='<svg width="190" height="132" viewBox="-27 -16 31 20">'+rooms.map((a,i)=>known(i)?'<rect x="'+(a.x-a.width/2+.06)+'" y="'+(a.z-a.depth/2+.06)+'" width="'+(a.width-.12)+'" height="'+(a.depth-.12)+'"  fill="'+(i===room?'#8f7747':visited.has(i)?'#51483c':'#24221e')+'" stroke="#8e8067" stroke-width=".25"/>'+(a.locked?'<text x="'+a.x+'" y="'+(a.z+.8)+'" text-anchor="middle" fill="#b98a65" font-size="2.4">×</text>':''):'').join('')+'<path id="mapHeading" transform="'+mapHeading()+'" d="M0 -.85 L.55 .6 L0 .3 L-.55 .6Z" fill="#fff1ba"/></svg>';}
+const markerRing=new T.RingGeometry(.15,.19,20);
+const markerArrow=new T.ConeGeometry(.15,.34,3);
+const markerClick=new T.CircleGeometry(.50,14);
+const markerInk=new T.MeshBasicMaterial({color:0xe4c17a,transparent:true,opacity:.48,side:T.DoubleSide});
+const markerMask=new T.MeshBasicMaterial({visible:false,side:T.DoubleSide});
 function refreshNav(){
  const r=rooms[room];
  $('roomTitle').textContent='Этаж −1 · '+r.name;
@@ -1379,7 +1334,8 @@ function refreshNav(){
   part(markerClick,markerMask,0,0,0,g).rotation.x=-Math.PI/2;
  }
 }
-Object.assign($('potion').style,{position:'fixed',left:'50%',right:'auto',bottom:'14px',transform:'translateX(-50%)',zIndex:'35',width:'57px',height:'48px',background:'#211b16ed',border:'1px solid #a68b55',borderRadius:'8px',cursor:'pointer'});Object.assign($('bagPanel').style,{left:'50%',right:'auto',bottom:'75px',transform:'translateX(-50%)',width:'min(340px,85vw)'});document.addEventListener('pointermove',e=>{if(e.target!==renderer.domElement){lastMouseX=null;edgeVelocity=0;}},true);addEventListener('blur',()=>{lastMouseX=null;edgeVelocity=0;turnTarget=null;});addEventListener('visibilitychange',()=>{if(document.hidden){lastMouseX=null;edgeVelocity=0;turnTarget=null;releaseGuard();}last=performance.now();});renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
+let turnTarget=null,touchLook=null,suppressTouchClick=false,lookPitch=0,pitchTarget=0,explorationPress=false,pressedTarget=null;
+let lastMouseX=null,edgeVelocity=0,edgeY=0,ambientClock=0,hoverClock=0;Object.assign($('potion').style,{position:'fixed',left:'50%',right:'auto',bottom:'14px',transform:'translateX(-50%)',zIndex:'35',width:'57px',height:'48px',background:'#211b16ed',border:'1px solid #a68b55',borderRadius:'8px',cursor:'pointer'});Object.assign($('bagPanel').style,{left:'50%',right:'auto',bottom:'75px',transform:'translateX(-50%)',width:'min(340px,85vw)'});document.addEventListener('pointermove',e=>{if(e.target!==renderer.domElement){lastMouseX=null;edgeVelocity=0;}},true);addEventListener('blur',()=>{lastMouseX=null;edgeVelocity=0;turnTarget=null;});addEventListener('visibilitychange',()=>{if(document.hidden){lastMouseX=null;edgeVelocity=0;turnTarget=null;releaseGuard();}last=performance.now();});renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
 renderer.domElement.addEventListener('pointermove',e=>{if(!exploring||travel||dialog.style.display!=='none'||$('bagPanel').style.display!=='none'||e.pointerType==='touch'){lastMouseX=null;return;}lastMouseX=e.clientX;edgeY=e.clientY;});
 renderer.domElement.addEventListener('pointerleave',()=>{lastMouseX=null;edgeVelocity=0;});
 renderer.domElement.addEventListener('pointerdown',e=>{
@@ -1423,7 +1379,7 @@ function toggleBag(){const p=$('bagPanel');p.style.display=p.style.display==='no
   pitchTarget=0;
   lastMouseX=null;
  }});
-function enterDungeon(){view.position.set(0,0,0);view.rotation.set(0,0,0);if(toolsPanel)toolsPanel.style.display='flex';lastMouseX=null;exploring=true;document.body.classList.remove('in-combat');st.started=false;enemy.root.visible=false;view.visible=false;oldArena.forEach(o=>o.visible=false);dungeon.rotation.y=0;dungeon.position.set(0,0,0);dungeon.visible=true;$('en').style.display='none';$('explore').style.display='block';$('potion').style.display='block';visited.add(room);updatePotion();refreshNav();}
+function enterDungeon(){view.position.set(0,0,0);view.rotation.set(0,0,0);toolsPanel.style.display='flex';lastMouseX=null;exploring=true;document.body.classList.remove('in-combat');st.started=false;enemy.root.visible=false;view.visible=false;oldArena.forEach(o=>o.visible=false);dungeon.rotation.y=0;dungeon.position.set(0,0,0);dungeon.visible=true;$('en').style.display='none';$('explore').style.display='block';$('potion').style.display='block';visited.add(room);updatePotion();refreshNav();}
 function openGate(d){if(d.open)return;if(d.i===16&&room===15&&!cleared.has(15)){beginGuardAwakening('door');return;}if(rooms[d.i].locked){say('Замок заперт. Нужна отмычка',2);return;}if(d.i===1&&!corridorKey){say('Нужен ключ',2);return;}d.open=true;d.lock.visible=false;dungeonSound('creak',d.gate);}function goRoom(j){if(travel||!exploring)return;if(!rooms[room].links.includes(j)||ratBattle||guardAwakening||descending)return;if(room===6&&j===15&&!collapseOpen){say('Сначала отодвинь шкаф',1.5);return;}if(room===15&&j===16&&!cleared.has(room)){beginGuardAwakening('door');return;}const door=gates.find(d=>!gatePassable(d)&&(d.i===room&&d.j===j||d.j===room&&d.i===j));if(door){say('Сначала открой дверь',1.5);return;}if(rooms[j].locked){say('Замок заперт. Нужна отмычка',2);return;}if(j===1&&room===0&&!corridorKey){say('Нужен ключ от коридора',2);return;}lastMouseX=null;turnTarget=null;pitchTarget=0;const a=rooms[room].rat&&cleared.has(room)?{...rooms[room],z:rooms[room].z-.9}:rooms[room],b=rooms[j];const destination=b.rat&&!cleared.has(j)?{...b,z:b.z-.9}:b;travel={j,t:0,crawl:false,from:a,to:destination,start:heading,end:heading+Math.atan2(Math.sin(Math.atan2(a.x-b.x,a.z-b.z)-heading),Math.cos(Math.atan2(a.x-b.x,a.z-b.z)-heading))};refreshNav();}
 function beginEncounter(){if(!exploring||travel||cleared.has(room))return;loadSwing();loadBlock();$('enemyName').textContent=enemyTypes.skeleton.name;toolsPanel.style.display='none';document.body.classList.add('in-combat');exploring=false;$('bagPanel').style.display='none';edgeVelocity=0;const preview=rooms[room].guardRig;if(preview)preview.model.visible=false;markers.clear();dungeon.visible=true;dungeon.position.set(-rooms[room].x,0,-rooms[room].z);camera.position.set(0,CFG.eye,0);camera.updateMatrixWorld(true);oldArena.forEach(o=>o.visible=false);heading=0;enemy.root.visible=true;view.visible=true;st.started=true;enemyClock=0;enemy.hp=enemyTypes.skeleton.hp;enemy.dead=0;finishUsed=false;st.trk=null;st.buffer=0;st.lunge=0;enemy.root.position.set(0,0,-CFG.enemyDist);$('eh').style.width='100%';$('en').style.display='block';$('explore').style.display='none';syncAudioMix();startGuardLesson();}
 function endEncounter(){
