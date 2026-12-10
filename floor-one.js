@@ -1,7 +1,7 @@
 /* Fixed first-floor layout. Coordinates and room footprints are in metres. */
 'use strict';
 const rooms = [
-  {name: 'Приёмная', x: 0, z: 0, links: [1], id: 0, depth: 6, height: 3.2, width: 6},
+  {name: 'Приёмная', x: 0, z: 0, links: [1], id: 0, depth: 6, height: 3.2, width: 8.5},
   {name: 'Тамбур', x: 0, z: -5.1, links: [0, 2], id: 1, depth: 4.2, height: 2.85, width: 6},
   {name: 'Коридор темниц', x: -5.25, z: -5.1, links: [1, 3, 7, 11], id: 2, depth: 4.2, height: 2.85, width: 4.5},
   {name: 'Коридор темниц', x: -9.75, z: -5.1, links: [2, 4, 8, 12], id: 3, depth: 4.2, height: 2.85, width: 4.5},
