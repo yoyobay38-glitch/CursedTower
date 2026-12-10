@@ -221,7 +221,7 @@ function dressReception(roomData){
   block(desk,.43,.095,.34,.10,.060,.090,envInk);
 
   // Chair is behind the desk, facing the writing surface; space remains behind it to pass.
-  const stool=dungeonFurnitureRoot(roomData,2.28,.20,.12);
+  const stool=dungeonFurnitureRoot(roomData,2.00,.20,.12);
   block(stool,0,.27,0,.43,.085,.43,wood);
   for(const x of [-.16,.16])for(const z of [-.15,.15])block(stool,x,.12,z,.055,.25,.055,wood);
   for(const z of [-.15,.15])block(stool,.17,.47,z,.055,.48,.055,wood);
@@ -229,7 +229,7 @@ function dressReception(roomData){
   block(stool,0,.29,-.17,.43,.065,.065,wood);
 
   // Weapon rack on the left wall, with clearly readable upright weapons.
-  const rack=dungeonFurnitureRoot(roomData,-3.48,0,-2.12);
+  const rack=dungeonFurnitureRoot(roomData,-2.72,0,-2.12);
   block(rack,.08,1.05,0,.20,1.75,1.35,wood);
   for(const y of [.43,1.53])block(rack,.19,y,0,.23,.10,1.42,edgeMat);
   for(let k=0;k<4;k++){
@@ -243,7 +243,7 @@ function dressReception(roomData){
 
   // Two wall-mounted shelves on the right, loaded with papers and ledgers.
   for(const [z,seed] of [[-1.55,0],[1.55,1]]){
-    const shelf=dungeonFurnitureRoot(roomData,3.53,1.52,z);
+    const shelf=dungeonFurnitureRoot(roomData,2.65,1.52,z);
     block(shelf,0,0,0,.48,.12,1.72,wood);
     for(const x of [-.17,.17])block(shelf,x,-.22,0,.075,.42,.09,wood);
     for(let k=0;k<6;k++){
