@@ -73,7 +73,7 @@ body.rat-cinematic #pl,body.guard-cinematic #pl{display:none}
  </div>
  <div class="start-note">ЛКМ — удар · ПКМ — блок · I — инвентарь</div>
 </div>
-<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 163 · 10.12.2026</div>
+<div id="finishUI" style="display:none;position:fixed;inset:0;z-index:40;background:#080b1033;touch-action:none"><svg id="finishSvg" viewBox="0 0 1000 600" preserveAspectRatio="none" style="width:100%;height:100%;pointer-events:none"><defs><marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0 0 L6 3 L0 6" fill="#ead8a9"/></marker></defs><path id="finishLine" fill="none" stroke="#ead8a9" stroke-width="4" stroke-dasharray="12 8" marker-end="url(#arrow)"/><path id="finishTrace" fill="#b81b20" stroke="#ed5550" stroke-width="2"/><path id="finishCore" fill="#590b12"/><g id="finishBlood"/></svg><div id="finishText" style="position:absolute;top:15%;width:100%;text-align:center;font:24px Georgia;color:#fff;text-shadow:0 2px 4px black"></div><div style="position:absolute;top:21%;left:35%;width:30%;height:5px;background:#333"><div id="finishTime" style="height:100%;background:#ead8a9"></div></div></div><div id="err"></div><div style="position:fixed;right:10px;bottom:8px;z-index:100;color:#ddd;font:12px system-ui;pointer-events:none;text-shadow:0 1px 3px black">Build 164 · 10.12.2026</div>
 <script src="vendor/three-r128.min.js"></script>
 <script src="floor-one.js?v=125"></script>
 <script src="dungeon-render.js?v=127"></script>
@@ -1093,22 +1093,30 @@ for(let i=0;i<7;i++){
 const barricadeDoor=new T.Group();collapse.add(barricadeDoor);barricadeDoor.position.set(0,1.16*gothicScaleY,.19);barricadeDoor.scale.set(gothicScaleX,gothicScaleY,1);
 const doorBoards=[],fallenDoorBoards=[];
 const boardMats=[doorWoodDark,doorWood,doorWoodLight,doorWoodDark,doorWood,doorWoodLight,doorWood,doorWoodDark,doorWoodLight];
-// Match the inner quadratic arch exactly, with narrow seams and chipped ends.
-const topAt=px=>{const t=Math.sqrt(Math.max(0,1-Math.abs(px)/1.43));return 2.02+1.28*t-.14*t*t;};
+// Horizontal boards fitted to the quadratic inner arch.
+const halfAt=y=>{
+ if(y<=2.02)return 1.43;
+ const t=Math.max(0,Math.min(1,(1.28-Math.sqrt(Math.max(0,1.28*1.28-.56*(y-2.02))))/.28));
+ return 1.43*(1-t*t);
+};
 for(let i=0;i<9;i++){
- const x=(i-4)*.315,half=.153,bottom=.035;
+ const bottom=.035+i*.347,top=Math.min(3.145,bottom+.337);
+ const edge=y=>Math.max(.008,halfAt(y)-.018);
  const shape=new T.Shape();
- shape.moveTo(-half,bottom);shape.lineTo(half,bottom);
+ shape.moveTo(-edge(bottom),bottom);shape.lineTo(edge(bottom),bottom);
  for(let j=0;j<=16;j++){
-  const px=half-j*2*half/16;
-  let top=topAt(x+px)-.025;
-  if(i===3||i===6)top-=(i===3?.32:.22)*(0.65+.35*Math.sin(j*2.1)**2);
-  shape.lineTo(px,top);
+  const y=bottom+(top-bottom)*j/16;
+  const chip=i===3||i===6?.12*Math.sin(Math.PI*j/16)**2:0;
+  shape.lineTo(edge(y)-chip,y);
  }
- if(i===2){shape.lineTo(-half,1.18);shape.lineTo(-half+.10,.99);shape.lineTo(-half,.83);}
+ shape.lineTo(edge(top)*.35,top);
+ if(i===4||i===6){shape.lineTo(0,top-.09);shape.lineTo(-edge(top)*.28,top-.035);}
+ shape.lineTo(-edge(top),top);
+ for(let j=1;j<=16;j++){const y=top-(top-bottom)*j/16;shape.lineTo(-edge(y),y);}
  shape.closePath();
- const board=part(new T.ExtrudeGeometry(shape,{depth:.105,bevelEnabled:false}),boardMats[i],x,-1.16,-.0525,barricadeDoor);
- // Center geometry on its own pivot so the plank falls flat without protruding.
+ const mat=boardMats[i].clone();
+ if(mat.map){mat.map=mat.map.clone();mat.map.center.set(.5,.5);mat.map.rotation+=Math.PI/2;mat.map.needsUpdate=true;}
+ const board=part(new T.ExtrudeGeometry(shape,{depth:.105,bevelEnabled:false}),mat,0,-1.16,-.0525,barricadeDoor);
  board.geometry.computeBoundingBox();const center=board.geometry.boundingBox.getCenter(new T.Vector3());
  board.geometry.translate(-center.x,-center.y,-center.z);board.position.add(center);
  doorBoards.push(board);
