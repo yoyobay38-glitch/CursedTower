@@ -9,7 +9,7 @@
 <div class="overlay hidden" id="over"><div class="card"><h1>БАРРИКАДА ПАЛА</h1><p>Уничтожено зомби: <b id="finalscore">0</b></p><button class="start" id="again">ЕЩЁ РАЗ</button></div></div>
 <script type="module">
 import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-const host=document.getElementById('game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x89958b);scene.fog=new THREE.Fog(0x89958b,18,55);
+const $=id=>document.getElementById(id);\nconst host=document.getElementById('game'),scene=new THREE.Scene();scene.background=new THREE.Color(0x89958b);scene.fog=new THREE.Fog(0x89958b,18,55);
 const camera=new THREE.PerspectiveCamera(54,innerWidth/innerHeight,.1,100);camera.position.set(2.65,3.0,8.2);camera.lookAt(.1,1.45,-7);
 const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;host.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdce7d7,0x35402f,2.1));const sun=new THREE.DirectionalLight(0xffe3bd,2.5);sun.position.set(-7,13,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
